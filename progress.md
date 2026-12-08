@@ -1,0 +1,70 @@
+# progress.md — CyberShield Native Build State
+
+> Authoritative build-state file. Read in full before any session writes code (AGENT.md §0 Resume Protocol).
+> If this file and the repository disagree, **the repository wins** — update this file to match.
+
+## Last Updated
+2026-12-08T23:55:00+05:00
+
+## Current milestone
+**M1 — Foundation** (IN PROGRESS). Repo state files created (AGENT.md, progress.md, changes.md).
+**Next exact task:** M1 Task 1 — `git init` in PROJECT/, write `.gitignore`, `README.md` skeleton, `DECISIONS.md`, `CHANGELOG.md`; then backend skeleton (FastAPI app factory, settings, health/ready endpoints) and `scripts/setup.sh`. Follow plan §2 M1 in order.
+
+## Milestone checklist
+
+| MS | Scope (see plan §2 for detail) | Status |
+|----|----|----|
+| M1 | Foundation: git repo, native setup/dev/prod scripts, FastAPI skeleton, health/ready, CI | **IN PROGRESS** |
+| M2 | DB: Part G tables, Alembic, tenant repositories, seed (12 mgrs / 40 emp / 15 tmpl / 12 modules) | Pending |
+| M3 | Auth & RBAC: Argon2id, JWT+refresh rotation, lockout, role redirect, tenant claims | Pending |
+| M4 | Organisation: departments, managers+invites, employees, CSV import, consent | Pending |
+| M5 | Dashboard shell + role routing + design system (login/session/denied pages) | Pending |
+| M6 | Templates library + campaign wizard + targets eligibility + approval flow | Pending |
+| M7 | Local LLM email generation (constrained JSON, retry, 15-template fallback, llm_call_logs) | Pending |
+| M8 | Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send | Pending |
+| M9 | Tracking tokens, simulated pages (landing/fake-login/learning), event store, report button | Pending |
+| M10 | Risk engine: 9 dimensions, recurrence, decay, tiers, history, override (+Hypothesis tests) | Pending |
+| M11 | Adaptive training: weakness→module mapping, max 3 active, quizzes (80% pass), Beat reminders | Pending |
+| M12 | URL analyser: lexical features, SSRF-guarded fetch, 6 verdicts, validate_urlscan.py | Pending |
+| M13 | Browser extension MV3: enrolment+consent, domain hash, warning page, event batching | Pending |
+| M14 | RAG assistant: pgvector KB ingest, citations, refusals, cross-tenant retrieval tests | Pending |
+| M15 | Reports (8 types PDF/CSV), audit viewer+export, notifications, settings/policies, retention job | Pending |
+| M16 | Hardening: CSRF/rate limits/25-test security suite, Playwright E2E demo, full doc set, check.sh green | Pending |
+| P2-1 | Employee portal (UC-34, W-25) | Pending |
+| P2-2 | Super Admin console (UC-04/31, W-32/33) | Pending |
+| P2-3 | Recurring campaign schedules (US-15) | Pending |
+
+## Environment facts (verified 2026-12-08)
+
+- macOS, 64 GB RAM, **~16 GB free disk — keep installs lean, run `brew cleanup` before big installs**
+- Redis 8.8 ✅ running on 127.0.0.1:6379
+- PostgreSQL: only v14 installed (not running) → **need `brew install postgresql@16 pgvector`** (both keg-only)
+- Mailpit: not installed → `brew install mailpit`
+- Python: system 3.14; homebrew 3.12.8 available; uv 0.11.20 ✅ → use uv-managed 3.12 venv
+- Node v22.23.1 ✅
+- Local LLM (from old repo `.env.example`): OpenAI-compatible, `http://202.163.113.50:1230/v1` model `qwen3.6-35b-a3b`; embeddings port 1231. **Verify health before use; never block a milestone on it — fallback is a tested feature.**
+- Old reference repo: `/Users/alishahid/Desktop/projectfinalyear` (Docker-based, M1–M16 complete Aug 2026, 108+39+65+25 tests). Port logic only, never Docker.
+
+## Key file locations
+
+- **COMPLETE build plan (M1→M16→P2, task-level):** `/Users/alishahid/Desktop/projectfyp/.hermes/plans/2026-12-09_000522-cybershield-complete-project-plan.md` ← follow this
+- M1 code-level detail plan: `/Users/alishahid/Desktop/projectfyp/.hermes/plans/2026-12-09_000028-cybershield-m1-foundation.md`
+- Master alignment plan: `/Users/alishahid/Desktop/projectfyp/.hermes/plans/2026-12-08_234814-cybershield-native-build-plan.md`
+
+- Spec: `/Users/alishahid/Desktop/projectfyp/2_Build_Prompts/CyberShield_Master_Build_Prompt_Extended.md`
+- Plan: `/Users/alishahid/Desktop/projectfyp/.hermes/plans/2026-12-08_234814-cybershield-native-build-plan.md`
+- Stitch design v2: `/Users/alishahid/Desktop/projectfyp/3_Stitch/CyberShield_Stitch_Changes_v2.md` (+ 17 PNGs in `reused_screens_png/`)
+- Wireframe HTML refs: `/Users/alishahid/Desktop/projectfyp/5_Supporting/document_build_source/wf_html/`
+- SRS + D4 v2 PDFs: `/Users/alishahid/Desktop/projectfyp/4_Your_Uploaded_Originals/`
+
+## Test/quality gates
+
+- Per milestone: `backend/.venv/bin/pytest` (touched areas), `npm test` if frontend touched, §2 security rules verified.
+- M16 full gate: `scripts/check.sh` = ruff + mypy + bandit + pytest (≥85% coverage risk/urlscan/auth/tenancy) + vitest + eslint + build; 25-test security suite; pip-audit + npm audit + ZAP baseline recorded honestly.
+
+## Known decisions (full log in DECISIONS.md once created)
+
+1. Part G data model wins over §5 entity list; seed = 12 managers / 40 employees.
+2. W-01..W-34 numbering (Stitch Changes v2); old Stitch_Prompts.md is stale.
+3. Fresh native repo in PROJECT/; old repo = reference only, no Docker anywhere.
+4. Postgres 16 keg-only: setup script exports `/opt/homebrew/opt/postgresql@16/bin`; data dir under `PROJECT/.pgdata`.
