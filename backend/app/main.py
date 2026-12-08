@@ -8,6 +8,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
+from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import limiter
 from app.api.v1.auth import router as auth_router
 from app.core.config import get_settings
@@ -61,6 +62,9 @@ def create_app() -> FastAPI:
 
     # Auth routes
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
+
+    # Admin routes (org management)
+    app.include_router(admin_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:
