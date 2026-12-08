@@ -1,0 +1,15 @@
+[Unit]
+Description=CyberShield Celery Worker
+After=network.target redis.service
+
+[Service]
+Type=exec
+User=cybershield
+WorkingDirectory=/opt/cybershield/backend
+Environment="PATH=/opt/cybershield/backend/.venv/bin"
+ExecStart=/opt/cybershield/backend/.venv/bin/celery -A app.tasks.celery_app worker --loglevel=info --concurrency=4
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

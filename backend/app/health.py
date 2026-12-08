@@ -24,7 +24,9 @@ async def ready(settings: Settings = Depends(get_settings)) -> JSONResponse:
 
     # Check PostgreSQL
     try:
-        conn = await asyncpg.connect(str(settings.database_url))
+        # asyncpg expects plain postgresql:// scheme, not SQLAlchemy's postgresql+asyncpg://
+        dsn = str(settings.database_url).replace("postgresql+asyncpg://", "postgresql://")
+        conn = await asyncpg.connect(dsn)
         await conn.close()
         checks["database"] = "ok"
     except Exception as e:

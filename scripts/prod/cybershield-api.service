@@ -1,0 +1,15 @@
+[Unit]
+Description=CyberShield API (FastAPI + uvicorn)
+After=network.target postgresql.service redis.service
+
+[Service]
+Type=notify
+User=cybershield
+WorkingDirectory=/opt/cybershield/backend
+Environment="PATH=/opt/cybershield/backend/.venv/bin"
+ExecStart=/opt/cybershield/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
