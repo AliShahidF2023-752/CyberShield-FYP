@@ -166,3 +166,58 @@
 - Rate limit: slowapi 5/15min per IP (configurable via LOCKOUT_THRESHOLD)
 
 **Next:** M4 Task 1 — Organisation management: departments CRUD, manager accounts with email invitation, employees CRUD, CSV import with row-level error report, consent management.
+
+## 2026-12-09 03:00 +05:00 — M4 COMPLETE: Organisation management delivered
+
+**M4 Organisation management milestone complete.** All deliverables verified and committed (`969aef4`):
+
+### What was built
+1. **Repositories** (tenant-scoped):
+   - `DepartmentRepository`: get_by_name, count_users, deactivate (blocked if has users, US-05 AC3)
+   - `EmployeeRepository`: get_by_email, is_email_domain_approved, set_consent, is_target_eligible
+   - `UserRepository`: get_by_email, count_direct_reports, deactivate (blocked if has reports, UC-06 4a)
+2. **OrgService** (`app/services/org.py`):
+   - create_department, deactivate_department (UC-05)
+   - invite_manager: create account + send invitation email via Mailpit (UC-06)
+   - create_employee: domain check + duplicate check, default consent=pending (UC-07, US-05 AC1/AC2)
+   - set_consent: grant/revoke with policy_version + timestamp (UC-09)
+   - check_target_eligibility: active + consent granted (M6 will use this)
+3. **CsvImportService** (`app/services/csv_import.py`):
+   - validate_file: size (1 MB max), type (.csv only), UTF-8, required headers
+   - preview: validate rows without writing, return {valid_rows, invalid_rows, duplicates, total_rows} (UC-08)
+   - confirm: write valid rows, skip duplicates, return error CSV content
+4. **MailSender interface** (`app/core/mailer.py`):
+   - Protocol-based interface (spec 3A rule 3: wrap third-party behind our interface)
+   - MailpitSender: development email via localhost SMTP (aiosmtplib)
+   - StubSender: testing fallback
+5. **Admin API routes** (`app/api/v1/admin.py`):
+   - POST /admin/departments, POST /admin/departments/{id}/deactivate
+   - POST /admin/managers/invite, POST /admin/managers/{id}/deactivate
+   - POST /admin/employees, PUT /admin/employees/{id}/consent
+   - POST /admin/employees/import/preview, POST /admin/employees/import/confirm
+6. **Org schemas** (`app/schemas/org.py`):
+   - DepartmentCreate/Response, ManagerInvite/Response
+   - EmployeeCreate/Response, ConsentUpdate/Response
+   - CsvPreviewResponse, CsvImportResult
+7. **Tests** (17 new integration tests):
+   - Departments: create, duplicate rejected, deactivate blocked with users
+   - Managers: invite, duplicate email rejected, deactivate blocked with reports
+   - Employees: create with pending consent, unapproved domain rejected, duplicate rejected
+   - Consent: set granted, target eligibility check
+   - CSV: preview valid/invalid/duplicates, confirm writes, wrong file type rejected, oversize rejected
+
+### Quality gates
+- ruff check + format: ✅
+- mypy strict: ✅ (49 source files, 0 errors)
+- bandit: ✅
+- pytest: 52/52 passing (35 from M1-M3 + 17 new)
+
+### Key decisions
+- Department deactivation blocked while it has managers/employees (409, US-05 AC3)
+- Manager deactivation blocked while has direct reports (409, UC-06 4a)
+- Employee email domain validation against companies.approved_email_domains_json (400 with allowed domains listed)
+- CSV import: preview mode returns validation results without writing; confirm mode writes valid rows and returns error CSV
+- MailSender interface wraps aiosmtplib (spec 3A rule 3)
+- Invitation tokens: 24h expiry, sent via email (token hash storage deferred to migration 0002)
+
+**Next:** M5 Task 1 — Dashboards + design system + role routing: React 18 + Vite + TypeScript + Tailwind setup, role-based sidebar/navigation, login page, dashboard shells.

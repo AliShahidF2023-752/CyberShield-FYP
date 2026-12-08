@@ -4,7 +4,7 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-09T02:15:00+05:00
+2026-12-09T03:00:00+05:00
 
 ## Current milestone
 **M1 — Foundation** ✅ **COMPLETE**. All deliverables verified:
@@ -39,9 +39,24 @@
 - Salted IP hashing (spec §2 rule 6: no raw IPs)
 - Auth API routes: POST /auth/login, /auth/logout, /auth/refresh, GET /auth/me
 - 24 new tests: 16 unit (security primitives) + 8 integration (auth flow)
-- All quality gates green: ruff ✅, mypy ✅ (41 files), bandit ✅, pytest 35/35 ✅
 
-**Next exact task:** M4 Task 1 — Organisation management: departments CRUD, manager accounts with email invitation, employees CRUD, CSV import with row-level error report, consent management. Follow complete plan §M4 in order.
+**M4 — Organisation management** ✅ **COMPLETE** (commit `969aef4`):
+- Department repository with deactivation guard (blocked if has users, US-05 AC3)
+- Employee repository with domain validation + consent lifecycle (UC-07, UC-09)
+- User repository with deactivation guard (blocked if has direct reports, UC-06 4a)
+- OrgService: create/departments, invite managers (email via Mailpit),
+  create employees (domain check + duplicate check), consent management
+- CsvImportService: preview mode (validate without writing) + confirm mode
+  (write valid rows, skip duplicates, return error CSV) — UC-08
+- MailSender interface + MailpitSender implementation (spec 3A rule 3)
+- Admin API routes: POST /admin/departments, /admin/managers/invite,
+  /admin/employees, /admin/employees/{id}/consent, CSV import preview/confirm
+- Org schemas: DepartmentCreate/Response, ManagerInvite/Response,
+  EmployeeCreate/Response, ConsentUpdate/Response, CsvPreview/ImportResult
+- 17 new integration tests: departments, managers, employees, consent, CSV
+- All quality gates green: ruff ✅, mypy ✅ (49 files), bandit ✅, pytest 52/52 ✅
+
+**Next exact task:** M5 Task 1 — Dashboards + design system + role routing: React 18 + Vite + TypeScript + Tailwind setup, role-based sidebar/navigation, login page, dashboard shells for team/department/organisation. Follow complete plan §M5 in order.
 
 ## Milestone checklist
 
@@ -50,8 +65,8 @@
 | M1 | Foundation: git repo, native setup/dev/prod scripts, FastAPI skeleton, health/ready, CI | ✅ **COMPLETE** |
 | M2 | DB: Part G tables, Alembic, tenant repositories, seed (12 mgrs / 40 emp / 15 tmpl / 12 modules) | ✅ **COMPLETE** |
 | M3 | Auth & RBAC: Argon2id, JWT+refresh rotation, lockout, role redirect, tenant claims | ✅ **COMPLETE** |
-| M4 | Organisation: departments, managers+invites, employees, CSV import, consent | **NEXT** |
-| M5 | Dashboard shell + role routing + design system (login/session/denied pages) | Pending |
+| M4 | Organisation: departments, managers+invites, employees, CSV import, consent | ✅ **COMPLETE** |
+| M5 | Dashboard shell + role routing + design system (login/session/denied pages) | **NEXT** |
 | M6 | Templates library + campaign wizard + targets eligibility + approval flow | Pending |
 | M7 | Local LLM email generation (constrained JSON, retry, 15-template fallback, llm_call_logs) | Pending |
 | M8 | Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send | Pending |
