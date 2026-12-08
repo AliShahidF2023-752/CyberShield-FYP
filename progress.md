@@ -4,18 +4,31 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-08T23:55:00+05:00
+2026-12-09T00:35:00+05:00
 
 ## Current milestone
-**M1 — Foundation** (IN PROGRESS). Repo state files created (AGENT.md, progress.md, changes.md).
-**Next exact task:** M1 Task 1 — `git init` in PROJECT/, write `.gitignore`, `README.md` skeleton, `DECISIONS.md`, `CHANGELOG.md`; then backend skeleton (FastAPI app factory, settings, health/ready endpoints) and `scripts/setup.sh`. Follow plan §2 M1 in order.
+**M1 — Foundation** ✅ **COMPLETE**. All deliverables verified:
+- Git repo initialized with 3 commits
+- Backend skeleton (FastAPI app factory, config, logging, errors, health/ready endpoints) — 4 tests passing
+- Native setup scripts (setup.sh, dev.sh, check.sh) — syntax verified, setup.sh ran successfully
+- PostgreSQL 16 + pgvector 0.8.0 installed and configured (project-local .pgdata)
+- Redis 8.8 running on 6379
+- Mailpit installed (via brew)
+- Quality gate (scripts/check.sh) — ruff, mypy, bandit, pytest all green
+- Production configs (systemd units, Caddyfile) — placeholders for M16
+- CI file (.github/workflows/ci.yml)
+- Makefile with dev commands
+- DECISIONS.md initialized with 4 architectural decisions
+- CHANGELOG.md initialized
+
+**Next exact task:** M2 Task 1 — Database models (Part G tables), Alembic migrations, tenant repositories, seed data. Follow complete plan §M2 in order.
 
 ## Milestone checklist
 
 | MS | Scope (see plan §2 for detail) | Status |
 |----|----|----|
-| M1 | Foundation: git repo, native setup/dev/prod scripts, FastAPI skeleton, health/ready, CI | **IN PROGRESS** |
-| M2 | DB: Part G tables, Alembic, tenant repositories, seed (12 mgrs / 40 emp / 15 tmpl / 12 modules) | Pending |
+| M1 | Foundation: git repo, native setup/dev/prod scripts, FastAPI skeleton, health/ready, CI | ✅ **COMPLETE** |
+| M2 | DB: Part G tables, Alembic, tenant repositories, seed (12 mgrs / 40 emp / 15 tmpl / 12 modules) | **NEXT** |
 | M3 | Auth & RBAC: Argon2id, JWT+refresh rotation, lockout, role redirect, tenant claims | Pending |
 | M4 | Organisation: departments, managers+invites, employees, CSV import, consent | Pending |
 | M5 | Dashboard shell + role routing + design system (login/session/denied pages) | Pending |
