@@ -70,3 +70,48 @@
 - Wrote full implementation plan → `.hermes/plans/2026-12-08_234814-cybershield-native-build-plan.md` (M1–M16 + P2, per-milestone DoD gates, 8 recorded risks).
 - Created state files: `PROJECT/AGENT.md` (operating rules + resume protocol), `PROJECT/progress.md` (milestone checklist + next task), this file.
 - **Next:** M1 Task 1 — git init, .gitignore, README/DECISIONS/CHANGELOG skeletons, FastAPI skeleton + health/ready, scripts/setup.sh.
+## 2026-12-09 01:30 +05:00 — M2 COMPLETE: Database layer delivered
+
+**M2 Database milestone complete.** All deliverables verified and committed (`3e23036`):
+
+### What was built
+1. **26 SQLAlchemy models** covering all Part G entities:
+   - Core: companies, departments, user_accounts, employees
+   - Campaigns: campaign_templates, template_versions, campaigns, campaign_targets
+   - Events: security_events (append-only)
+   - Risk: risk_profiles, risk_dimensions, risk_score_history (append-only)
+   - Training: training_modules, training_questions, training_assignments, training_attempts (append-only)
+   - Tools: url_scans, browser_enrollments, browser_security_events (append-only)
+   - Platform: notifications, audit_logs (append-only), llm_call_logs (append-only), report_jobs, refresh_sessions, document_embeddings (pgvector)
+2. **Alembic migration** `460f278e5223_initial_schema`:
+   - Full round-trip verified: upgrade → downgrade → upgrade
+   - Native enum types with explicit DROP TYPE IF EXISTS in downgrade
+   - UUID keys, UTC timestamps, company_id indexes, FK constraints
+   - Unique constraints: uq_department_company_name, uq_user_company_email, uq_employee_company_email, uq_target_campaign_employee
+3. **Tenant-scoped repositories** (spec §2 rule 1):
+   - `TenantScopedRepository` base: company_id filtering on every query, 404 semantics for cross-tenant access
+   - `ManagerScopedRepository`: adds manager_id filtering
+   - `DepartmentScopedRepository`: adds department_id filtering
+   - 7 isolation tests passing (cross-tenant get returns None, manager scope excludes other teams, add enforces company match)
+4. **Seed script** (`backend/scripts/seed.py`):
+   - 1 company (Acme Microfinance), 3 departments, 12 managers (1 admin + 3 dept + 8 team), 40 employees (30 granted / 6 pending / 4 revoked consent), 15 templates (all 8 scenario types), 12 modules + 60 questions
+   - Idempotent: running twice produces same counts
+5. **Quality gates all green:**
+   - ruff check + format: ✅
+   - mypy strict: ✅ (33 source files, 0 errors)
+   - bandit: ✅ (B105 false positive on PASSWORD_MANAGEMENT enum suppressed with # nosec)
+   - pytest: 11/11 passing (4 config/health + 7 tenant isolation)
+
+### Environment notes
+- PostgreSQL 16.16 running (project-local .pgdata, role cybershield, trust auth)
+- pgvector 0.8.0 built from source for PG16 (brew bottle only covers 17/18)
+- Redis 8.8 running on 6379
+- Mailpit installed (UI 8025, SMTP 1025)
+- API port: 8001 (8000 occupied by another process)
+
+### Key decisions recorded
+- Migration enum drops handled explicitly (autogenerate doesn't emit DROP TYPE)
+- mypy disallow_any_generics=false for SQLAlchemy JSON columns (bare list/dict are correct there)
+- bandit B105 suppressed for ModuleTopic.PASSWORD_MANAGEMENT (enum name, not a password)
+
+**Next:** M3 Task 1 — Auth & RBAC: Argon2id, JWT access (15 min) + refresh cookie (7 days, rotation), lockout (5/15min), role redirect, tenant claims.

@@ -4,7 +4,7 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-09T00:35:00+05:00
+2026-12-09T01:30:00+05:00
 
 ## Current milestone
 **M1 — Foundation** ✅ **COMPLETE**. All deliverables verified:
@@ -21,15 +21,24 @@
 - DECISIONS.md initialized with 4 architectural decisions
 - CHANGELOG.md initialized
 
-**Next exact task:** M2 Task 1 — Database models (Part G tables), Alembic migrations, tenant repositories, seed data. Follow complete plan §M2 in order.
+**M2 — Database layer** ✅ **COMPLETE** (commit `3e23036`):
+- 26 SQLAlchemy models covering all Part G entities (companies, departments, user_accounts, employees, campaign_templates, template_versions, campaigns, campaign_targets, security_events, risk_profiles, risk_dimensions, risk_score_history, training_modules, training_questions, training_assignments, training_attempts, url_scans, browser_enrollments, browser_security_events, notifications, audit_logs, llm_call_logs, report_jobs, refresh_sessions, document_embeddings + settings)
+- Alembic migration `460f278e5223_initial_schema` — full round-trip verified (upgrade → downgrade → upgrade)
+- Tenant-scoped repository base (`TenantScopedRepository`) — company_id isolation on every query
+- Manager-scoped and department-scoped repositories
+- 7 tenant isolation tests passing (cross-tenant 404 semantics, manager scope, consent filters)
+- Seed script: 1 company, 3 departments, 12 managers, 40 employees, 15 templates, 12 modules, 60 questions — idempotent
+- All quality gates green: ruff ✅, mypy ✅ (33 files), bandit ✅, pytest 11/11 ✅
+
+**Next exact task:** M3 Task 1 — Auth & RBAC: Argon2id password hashing, JWT access token (15 min) + HTTP-only refresh cookie (7 days, rotation), login lockout (5 failures/15 min), role-based redirect, tenant claims in JWT. Follow complete plan §M3 in order.
 
 ## Milestone checklist
 
 | MS | Scope (see plan §2 for detail) | Status |
 |----|----|----|
 | M1 | Foundation: git repo, native setup/dev/prod scripts, FastAPI skeleton, health/ready, CI | ✅ **COMPLETE** |
-| M2 | DB: Part G tables, Alembic, tenant repositories, seed (12 mgrs / 40 emp / 15 tmpl / 12 modules) | **NEXT** |
-| M3 | Auth & RBAC: Argon2id, JWT+refresh rotation, lockout, role redirect, tenant claims | Pending |
+| M2 | DB: Part G tables, Alembic, tenant repositories, seed (12 mgrs / 40 emp / 15 tmpl / 12 modules) | ✅ **COMPLETE** |
+| M3 | Auth & RBAC: Argon2id, JWT+refresh rotation, lockout, role redirect, tenant claims | **NEXT** |
 | M4 | Organisation: departments, managers+invites, employees, CSV import, consent | Pending |
 | M5 | Dashboard shell + role routing + design system (login/session/denied pages) | Pending |
 | M6 | Templates library + campaign wizard + targets eligibility + approval flow | Pending |
