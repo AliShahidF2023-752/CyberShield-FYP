@@ -1,0 +1,87 @@
+"""Database models — all Part G entities."""
+
+from app.models.audit_log import AuditLog
+from app.models.browser import BrowserEnrollment, BrowserSecurityEvent
+from app.models.campaign import Campaign, CampaignStatus, DeliveryChannel
+from app.models.campaign_target import CampaignTarget
+from app.models.campaign_template import ApprovalStatus, CampaignTemplate, ScenarioType
+from app.models.common import Base
+from app.models.company import Company
+from app.models.department import Department
+from app.models.document_embedding import DocumentEmbedding
+from app.models.employee import ConsentStatus, Employee, EnrollmentStatus
+from app.models.llm_call_log import LLMCallLog
+from app.models.notification import Notification, NotificationType
+from app.models.refresh_session import RefreshSession
+from app.models.report_job import ReportJob, ReportJobStatus, ReportType
+from app.models.risk import (
+    ConfidenceLevel,
+    RiskDimension,
+    RiskDimensionScore,
+    RiskProfile,
+    RiskScoreHistory,
+    RiskTier,
+)
+from app.models.security_event import EventSource, EventType, SecurityEvent
+from app.models.template_version import TemplateVersion
+from app.models.training import (
+    AssignmentStatus,
+    ModuleTopic,
+    QuestionType,
+    TrainingAssignment,
+    TrainingAttempt,
+    TrainingModule,
+    TrainingQuestion,
+)
+from app.models.url_scan import ScanStatus, SubmittedByType, URLScan, URLVerdict
+from app.models.user_account import UserAccount, UserRole
+
+__all__ = [
+    "ApprovalStatus",
+    "AssignmentStatus",
+    "AuditLog",
+    "Base",
+    "BrowserEnrollment",
+    "BrowserSecurityEvent",
+    "Campaign",
+    "CampaignStatus",
+    "CampaignTarget",
+    "CampaignTemplate",
+    "Company",
+    "ConfidenceLevel",
+    "ConsentStatus",
+    "DeliveryChannel",
+    "Department",
+    "DocumentEmbedding",
+    "Employee",
+    "EnrollmentStatus",
+    "EventSource",
+    "EventType",
+    "LLMCallLog",
+    "ModuleTopic",
+    "Notification",
+    "NotificationType",
+    "QuestionType",
+    "RefreshSession",
+    "ReportJob",
+    "ReportJobStatus",
+    "ReportType",
+    "RiskDimension",
+    "RiskDimensionScore",
+    "RiskProfile",
+    "RiskScoreHistory",
+    "RiskTier",
+    "ScanStatus",
+    "ScenarioType",
+    "SecurityEvent",
+    "SubmittedByType",
+    "TemplateVersion",
+    "TrainingAssignment",
+    "TrainingAttempt",
+    "TrainingModule",
+    "TrainingQuestion",
+    "URLScan",
+    "URLVerdict",
+    "UserAccount",
+    "UserRole",
+]

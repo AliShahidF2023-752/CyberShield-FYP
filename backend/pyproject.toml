@@ -20,10 +20,11 @@ python_version = "3.12"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
+disallow_any_generics = false
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["asyncpg.*", "redis.*"]
+module = ["asyncpg.*", "redis.*", "pgvector.*"]
 ignore_missing_imports = true
 
 [tool.bandit]
