@@ -115,3 +115,54 @@
 - bandit B105 suppressed for ModuleTopic.PASSWORD_MANAGEMENT (enum name, not a password)
 
 **Next:** M3 Task 1 — Auth & RBAC: Argon2id, JWT access (15 min) + refresh cookie (7 days, rotation), lockout (5/15min), role redirect, tenant claims.
+
+## 2026-12-09 02:15 +05:00 — M3 COMPLETE: Auth & RBAC delivered
+
+**M3 Auth & RBAC milestone complete.** All deliverables verified and committed (`6fc1a3c`):
+
+### What was built
+1. **Security primitives** (`app/core/security.py`):
+   - Argon2id password hashing (memory 64MB, time cost 2, parallelism 1)
+   - JWT access tokens (HS256, 15-min expiry) with claims: sub, role, company_id, department_id, team_scope, iat, exp, jti
+   - Refresh token generation (128-bit random hex) + SHA-256 hashing
+   - Salted IP hashing (HMAC-SHA256 with configured salt)
+   - Role-based redirect map (UC-01 step 5): company_admin → /admin/dashboard, etc.
+2. **Auth service** (`app/services/auth.py`):
+   - `authenticate_user()`: email + password → AuthResult (access token, refresh token, user, redirect)
+   - Lockout: 5 failures / 15 min window → locked_until; neutral error message for wrong creds AND locked accounts
+   - `refresh_access_token()`: token rotation (revoke old, issue new); reuse detection revokes entire session family
+   - `logout()`: revoke refresh session server-side
+3. **Auth API routes** (`app/api/v1/auth.py`):
+   - POST /auth/login: rate limited (5/15min per IP), sets HTTP-only refresh cookie
+   - POST /auth/logout: revokes session, clears cookie
+   - POST /auth/refresh: rotates token, issues new access token
+   - GET /auth/me: returns current user claims from access token
+4. **Security headers middleware** (spec §6):
+   - X-Content-Type-Options: nosniff
+   - X-Frame-Options: DENY
+   - X-XSS-Protection: 1; mode=block
+   - Referrer-Policy: strict-origin-when-cross-origin
+   - Strict-Transport-Security (prod only)
+5. **Rate limiting** (slowapi): 5 login attempts / IP / 15 min → 429
+6. **Config additions** (`app/core/config.py`):
+   - argon2_memory_cost, argon2_time_cost, argon2_parallelism
+   - lockout_threshold, lockout_window_minutes
+   - ip_hash_salt
+7. **Tests** (24 new, 35 total):
+   - 16 unit tests: Argon2id hash/verify, JWT create/decode/tamper/expired, refresh token generation/hashing, IP hashing, role map
+   - 8 integration tests: successful login, wrong password, lockout after threshold, inactive user, refresh rotation, token reuse revokes family, expired token, logout revokes session
+
+### Quality gates
+- ruff check + format: ✅
+- mypy strict: ✅ (41 source files, 0 errors)
+- bandit: ✅ (B106 false positive on token_type="bearer" suppressed with # nosec)
+- pytest: 35/35 passing
+
+### Key decisions
+- JWT HS256 with SECRET_KEY (upgrade path to RS256 documented for future)
+- Refresh tokens: 128-bit random, SHA-256 hash stored, rotation on every use
+- Token reuse detection: revokes entire session family (all tokens for that user)
+- Lockout: neutral error message for both wrong creds and locked accounts (no existence leak)
+- Rate limit: slowapi 5/15min per IP (configurable via LOCKOUT_THRESHOLD)
+
+**Next:** M4 Task 1 — Organisation management: departments CRUD, manager accounts with email invitation, employees CRUD, CSV import with row-level error report, consent management.

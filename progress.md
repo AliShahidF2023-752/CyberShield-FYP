@@ -4,7 +4,7 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-09T01:30:00+05:00
+2026-12-09T02:15:00+05:00
 
 ## Current milestone
 **M1 — Foundation** ✅ **COMPLETE**. All deliverables verified:
@@ -22,15 +22,26 @@
 - CHANGELOG.md initialized
 
 **M2 — Database layer** ✅ **COMPLETE** (commit `3e23036`):
-- 26 SQLAlchemy models covering all Part G entities (companies, departments, user_accounts, employees, campaign_templates, template_versions, campaigns, campaign_targets, security_events, risk_profiles, risk_dimensions, risk_score_history, training_modules, training_questions, training_assignments, training_attempts, url_scans, browser_enrollments, browser_security_events, notifications, audit_logs, llm_call_logs, report_jobs, refresh_sessions, document_embeddings + settings)
-- Alembic migration `460f278e5223_initial_schema` — full round-trip verified (upgrade → downgrade → upgrade)
-- Tenant-scoped repository base (`TenantScopedRepository`) — company_id isolation on every query
-- Manager-scoped and department-scoped repositories
-- 7 tenant isolation tests passing (cross-tenant 404 semantics, manager scope, consent filters)
-- Seed script: 1 company, 3 departments, 12 managers, 40 employees, 15 templates, 12 modules, 60 questions — idempotent
-- All quality gates green: ruff ✅, mypy ✅ (33 files), bandit ✅, pytest 11/11 ✅
+- 26 SQLAlchemy models covering all Part G entities
+- Alembic migration `460f278e5223_initial_schema` — full round-trip verified
+- Tenant-scoped repository base + manager/department scoped variants
+- 7 tenant isolation tests passing
+- Seed script: idempotent, 1 company / 3 depts / 12 managers / 40 employees / 15 templates / 12 modules
 
-**Next exact task:** M3 Task 1 — Auth & RBAC: Argon2id password hashing, JWT access token (15 min) + HTTP-only refresh cookie (7 days, rotation), login lockout (5 failures/15 min), role-based redirect, tenant claims in JWT. Follow complete plan §M3 in order.
+**M3 — Auth & RBAC** ✅ **COMPLETE** (commit `6fc1a3c`):
+- Argon2id password hashing (memory 64MB, time 2, parallelism 1)
+- JWT access tokens (HS256, 15-min expiry) with tenant + role claims
+- Refresh token rotation (128-bit random, SHA-256 hash stored, reuse detection)
+- Account lockout: 5 failures / 15 min window (neutral error message)
+- Rate limiting: slowapi 5 login attempts / IP / 15 min
+- Security headers middleware (X-Content-Type-Options, X-Frame-Options, etc.)
+- Role-based redirect map (UC-01 step 5)
+- Salted IP hashing (spec §2 rule 6: no raw IPs)
+- Auth API routes: POST /auth/login, /auth/logout, /auth/refresh, GET /auth/me
+- 24 new tests: 16 unit (security primitives) + 8 integration (auth flow)
+- All quality gates green: ruff ✅, mypy ✅ (41 files), bandit ✅, pytest 35/35 ✅
+
+**Next exact task:** M4 Task 1 — Organisation management: departments CRUD, manager accounts with email invitation, employees CRUD, CSV import with row-level error report, consent management. Follow complete plan §M4 in order.
 
 ## Milestone checklist
 
@@ -38,8 +49,8 @@
 |----|----|----|
 | M1 | Foundation: git repo, native setup/dev/prod scripts, FastAPI skeleton, health/ready, CI | ✅ **COMPLETE** |
 | M2 | DB: Part G tables, Alembic, tenant repositories, seed (12 mgrs / 40 emp / 15 tmpl / 12 modules) | ✅ **COMPLETE** |
-| M3 | Auth & RBAC: Argon2id, JWT+refresh rotation, lockout, role redirect, tenant claims | **NEXT** |
-| M4 | Organisation: departments, managers+invites, employees, CSV import, consent | Pending |
+| M3 | Auth & RBAC: Argon2id, JWT+refresh rotation, lockout, role redirect, tenant claims | ✅ **COMPLETE** |
+| M4 | Organisation: departments, managers+invites, employees, CSV import, consent | **NEXT** |
 | M5 | Dashboard shell + role routing + design system (login/session/denied pages) | Pending |
 | M6 | Templates library + campaign wizard + targets eligibility + approval flow | Pending |
 | M7 | Local LLM email generation (constrained JSON, retry, 15-template fallback, llm_call_logs) | Pending |
