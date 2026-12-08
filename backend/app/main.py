@@ -1,8 +1,15 @@
 """FastAPI application factory."""
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from typing import Any
 
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+
+from app.api.v1.auth import limiter
+from app.api.v1.auth import router as auth_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.errors import register_error_handlers
@@ -20,6 +27,11 @@ def create_app() -> FastAPI:
         redoc_url="/redoc" if settings.debug else None,
     )
 
+    # Rate limiting (slowapi)
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
+    app.add_middleware(SlowAPIMiddleware)
+
     # CORS (allowlist in production)
     app.add_middleware(
         CORSMiddleware,
@@ -29,11 +41,26 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Security headers middleware (spec §6)
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next: Any) -> Response:
+        response: Response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if not settings.debug:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
+
     # Error handlers
     register_error_handlers(app)
 
     # Health routes
     app.include_router(health_router, prefix=settings.api_v1_prefix)
+
+    # Auth routes
+    app.include_router(auth_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:

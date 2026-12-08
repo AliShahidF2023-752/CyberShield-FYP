@@ -24,10 +24,19 @@ class Settings(BaseSettings):
     # Redis
     redis_url: str = Field(default="redis://localhost:6379/0", alias="REDIS_URL")
 
-    # Security (placeholders — filled in M3)
+    # Security
     secret_key: str = Field(default="dev-secret-key-change-in-prod", alias="SECRET_KEY")
     access_token_expire_minutes: int = Field(default=15, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_days: int = Field(default=7, alias="REFRESH_TOKEN_EXPIRE_DAYS")
+    # Argon2id parameters (spec §6): memory 64 MB, parallelism 1, time cost 2
+    argon2_memory_cost: int = Field(default=65536, alias="ARGON2_MEMORY_COST")  # 64 MB in KiB
+    argon2_time_cost: int = Field(default=2, alias="ARGON2_TIME_COST")
+    argon2_parallelism: int = Field(default=1, alias="ARGON2_PARALLELISM")
+    # Lockout (spec §6): 5 failures / 15 min
+    lockout_threshold: int = Field(default=5, alias="LOCKOUT_THRESHOLD")
+    lockout_window_minutes: int = Field(default=15, alias="LOCKOUT_WINDOW_MINUTES")
+    # Salt for IP hashing (spec §2 rule 6)
+    ip_hash_salt: str = Field(default="change-in-prod-ip-salt", alias="IP_HASH_SALT")
 
     # Local LLM (placeholder — filled in M7)
     llm_base_url: str = Field(default="http://localhost:1230/v1", alias="LLM_BASE_URL")
