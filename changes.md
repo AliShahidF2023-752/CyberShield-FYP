@@ -221,3 +221,44 @@
 - Invitation tokens: 24h expiry, sent via email (token hash storage deferred to migration 0002)
 
 **Next:** M5 Task 1 — Dashboards + design system + role routing: React 18 + Vite + TypeScript + Tailwind setup, role-based sidebar/navigation, login page, dashboard shells.
+
+---
+
+## P2-1 — Employee portal (2026-12-09)
+
+### Added
+- `backend/app/api/v1/me.py`: own-data-only endpoints — GET /me/summary (score + tier + plain-language reasons + counters), /me/history (score history for chart), /me/training (assigned modules + status), /me/consent (consent status + first-login notice flag), POST /me/report (record threat_reported security event). Employee-only role guard (403 for managers/admins). No employee-id parameter anywhere — US-25 AC1 by construction.
+- `backend/app/main.py`: register me_router.
+- `backend/scripts/seed.py`: employee UserAccounts (role EMPLOYEE) so employees can sign in.
+- `backend/tests/integration/test_employee_portal.py`: 8 tests — own data, friendly empty state, role guard, cross-employee access attempts, training list, consent notice, phishing report, history.
+- `frontend/src/pages/shared/MyDashboardPage.tsx` (W-25): score card + reasons, SVG history chart, training list, report-phishing shortcut, consent notice (W-04 pattern), URL scanner link. Wired into /my/dashboard.
+
+### Quality gates
+- pytest: 320+2 skipped, ruff clean, mypy 107 files, bandit 0
+- frontend: tsc 0 errors, vitest 9/9, playwright 2 pass + 1 skip
+
+---
+
+## P2-2 — Super Admin console (2026-12-09)
+
+### Added
+- `backend/app/api/v1/platform.py`: GET /platform/overview (aggregate-only dashboard — companies, employees, campaigns, avg click rate; no personal data, US-33 AC1), POST /platform/companies (create org; duplicate name → 409, US-04 AC1/AC2), POST /platform/companies/{id}/suspend (users blocked, data retained), POST /platform/companies/{id}/reactivate, POST /platform/companies/{id}/invite-admin (first company_admin with temp password). Super_admin role guard on every endpoint.
+- `backend/tests/integration/test_super_admin.py`: 7 tests — overview aggregates-only, create, duplicate 409, suspend blocks + retains, reactivate, role guard, invite.
+- `frontend/src/pages/shared/PlatformConsolePage.tsx` (W-32/33): aggregate cards, company table with suspend/reactivate/invite actions, create form, invite modal. Wired into /platform/dashboard.
+
+### Quality gates
+- pytest: 327+2 skipped, ruff clean, mypy 108 files, bandit 0
+- frontend: tsc 0 errors, vitest 9/9, playwright 2 pass + 1 skip
+
+---
+
+## P2-3 — Recurring campaign schedules (2026-12-09)
+
+### Added
+- `backend/app/services/recurring.py`: RecurrenceInterval enum (weekly 7d / monthly 30d / quarterly 91d), RecurringCampaignService.schedule_next_run (creates next run as DRAFT after completion — approval policy never bypassed, US-15 AC2; cap enforcement max_runs with hard ceiling 52; AuditLog per run), maybe_schedule_next (reads recurrence from campaign metadata).
+- `backend/tests/unit/test_recurring_campaigns.py`: 7 tests — policy storage, next-run creation, cap respected, weekly/monthly/quarterly intervals, no recurrence → no run, metadata-driven scheduling.
+
+### Quality gates
+- pytest: 334+2 skipped, ruff clean, mypy 109 files, bandit 0
+
+**All milestones M1–M16 + P2-1/2/3 COMPLETE.**

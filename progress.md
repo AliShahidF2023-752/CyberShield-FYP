@@ -4,7 +4,7 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-09T12:15:00+05:00
+2026-12-09T12:45:00+05:00
 
 ## Current milestone
 **M1 — Foundation** ✅ **COMPLETE**. All deliverables verified:
@@ -56,7 +56,19 @@
 - 17 new integration tests: departments, managers, employees, consent, CSV
 - All quality gates green: ruff ✅, mypy ✅ (49 files), bandit ✅, pytest 52/52 ✅
 
-**Next exact task:** P2-1 — Employee portal (UC-34, W-25; US-25). Follow complete plan §P2-1 in order.
+**P2-1 — Employee portal** ✅ **COMPLETE**:
+- backend/app/api/v1/me.py: GET /me/summary (score + tier + plain-language reasons), /me/history, /me/training, /me/consent, POST /me/report. Employee-only role guard. No employee-id parameter — own data by construction (US-25 AC1).
+- 8 integration tests + frontend MyDashboardPage (W-25) wired into /my/dashboard.
+
+**P2-2 — Super Admin console** ✅ **COMPLETE**:
+- backend/app/api/v1/platform.py: /platform/overview (aggregates only, US-33 AC1), create/suspend/reactivate companies, invite first admin. Duplicate name → 409 (US-04 AC2). Suspend blocks users, retains data.
+- 7 integration tests + frontend PlatformConsolePage (W-32/33) wired into /platform/dashboard.
+
+**P2-3 — Recurring campaigns** ✅ **COMPLETE**:
+- backend/app/services/recurring.py: weekly/monthly/quarterly recurrence + max runs cap; next run created as DRAFT after completion (approval policy never bypassed, US-15 AC2); audit log per run.
+- 7 unit tests.
+
+**All milestones M1–M16 + P2-1/2/3 COMPLETE.** Project ready for Part L acceptance checklist review.
 
 ## Milestone checklist
 
@@ -78,9 +90,9 @@
 | M14 | RAG assistant: pgvector KB ingest, citations, refusals, cross-tenant retrieval tests | ✅ **COMPLETE** (commit `87e459f`) |
 | M15 | Reports (8 types PDF/CSV), audit viewer+export, notifications, settings/policies, retention job | ✅ **COMPLETE** (commit `290bb06`) |
 | M16 | Hardening: CSRF/rate limits/25-test security suite, Playwright E2E demo, full doc set, check.sh green | ✅ **COMPLETE** (M16a `ad19523`, M16b `8e1b238`, M16c docs) |
-| P2-1 | Employee portal (UC-34, W-25) | **NEXT** |
-| P2-2 | Super Admin console (UC-04/31, W-32/33) | Pending |
-| P2-3 | Recurring campaign schedules (US-15) | Pending |
+| P2-1 | Employee portal (UC-34, W-25) | ✅ **COMPLETE** |
+| P2-2 | Super Admin console (UC-04/31, W-32/33) | ✅ **COMPLETE** |
+| P2-3 | Recurring campaign schedules (US-15) | ✅ **COMPLETE** |
 
 ## Environment facts (verified 2026-12-08)
 
