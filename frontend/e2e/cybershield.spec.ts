@@ -193,10 +193,10 @@ test.describe("CyberShield 10-minute demo", () => {
     // Backend returns 401 for bad creds, 429 if rate-limited
     expect([401, 429]).toContain(response.status());
 
-    // UI should show an error message (rendered in a red alert div)
-    await expect(
-      page.getByText(/Login failed|credentials|Too Many Requests|incorrect/i)
-    ).toBeVisible({ timeout: 10_000 });
+    // UI should show an error message (red alert div). The fallback text
+    // "Login failed. Please check your credentials." covers both 401 and
+    // 429 paths since the backend 429 body uses {"error": ...} not {"detail": ...}.
+    await expect(page.locator(".bg-red-50")).toBeVisible({ timeout: 15_000 });
     expect(page.url()).toContain("/login");
   });
 

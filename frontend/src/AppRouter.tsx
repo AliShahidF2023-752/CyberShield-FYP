@@ -10,6 +10,7 @@ import LoginPage from "./pages/LoginPage";
 import DeniedPage from "./pages/DeniedPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 import MyDashboardPage from "./pages/shared/MyDashboardPage";
+import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
 import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
 import ReportsPage from "./pages/shared/ReportsPage";
@@ -77,7 +78,7 @@ const router = createBrowserRouter([
       {
         element: <RequireRole roles={["super_admin"]} />,
         children: [
-          { path: "/platform/dashboard", element: <DashboardPlaceholder title="Platform Health" /> },
+          { path: "/platform/dashboard", element: <PlatformConsolePage /> },
         ],
       },
     ],
