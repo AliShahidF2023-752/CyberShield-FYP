@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.api.v1.auth import limiter
 from app.core.db import get_session
 from app.models.user_account import UserAccount
 from app.rag.assistant import Assistant
@@ -49,6 +50,7 @@ class IngestRequest(BaseModel):
 
 
 @router.post("/chat", response_model=ChatResponse)
+@limiter.limit("30/hour")
 async def chat(
     body: ChatRequest,
     db: AsyncSession = Depends(get_session),

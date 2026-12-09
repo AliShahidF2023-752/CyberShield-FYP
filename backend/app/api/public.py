@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.auth import limiter as auth_limiter
 from app.core.db import get_session
 from app.models.security_event import EventSource, EventType
 from app.services.events import EventService
@@ -155,6 +156,7 @@ async def simulated_login_page(
 
 
 @router.post("/s/{token_path}/login")
+@auth_limiter.limit("30/hour")  # abuse protection
 async def simulated_login_submit(
     token_path: str,
     request: Request,
