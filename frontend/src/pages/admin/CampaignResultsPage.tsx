@@ -3,16 +3,21 @@
  *
  * Funnel: delivered → opened → clicked → submitted → reported.
  * Backend: GET /campaigns/{campaign_id}/results
+ * Also hosts the approval workflow actions (UC-16): approve / reject / launch.
  */
 
-import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useParams, Link, useLocation } from "react-router-dom";
 import api from "../../lib/api";
+import { getStoredUser } from "../../lib/auth";
 
 interface CampaignResults {
   campaign_id: string;
   campaign_name: string;
   status: string;
+  approval_status: string;
+  manager_id: string | null;
+  department_id: string | null;
   total_targets: number;
   sent: number;
   opened: number;
@@ -33,28 +38,53 @@ const STATUS_LABELS: Record<string, string> = {
 
 export default function CampaignResultsPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
+  const { pathname } = useLocation();
+  // Works under /admin/campaigns/:id and /department/campaigns/:id
+  const base = pathname.startsWith("/department") ? "/department" : "/admin";
   const [data, setData] = useState<CampaignResults | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const user = getStoredUser();
+
+  const load = useCallback(async () => {
+    if (!campaignId) return;
+    try {
+      const response = await api.get<CampaignResults>(
+        `/campaigns/${campaignId}/results`
+      );
+      setData(response.data);
+    } catch {
+      setError("Could not load campaign results.");
+    }
+  }, [campaignId]);
 
   useEffect(() => {
-    if (!campaignId) return;
-    void (async () => {
-      try {
-        const response = await api.get<CampaignResults>(
-          `/campaigns/${campaignId}/results`
-        );
-        setData(response.data);
-      } catch {
-        setError("Could not load campaign results.");
-      }
-    })();
-  }, [campaignId]);
+    void load();
+  }, [load]);
+
+  async function runAction(path: string, body: Record<string, unknown>, successMsg: string) {
+    setActionBusy(true);
+    setActionError(null);
+    setNotice(null);
+    try {
+      await api.post(`/campaigns/${campaignId}/${path}`, body);
+      setNotice(successMsg);
+      await load();
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      setActionError(typeof detail === "string" ? detail : "Action failed. Please try again.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   if (error) {
     return (
       <div className="p-8">
         <p className="text-sm text-red-600">{error}</p>
-        <Link to="/admin/campaigns" className="text-sm text-navy hover:underline mt-2 inline-block">
+        <Link to={`${base}/campaigns`} className="text-sm text-navy hover:underline mt-2 inline-block">
           ← Back to campaigns
         </Link>
       </div>
@@ -112,13 +142,75 @@ export default function CampaignResultsPage() {
           </p>
         </div>
         <Link
-          to="/admin/campaigns"
+          to={`${base}/campaigns`}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-card border border-border text-sm font-medium text-on-surface-variant hover:bg-canvas transition-colors"
         >
           <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           Back to campaigns
         </Link>
       </div>
+
+      {/* Approval workflow actions (UC-16) */}
+      {user && data && (
+        <section className="bg-surface border border-border rounded-card p-6 space-y-3">
+          <h2 className="text-base font-semibold text-navy">Workflow actions</h2>
+          {(actionError || notice) && (
+            <div
+              className={`p-3 text-sm rounded border ${
+                actionError
+                  ? "text-red-700 bg-red-50 border-red-200"
+                  : "text-green-800 bg-green-50 border-green-200"
+              }`}
+            >
+              {actionError ?? notice}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-3">
+            {data.approval_status === "draft" &&
+              (user.role === "department_manager" ||
+                user.role === "company_admin" ||
+                user.role === "super_admin") && (
+                <>
+                  <button
+                    onClick={() => void runAction("approve", {}, "Campaign approved.")}
+                    disabled={actionBusy}
+                    className="px-4 py-2 rounded-card bg-navy text-white text-sm font-medium hover:bg-navy-dark disabled:opacity-50 transition-colors"
+                  >
+                    Approve campaign
+                  </button>
+                  <button
+                    onClick={() => void runAction("reject", { reason: "Rejected via UI" }, "Campaign rejected — back to draft.")}
+                    disabled={actionBusy}
+                    className="px-4 py-2 rounded-card border border-border text-sm font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50 transition-colors"
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
+            {data.approval_status === "approved" && data.status === "draft" && (
+              <button
+                onClick={() =>
+                  void runAction(
+                    "launch",
+                    { consent_confirmed: true, consent_policy_version: "v1" },
+                    "Campaign launched — simulation emails are being delivered."
+                  )
+                }
+                disabled={actionBusy || data.total_targets === 0}
+                className="px-4 py-2 rounded-card bg-risk-low text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
+                title={data.total_targets === 0 ? "Add targets before launching" : undefined}
+              >
+                Launch campaign
+              </button>
+            )}
+            {data.approval_status === "draft" && user.role === "team_manager" && (
+              <p className="text-sm text-on-surface-variant">
+                Waiting for department manager approval before this campaign can launch.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Response funnel */}
       <section className="bg-surface border border-border rounded-card p-6">

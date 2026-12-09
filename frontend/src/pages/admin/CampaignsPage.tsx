@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import api from "../../lib/api";
 
 interface Campaign {
@@ -33,6 +33,9 @@ const APPROVAL_BADGES: Record<string, { label: string; className: string }> = {
 };
 
 export default function CampaignsPage() {
+  const { pathname } = useLocation();
+  // Works under /admin/campaigns (company admin) and /department/campaigns (dept manager)
+  const base = pathname.startsWith("/department") ? "/department" : "/admin";
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export default function CampaignsPage() {
           </p>
         </div>
         <Link
-          to="/admin/campaigns/new"
+          to={`${base}/campaigns/new`}
           className="flex items-center gap-2 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-light"
         >
           <span className="material-symbols-outlined text-[20px]">add</span>
@@ -117,7 +120,7 @@ export default function CampaignsPage() {
             Create your first campaign to start testing security awareness
           </p>
           <Link
-            to="/admin/campaigns/new"
+            to={`${base}/campaigns/new`}
             className="mt-6 flex items-center gap-2 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-light"
           >
             <span className="material-symbols-outlined text-[20px]">add</span>
@@ -184,7 +187,7 @@ export default function CampaignsPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
-                        to={`/admin/campaigns/${campaign.id}`}
+                        to={`${base}/campaigns/${campaign.id}`}
                         className="text-sm font-medium text-navy hover:text-navy-light"
                       >
                         View details

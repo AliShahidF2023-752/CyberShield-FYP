@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     # Platform domain (for tracking links — spec §2 rule 10)
     platform_domain: str = Field(default="localhost:8001", alias="PLATFORM_DOMAIN")
 
+    # Scheme for platform links. https in production (TLS terminated at the
+    # proxy); http for the native no-Docker dev install (plain uvicorn).
+    platform_scheme: str = Field(default="https", alias="PLATFORM_SCHEME")
+
+    # Frontend base URL (for password-reset links)
+    frontend_url: str = Field(default="http://localhost:5173", alias="FRONTEND_URL")
+
 
 def get_settings() -> Settings:
     """Get application settings (singleton pattern)."""

@@ -4,7 +4,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { login, homeForRole } from "../lib/auth";
+import { login, homeForRole, roleAllows } from "../lib/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -23,8 +23,11 @@ export default function LoginPage() {
 
     try {
       const result = await login(email, password);
-      // Redirect to intended page or role home
-      navigate(from ?? result.redirect ?? homeForRole(result.user.role), { replace: true });
+      // Redirect to intended page only if the user's role can access it;
+      // otherwise fall back to the role home (prevents /denied loops when a
+      // different-role user signs in on a shared browser).
+      const target = from && roleAllows(from, result.user.role) ? from : result.redirect ?? homeForRole(result.user.role);
+      navigate(target, { replace: true });
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
       // detail can be a string (HTTPException) or an array (Pydantic 422 validation errors)

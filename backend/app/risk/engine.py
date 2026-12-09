@@ -9,7 +9,7 @@ Pipeline (per employee):
      recurrence multipliers, and the no_risky_interaction bonus.
   3. Clamp each dimension 0-100; weight by DIMENSIONS (sum 100).
   4. Overall = weighted sum → tier (0-39 Critical … 90-100 Aware).
-  5. Flag rule: overall >= 55 AND risky_clicks >= 2 within 30 days.
+  5. Flag rule: overall < 55 AND risky_clicks >= 2 within 30 days.
   6. Append to risk_score_history (append-only).
 """
 
@@ -143,14 +143,14 @@ class RiskEngine:
         tier_name = tier_for_score(overall_score)
         conf = confidence_for(len(events))
 
-        # Flag rule: overall >= 55 AND >= 2 risky clicks in 30 days
+        # Flag rule: overall score BELOW 55 AND >= 2 risky clicks in 30 days
         clicks_30d = sum(
             1
             for e in events
             if e.event_type == EventType.CLICKED and e.occurred_at >= now - timedelta(days=30)
         )
         flagged = (
-            overall_score >= self.FLAG_THRESHOLD_SCORE and clicks_30d >= self.FLAG_MIN_CLICKS_30D
+            overall_score < self.FLAG_THRESHOLD_SCORE and clicks_30d >= self.FLAG_MIN_CLICKS_30D
         )
         flag_reason = (
             "Score below 55 with 2+ simulation clicks in the last 30 days" if flagged else None

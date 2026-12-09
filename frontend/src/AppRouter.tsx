@@ -81,6 +81,8 @@ const router = createBrowserRouter([
         element: <RequireRole roles={["department_manager", "company_admin", "super_admin"]} />,
         children: [
           { path: "/department/dashboard", element: <WithShell><DashboardPlaceholder title="Department Dashboard" /></WithShell> },
+          { path: "/department/campaigns", element: <WithShell><CampaignsPage /></WithShell> },
+          { path: "/department/campaigns/:campaignId", element: <WithShell><CampaignResultsPage /></WithShell> },
           { path: "/department/notifications", element: <WithShell><NotificationsPage /></WithShell> },
           { path: "/department/reports", element: <WithShell><ReportsPage /></WithShell> },
         ],

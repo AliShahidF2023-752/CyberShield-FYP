@@ -10,12 +10,13 @@ import api from "../../lib/api";
 
 interface ScanResult {
   id: string;
-  url_hash: string;
   verdict: string;
-  risk_score: number;
+  score: number;
   confidence: string;
+  normalized_url: string;
   findings: { feature: string; weight: number; detail: string }[];
-  created_at: string;
+  recommendations: string[];
+  scanner_version: string;
 }
 
 const VERDICT_COLORS: Record<string, string> = {
@@ -116,7 +117,7 @@ export default function UrlScannerPage() {
               {VERDICT_LABELS[result.verdict] || result.verdict}
             </span>
             <span className="text-sm text-[var(--muted-foreground)]">
-              Score: {result.risk_score}/100 · Confidence: {result.confidence}
+              Score: {result.score}/100 · Confidence: {result.confidence}
             </span>
           </div>
 

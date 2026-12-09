@@ -1,8 +1,9 @@
 """Risk recalculation wiring (M10).
 
-EventService calls recalculate_after_event() after recording an event.
-The engine is async + session-bound, so recalculation happens in the
-same request/task context via the async wrapper below.
+EventService calls on_event() after recording an event. The hook dispatches
+the Celery recalculation task (app.tasks.risk.recalculate_risk), which runs
+RiskEngine.calculate() in its own session, appends score history, sends
+alerts, and triggers adaptive training for flagged employees.
 """
 
 from __future__ import annotations
@@ -19,17 +20,32 @@ def on_event(event: SecurityEvent) -> None:
     """
     Hook called after every security event is recorded.
 
-    M10: logs the recalculation intent. The actual async recalculation
-    is performed by RiskEngine.calculate() via the API/task layer
-    (see app/api/v1/risk.py and app/tasks/risk.py).
+    Dispatches the async risk recalculation via Celery (eager in dev/test).
     """
-    logger.info(
-        "Risk hook: event %s for employee %s — recalc queued",
-        event.event_type.value,
-        event.employee_id,
-    )
+    from app.tasks.risk import recalculate_risk
+
+    try:
+        recalculate_risk.delay(str(event.employee_id))
+        logger.info(
+            "Risk hook: event %s for employee %s — recalc dispatched",
+            event.event_type.value,
+            event.employee_id,
+        )
+    except Exception:
+        # Never let a recalc dispatch failure break the event pipeline.
+        logger.exception(
+            "Risk hook: failed to dispatch recalc for employee %s",
+            event.employee_id,
+        )
 
 
 def schedule_recalculation(employee_id: uuid.UUID) -> None:
     """Queue an async risk recalculation (called by event pipeline)."""
-    logger.debug("Risk recalculation scheduled for employee %s", employee_id)
+    from app.tasks.risk import recalculate_risk
+
+    try:
+        recalculate_risk.delay(str(employee_id))
+    except Exception:
+        logger.exception(
+            "Risk recalculation dispatch failed for employee %s", employee_id
+        )

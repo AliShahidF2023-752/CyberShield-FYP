@@ -33,6 +33,7 @@ from app.health import router as health_router
 
 # Import Celery tasks to ensure they're registered
 from app.tasks import delivery  # noqa: F401
+from app.tasks import risk as risk_tasks  # noqa: F401
 
 
 def create_app() -> FastAPI:

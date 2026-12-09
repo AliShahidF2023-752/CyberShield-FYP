@@ -6,15 +6,17 @@
  */
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 
 type Step = "request" | "confirm" | "done";
 
 export default function ResetPasswordPage() {
-  const [step, setStep] = useState<Step>("request");
+  const [searchParams] = useSearchParams();
+  const urlToken = searchParams.get("token") ?? "";
+  const [step, setStep] = useState<Step>(urlToken ? "confirm" : "request");
   const [email, setEmail] = useState("");
-  const [token, setToken] = useState("");
+  const [token, setToken] = useState(urlToken);
   const [newPassword, setNewPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

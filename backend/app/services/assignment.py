@@ -124,11 +124,13 @@ class AssignmentEngine:
         dimension: str,
         tier: str,
         campaign_id: uuid.UUID | None = None,
-    ) -> TrainingAssignment | None:
+    ) -> tuple[TrainingAssignment, str] | None:
         """
         Create a training assignment if the engine decides it's needed.
 
-        Returns the created assignment, or None if not assigned.
+        Returns (assignment, raw_token) for the public lesson link, or None
+        if not assigned. The raw token is returned ONCE (never stored — only
+        its SHA-256 hash is persisted, spec §2 rule 6).
         """
         decision = await self.decide(employee_id, dimension, tier)
         if not decision.should_assign or decision.module_id is None:
@@ -137,7 +139,25 @@ class AssignmentEngine:
         now = datetime.now(UTC)
         due_at = now + timedelta(days=decision.due_days)
 
+        # Resolve the tenant (company_id is NOT NULL on TrainingAssignment via
+        # TenantMixin) from the employee's own tenant scope.
+        from app.models.employee import Employee
+
+        emp_result = await self.session.execute(
+            select(Employee.company_id).where(Employee.id == employee_id)
+        )
+        company_id = emp_result.scalar_one_or_none()
+        if company_id is None:
+            return None
+
+        # Issue a per-assignment 128-bit token (raw token stored nowhere —
+        # only its SHA-256 hash is persisted, spec §2 rule 6).
+        from app.services.tracking import generate_tracking_token
+
+        raw_token, token_hash, _prefix = generate_tracking_token()
+
         assignment = TrainingAssignment(
+            company_id=company_id,
             employee_id=employee_id,
             module_id=decision.module_id,
             campaign_id=campaign_id,
@@ -147,10 +167,11 @@ class AssignmentEngine:
             status=AssignmentStatus.ASSIGNED,
             assigned_at=now,
             due_at=due_at,
+            assignment_token_hash=token_hash,
         )
         self.session.add(assignment)
         await self.session.flush()
-        return assignment
+        return assignment, raw_token
 
     async def _find_module_by_topic(self, topic: ModuleTopic) -> TrainingModule | None:
         result = await self.session.execute(

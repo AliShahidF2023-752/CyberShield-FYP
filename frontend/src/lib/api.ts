@@ -21,14 +21,27 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// On 401: try refresh once, then retry; if refresh fails → redirect to login
+// On 401: try refresh once, then retry; if refresh fails → redirect to session-expired.
+// Auth endpoints (login) are EXEMPT — a 401 there is a bad credential, not an
+// expired session, and must surface as an inline error on the login form.
+const AUTH_EXEMPT = ["/auth/login", "/auth/refresh", "/auth/password-reset"];
+
+function isAuthExempt(url: string | undefined): boolean {
+  if (!url) return false;
+  return AUTH_EXEMPT.some((p) => url.includes(p));
+}
+
 let refreshing: Promise<string | null> | null = null;
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retried) {
+    if (
+      error.response?.status === 401 &&
+      !original._retried &&
+      !isAuthExempt(original.url)
+    ) {
       original._retried = true;
 
       // Deduplicate concurrent refresh attempts

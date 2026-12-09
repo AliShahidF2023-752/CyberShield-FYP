@@ -25,13 +25,15 @@ def generate_tracking_token() -> tuple[str, str, str]:
     return raw_token, token_hash, prefix
 
 
-def build_tracking_link(raw_token: str, prefix: str, platform_domain: str) -> str:
+def build_tracking_link(
+    raw_token: str, prefix: str, platform_domain: str, scheme: str = "https"
+) -> str:
     """
     Build the tracking link embedded in the simulation email.
 
-    Format: https://{platform_domain}/s/{prefix}.{token}
+    Format: {scheme}://{platform_domain}/s/{prefix}.{token}
     """
-    return f"https://{platform_domain}/s/{prefix}.{raw_token}"
+    return f"{scheme}://{platform_domain}/s/{prefix}.{raw_token}"
 
 
 def verify_tracking_token(raw_token: str, stored_hash: str) -> bool:

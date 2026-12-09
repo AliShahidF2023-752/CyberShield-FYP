@@ -98,7 +98,9 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
                 from app.core.config import get_settings
 
                 settings = get_settings()
-                tracking_link = build_tracking_link(raw_token, prefix, settings.platform_domain)
+                tracking_link = build_tracking_link(
+                    raw_token, prefix, settings.platform_domain, settings.platform_scheme
+                )
 
                 # Replace {{TRACKING_URL}} placeholder
                 body_html = template.body_html.replace("{{TRACKING_URL}}", tracking_link)

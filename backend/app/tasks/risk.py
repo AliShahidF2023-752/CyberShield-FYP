@@ -1,7 +1,11 @@
 """Risk engine recalculation task (M10).
 
 Called after events are recorded. Runs RiskEngine.calculate() for the
-affected employee and appends to risk_score_history.
+affected employee, appends to risk_score_history, sends alerts if needed,
+and triggers adaptive training assignment for flagged employees (UC-23).
+
+Exposed as a Celery task (eager in dev/test) so the public simulation
+routes can dispatch it without blocking the request.
 """
 
 from __future__ import annotations
@@ -9,23 +13,51 @@ from __future__ import annotations
 import logging
 import uuid
 
-from app.core.db import async_session_factory
-from app.risk.engine import RiskEngine
-from app.risk.recipient import risk_recipient_role, should_notify_managers
-from app.services.notifications import send_risk_alert
+from app.tasks.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 
 
-async def recalculate_risk(employee_id: uuid.UUID) -> dict:
-    """
-    Recalculate risk for one employee and send alerts if needed.
+async def _recalculate(employee_id: uuid.UUID) -> dict:
+    """Core recalculation logic (async, own session)."""
+    from app.core.db import async_session_factory
+    from app.risk.engine import RiskEngine
+    from app.risk.recipient import risk_recipient_role, should_notify_managers
+    from app.services.assignment import AssignmentEngine
+    from app.services.notifications import send_risk_alert, send_training_assignment_notice
 
-    Returns the RiskResult as a dict for logging/testing.
-    """
     async with async_session_factory() as session:
         engine = RiskEngine(session)
         result = await engine.calculate(employee_id)
+
+        # Adaptive training (UC-23): flagged employees get training for their
+        # weakest risk dimensions. The raw token is returned once for the
+        # notification email (never stored — only its hash).
+        assignment_links: list[str] = []
+        if result.flagged:
+            from app.core.config import get_settings
+
+            assignment_engine = AssignmentEngine(session)
+            ranked = sorted(
+                result.dimensions.items(),
+                key=lambda kv: kv[1].score,
+            )
+            for dim_name, _evidence in ranked[:2]:
+                created = await assignment_engine.auto_assign(
+                    employee_id, dim_name, result.tier
+                )
+                if created is not None:
+                    _assignment, raw = created
+                    settings = get_settings()
+                    # Token format is {prefix}.{raw}; prefix = first 8 chars
+                    # of the SHA-256 hash stored on the assignment.
+                    import hashlib
+
+                    prefix = hashlib.sha256(raw.encode()).hexdigest()[:8]
+                    assignment_links.append(
+                        f"{settings.platform_scheme}://{settings.platform_domain}/t/{prefix}.{raw}"
+                    )
+
         await session.commit()
 
         # Send alerts based on tier + credential submission
@@ -47,12 +79,17 @@ async def recalculate_risk(employee_id: uuid.UUID) -> dict:
                 recipient_role,
             )
 
+        # Notify the employee about new training assignments
+        if assignment_links:
+            await send_training_assignment_notice(session, employee_id, assignment_links)
+
         logger.info(
-            "Risk recalc complete for %s: score=%d tier=%s flagged=%s",
+            "Risk recalc complete for %s: score=%d tier=%s flagged=%s training_links=%d",
             employee_id,
             result.overall_score,
             result.tier,
             result.flagged,
+            len(assignment_links),
         )
 
         return {
@@ -62,4 +99,28 @@ async def recalculate_risk(employee_id: uuid.UUID) -> dict:
             "confidence": result.confidence,
             "flagged": result.flagged,
             "flag_reason": result.flag_reason,
+            "training_assigned": len(assignment_links),
         }
+
+
+@celery_app.task(name="app.tasks.risk.recalculate_risk")  # type: ignore[misc]
+def recalculate_risk(employee_id: str) -> dict:
+    """Celery entrypoint: recalculate risk for one employee."""
+    import asyncio
+
+    coro = _recalculate(uuid.UUID(employee_id))
+
+    # Same dispatch strategy as delivery.py: a real worker has no running
+    # loop (asyncio.run is fine); eager mode inside a request's loop must
+    # not block it, so hand the coroutine over and return immediately.
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+
+    if loop is not None and loop.is_running():
+        task = asyncio.ensure_future(coro, loop=loop)
+        task.add_done_callback(lambda _t: _t.exception() if not _t.cancelled() else None)
+        return {"queued": True, "mode": "eager"}
+
+    return asyncio.run(coro)

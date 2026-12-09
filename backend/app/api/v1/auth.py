@@ -5,6 +5,7 @@ UC-03: POST /auth/logout, POST /auth/refresh
 GET /auth/me: return current user info
 """
 
+import logging
 import uuid
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
@@ -219,15 +220,32 @@ async def request_password_reset(
         session.add(reset_token)
         await session.commit()
 
-        # Send reset email (in production, this would include the raw token in a link)
-        # For dev/test, we log it. In production, use a proper email service.
-        import logging
+        # Send reset email via the configured sender (spec 3A rule 3).
+        from urllib.parse import quote
 
-        logger = logging.getLogger(__name__)
-        logger.info("Password reset token for %s: %s", user.email, raw_token)
+        from app.core.mailer import get_mail_sender
 
-        # TODO: Send email via MailSender interface (spec 3A rule 3)
-        # For now, the token is logged and can be retrieved from logs in dev mode.
+        settings = get_settings()
+        reset_link = (
+            f"{settings.frontend_url}/reset-password?token={quote(raw_token)}"
+        )
+        email_body = (
+            f"Hi {user.name},\n\n"
+            "We received a request to reset your CyberShield password.\n\n"
+            f"Reset link: {reset_link}\n\n"
+            f"If the link doesn't work, use this token on the reset page:\n{raw_token}\n\n"
+            "The link expires in 1 hour and can only be used once.\n"
+            "If you didn't request this, you can ignore this email.\n\n"
+            "— CyberShield"
+        )
+        sender = get_mail_sender()
+        sent = await sender.send(
+            user.email, "Reset your CyberShield password", email_body
+        )
+        if not sent:
+            # Never leak the failure to the client (no enumeration); log it.
+            logger = logging.getLogger(__name__)
+            logger.error("Password reset email failed to send to %s", user.email)
 
     # Always return success (no user enumeration)
     return MessageResponse(

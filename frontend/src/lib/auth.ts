@@ -74,3 +74,24 @@ export function isAuthenticated(): boolean {
 export function homeForRole(role: UserRole): string {
   return ROLE_HOME[role] ?? "/";
 }
+
+/**
+ * Route-prefix → allowed roles (mirrors AppRouter guards).
+ * Used to decide whether a preserved "intended destination" may be honored
+ * after login; anything unmatched falls back to the role home.
+ */
+const ROUTE_ROLES: Array<[prefix: string, roles: UserRole[]]> = [
+  ["/platform/", ["super_admin"]],
+  ["/admin/", ["company_admin", "super_admin"]],
+  ["/department/", ["department_manager", "company_admin", "super_admin"]],
+  ["/team/", ["team_manager", "company_admin", "department_manager", "super_admin"]],
+  ["/my/", ["employee", "company_admin", "department_manager", "team_manager", "super_admin"]],
+];
+
+/** Can `role` access the route at `path`? Unmatched paths are allowed. */
+export function roleAllows(path: string, role: UserRole): boolean {
+  for (const [prefix, roles] of ROUTE_ROLES) {
+    if (path.startsWith(prefix)) return roles.includes(role);
+  }
+  return true;
+}

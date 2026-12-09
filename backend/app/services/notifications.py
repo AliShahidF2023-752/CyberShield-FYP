@@ -302,6 +302,53 @@ async def mark_read(
     return True
 
 
+async def send_training_assignment_notice(
+    session: AsyncSession,
+    employee_id: uuid.UUID,
+    assignment_links: list[str],
+) -> bool:
+    """
+    Notify an employee about newly assigned training (UC-23/UC-24).
+
+    assignment_links are public token links (/t/{prefix}.{raw}) — the employee
+    can complete training without signing in. Links are single-purpose and
+    never expire until the assignment is completed.
+    """
+    from app.core.mailer import get_mail_sender
+
+    emp_result = await session.execute(select(Employee).where(Employee.id == employee_id))
+    employee = emp_result.scalar_one_or_none()
+    if employee is None:
+        logger.warning("Cannot send training notice: employee %s not found", employee_id)
+        return False
+
+    if not assignment_links:
+        return False
+
+    links_block = "\n".join(f"  • {link}" for link in assignment_links)
+    subject = "New training assigned — complete it from the links below"
+    body = (
+        f"Hi {employee.name},\n\n"
+        "Based on recent simulation activity, new security training has been "
+        "assigned to you. You can complete it directly from the links below — "
+        "no sign-in required:\n\n"
+        f"{links_block}\n\n"
+        "Each link works once per assignment. If a link doesn't work, log in to "
+        "CyberShield and open My dashboard → My training.\n\n"
+        "— CyberShield Security Awareness Platform"
+    )
+
+    mailer = get_mail_sender()
+    sent = await mailer.send(to=employee.email, subject=subject, body=body)
+    if sent:
+        logger.info(
+            "Training assignment notice sent to %s (%d links)",
+            employee.email,
+            len(assignment_links),
+        )
+    return sent
+
+
 async def mark_all_read(
     session: AsyncSession,
     user_id: uuid.UUID,
