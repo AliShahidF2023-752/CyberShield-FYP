@@ -1,0 +1,102 @@
+/**
+ * W-01: Login page — email + password, error handling, redirect to role home.
+ */
+
+import { useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { login, homeForRole } from "../lib/auth";
+
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string })?.from;
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const result = await login(email, password);
+      // Redirect to intended page or role home
+      navigate(from ?? result.redirect ?? homeForRole(result.user.role), { replace: true });
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
+        "Login failed. Please check your credentials.";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-canvas">
+      <div className="w-full max-w-md p-8 bg-surface rounded-card shadow-sm border border-border">
+        <div className="text-center mb-8">
+          <h1 className="text-2xl font-bold text-navy">CyberShield</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Cybersecurity awareness for your organisation
+          </p>
+        </div>
+
+        {error && (
+          <div className="mb-4 p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+              className="w-full px-3 py-2 border border-border rounded focus:outline-none focus:ring-2 focus:ring-navy"
+              placeholder="you@company.com"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              className="w-full px-3 py-2 border border-border rounded focus:outline-none focus:ring-2 focus:ring-navy"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-2 px-4 bg-navy text-white rounded font-medium hover:bg-navy-dark disabled:opacity-50 transition-colors"
+          >
+            {loading ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+
+        <p className="mt-6 text-xs text-center text-slate-400">
+          Local AI only — no company data leaves this machine.
+        </p>
+      </div>
+    </div>
+  );
+}

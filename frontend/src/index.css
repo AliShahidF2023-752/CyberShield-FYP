@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* CyberShield design tokens (spec §10, Stitch Changes v2) */
+@theme {
+  --color-navy: #1F4E79;
+  --color-navy-light: #2d6ba3;
+  --color-navy-dark: #163a5c;
+  --color-canvas: #F9F9FD;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+
+  /* Risk tier colours (always paired with text label + icon for a11y) */
+  --color-risk-critical: #dc2626;
+  --color-risk-high: #ea580c;
+  --color-risk-atrisk: #d97706;
+  --color-risk-developing: #65a30d;
+  --color-risk-aware: #16a34a;
+
+  --radius-card: 8px;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: #1e293b;
+  font-family: var(--font-sans);
+  margin: 0;
+}

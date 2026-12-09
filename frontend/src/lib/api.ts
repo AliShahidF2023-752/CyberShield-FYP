@@ -1,0 +1,71 @@
+/**
+ * API client — axios instance with auth token injection + refresh on 401.
+ */
+
+import axios from "axios";
+
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8001/api/v1";
+
+export const api = axios.create({
+  baseURL: API_BASE,
+  withCredentials: true, // send refresh cookie
+  headers: { "Content-Type": "application/json" },
+});
+
+// Inject access token on every request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("access_token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// On 401: try refresh once, then retry; if refresh fails → redirect to login
+let refreshing: Promise<string | null> | null = null;
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const original = error.config;
+    if (error.response?.status === 401 && !original._retried) {
+      original._retried = true;
+
+      // Deduplicate concurrent refresh attempts
+      if (!refreshing) {
+        refreshing = refreshToken()
+          .finally(() => {
+            refreshing = null;
+          });
+      }
+
+      const newToken = await refreshing;
+      if (newToken) {
+        original.headers.Authorization = `Bearer ${newToken}`;
+        return api(original);
+      }
+
+      // Refresh failed: clear session and go to login
+      localStorage.removeItem("access_token");
+      window.location.href = "/login";
+    }
+    return Promise.reject(error);
+  }
+);
+
+async function refreshToken(): Promise<string | null> {
+  try {
+    const response = await axios.post(
+      `${API_BASE}/auth/refresh`,
+      {},
+      { withCredentials: true }
+    );
+    const token = response.data.access_token;
+    localStorage.setItem("access_token", token);
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+export default api;
