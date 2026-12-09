@@ -38,6 +38,18 @@ def hash_enrollment_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode()).hexdigest()
 
 
+def generate_enrollment_token() -> str:
+    """Generate a cryptographically random enrolment token (32 hex chars).
+
+    The raw token is returned to the caller ONCE (shown in the employee
+    dashboard); only its SHA-256 hash is ever stored (spec: enrollment
+    tokens stored hashed only, same rule as tracking/assignment tokens).
+    """
+    import secrets
+
+    return secrets.token_hex(16)
+
+
 class BrowserService:
     """Enrolment, policy, verdict queries, event batching."""
 
@@ -88,7 +100,31 @@ class BrowserService:
         if not consent_confirmed:
             return None, "Consent not confirmed — nothing stored"
 
-        # Create enrolment (token stored hashed only)
+        # Employee-issued tokens (dashboard "Get protection token"): the raw
+        # token is shown once; only its hash is stored. If this employee has
+        # a current issued token, it must match — otherwise reject.
+        issued = await self.session.execute(
+            select(BrowserEnrollment).where(
+                BrowserEnrollment.employee_id == employee_id,
+                BrowserEnrollment.issued_token_hash.isnot(None),
+            )
+        )
+        issued_row = issued.scalar_one_or_none()
+        if issued_row is not None and issued_row.issued_token_hash != token_hash:
+            return None, "Invalid or expired enrolment token"
+
+        if issued_row is not None:
+            # Enrol against the employee's issued-token row
+            issued_row.extension_instance_id = extension_instance_id
+            issued_row.enrollment_token_hash = token_hash
+            issued_row.consent_confirmed = True
+            issued_row.enabled = True
+            issued_row.last_seen_at = datetime.now(UTC)
+            issued_row.extension_version = extension_version
+            await self.session.flush()
+            return issued_row, None
+
+        # First-time enrolment with a free-form token (create the row)
         enrollment = BrowserEnrollment(
             company_id=employee.company_id,
             employee_id=employee_id,
@@ -102,6 +138,44 @@ class BrowserService:
         self.session.add(enrollment)
         await self.session.flush()
         return enrollment, None
+
+    async def issue_enrollment_token(self, employee_id: uuid.UUID) -> tuple[str, str | None]:
+        """
+        Issue a one-time enrolment token for an employee (dashboard flow).
+
+        Returns (raw_token, error). The raw token is shown ONCE in the
+        dashboard; only its SHA-256 hash is stored (spec: enrollment tokens
+        stored hashed only). Re-issuing replaces the previous token.
+        """
+        emp_result = await self.session.execute(select(Employee).where(Employee.id == employee_id))
+        employee = emp_result.scalar_one_or_none()
+        if employee is None:
+            return "", "Employee not found"
+
+        raw_token = generate_enrollment_token()
+        token_hash = hash_enrollment_token(raw_token)
+
+        # Reuse the employee's existing enrollment row if present, else create
+        # a placeholder row carrying only the issued-token hash.
+        existing = await self.session.execute(
+            select(BrowserEnrollment).where(BrowserEnrollment.employee_id == employee_id)
+        )
+        row = existing.scalar_one_or_none()
+        if row is not None:
+            row.issued_token_hash = token_hash
+        else:
+            row = BrowserEnrollment(
+                company_id=employee.company_id,
+                employee_id=employee_id,
+                extension_instance_id="pending",
+                enrollment_token_hash=hash_enrollment_token("placeholder:" + str(employee_id)),
+                issued_token_hash=token_hash,
+                consent_confirmed=False,
+                enabled=False,
+            )
+            self.session.add(row)
+        await self.session.flush()
+        return raw_token, None
 
     async def get_policy(self, company_id: uuid.UUID) -> dict:
         """

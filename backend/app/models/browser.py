@@ -32,6 +32,7 @@ class BrowserEnrollment(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin):
     employee_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     extension_instance_id: Mapped[str] = mapped_column(String(64), nullable=False)
     enrollment_token_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    issued_token_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     consent_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

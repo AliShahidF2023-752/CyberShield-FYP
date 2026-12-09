@@ -172,6 +172,118 @@ class TestEnrolment:
         assert enrollment.extension_instance_id == "inst-new"
 
 
+class TestEnrollmentTokenIssuance:
+    """Employee-issued one-time tokens (dashboard flow): hash-only storage."""
+
+    @pytest.mark.asyncio
+    async def test_issue_token_stores_hash_only(self, session: AsyncSession, browser_setup):
+        """Raw token returned once; only its SHA-256 hash is stored."""
+        service = BrowserService(session)
+
+        raw_token, error = await service.issue_enrollment_token(
+            employee_id=browser_setup["employee"].id
+        )
+        await session.commit()
+
+        assert error is None
+        assert len(raw_token) == 32  # secrets.token_hex(16)
+
+        from sqlalchemy import select
+
+        row = (
+            await session.execute(
+                select(BrowserEnrollment).where(
+                    BrowserEnrollment.employee_id == browser_setup["employee"].id
+                )
+            )
+        ).scalar_one()
+        # Raw token never stored; hash is
+        assert row.issued_token_hash == hash_enrollment_token(raw_token)
+        assert row.issued_token_hash != raw_token
+
+    @pytest.mark.asyncio
+    async def test_enrol_with_issued_token(self, session: AsyncSession, browser_setup):
+        """A dashboard-issued token enrols the extension (consent granted)."""
+        service = BrowserService(session)
+
+        raw_token, error = await service.issue_enrollment_token(
+            employee_id=browser_setup["employee"].id
+        )
+        await session.commit()
+        assert error is None
+
+        enrollment, error = await service.enrol(
+            employee_id=browser_setup["employee"].id,
+            raw_token=raw_token,
+            extension_instance_id="inst-issued-001",
+            consent_confirmed=True,
+        )
+        await session.commit()
+
+        assert error is None
+        assert enrollment is not None
+        assert enrollment.extension_instance_id == "inst-issued-001"
+        assert enrollment.consent_confirmed is True
+
+    @pytest.mark.asyncio
+    async def test_enrol_with_issued_token_consent_declined(
+        self, session: AsyncSession, browser_setup
+    ):
+        """US-37 AC1: consent declined on issued-token enrol → nothing stored."""
+        service = BrowserService(session)
+
+        raw_token, _ = await service.issue_enrollment_token(
+            employee_id=browser_setup["employee"].id
+        )
+        await session.commit()
+
+        enrollment, error = await service.enrol(
+            employee_id=browser_setup["employee"].id,
+            raw_token=raw_token,
+            extension_instance_id="inst-001",
+            consent_confirmed=False,
+        )
+
+        assert enrollment is None
+        assert "Consent not confirmed" in (error or "")
+
+    @pytest.mark.asyncio
+    async def test_reissue_replaces_previous_token(self, session: AsyncSession, browser_setup):
+        """Re-issuing replaces the old token hash (old token stops working)."""
+        service = BrowserService(session)
+
+        first, _ = await service.issue_enrollment_token(
+            employee_id=browser_setup["employee"].id
+        )
+        await session.commit()
+        second, _ = await service.issue_enrollment_token(
+            employee_id=browser_setup["employee"].id
+        )
+        await session.commit()
+
+        assert first != second
+
+        # Old token no longer enrols
+        enrollment, error = await service.enrol(
+            employee_id=browser_setup["employee"].id,
+            raw_token=first,
+            extension_instance_id="inst-old",
+            consent_confirmed=True,
+        )
+        assert enrollment is None
+
+        # New token works
+        enrollment, error = await service.enrol(
+            employee_id=browser_setup["employee"].id,
+            raw_token=second,
+            extension_instance_id="inst-new",
+            consent_confirmed=True,
+        )
+        assert error is None
+        assert enrollment is not None
+        assert enrollment.extension_instance_id == "inst-new"
+
+
 class TestEventBatch:
     """Event batching + privacy enforcement."""
 

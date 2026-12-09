@@ -85,6 +85,8 @@ export default function MyDashboardPage() {
   const [consent, setConsent] = useState<ConsentInfo | null>(null);
   const [reportText, setReportText] = useState("");
   const [reportMsg, setReportMsg] = useState<string | null>(null);
+  const [extToken, setExtToken] = useState<string | null>(null);
+  const [extTokenMsg, setExtTokenMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -126,6 +128,17 @@ export default function MyDashboardPage() {
       void load(); // refresh score reasons
     } catch {
       setReportMsg("Could not record the report. Please try again.");
+    }
+  }
+
+  async function issueExtensionToken() {
+    setExtTokenMsg(null);
+    try {
+      const r = await api.post<{ token: string; message: string }>("/browser/enrollment-token");
+      setExtToken(r.data.token);
+      setExtTokenMsg(r.data.message);
+    } catch {
+      setExtTokenMsg("Could not issue a token. Please try again.");
     }
   }
 
@@ -325,6 +338,45 @@ export default function MyDashboardPage() {
           </button>
           {reportMsg && <span className="text-sm text-green-600">{reportMsg}</span>}
         </div>
+      </div>
+
+      {/* Browser extension protection */}
+      <div className="bg-white rounded-xl border border-slate-200 p-6">
+        <h2 className="text-sm font-semibold text-slate-700 mb-2">
+          Browser protection extension
+        </h2>
+        <p className="text-xs text-slate-500 mb-3">
+          Install the CyberShield browser extension to get real-time warnings on risky
+          sites. Generate a one-time enrolment token below, then paste it into the
+          extension popup. Only a hash of the token is stored — never the token itself.
+        </p>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => void issueExtensionToken()}
+            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+          >
+            Get protection token
+          </button>
+          {extTokenMsg && !extToken && (
+            <span className="text-sm text-red-600">{extTokenMsg}</span>
+          )}
+        </div>
+        {extToken && (
+          <div className="mt-3">
+            <div className="flex items-center gap-2">
+              <code className="flex-1 p-2 bg-slate-50 border border-slate-200 rounded text-sm font-mono break-all">
+                {extToken}
+              </code>
+              <button
+                onClick={() => void navigator.clipboard.writeText(extToken)}
+                className="px-3 py-2 text-sm font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50"
+              >
+                Copy
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 mt-2">{extTokenMsg}</p>
+          </div>
+        )}
       </div>
 
       {/* URL scanner access */}

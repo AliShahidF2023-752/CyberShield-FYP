@@ -95,7 +95,50 @@ class EventBatchResponse(BaseModel):
     recorded: int
 
 
+class EnrollmentTokenResponse(BaseModel):
+    token: str
+    message: str
+
+
 # ─── Routes ────────────────────────────────────────────────────────────
+
+
+@router.post("/enrollment-token", response_model=EnrollmentTokenResponse)
+async def issue_enrollment_token(
+    session: AsyncSession = Depends(get_session),
+    current_user: UserAccount = Depends(get_current_user),
+) -> EnrollmentTokenResponse:
+    """
+    Issue a one-time enrolment token for the caller's employee record.
+
+    The raw token is returned ONCE (paste into the extension popup); only
+    its SHA-256 hash is stored (spec: enrollment tokens stored hashed only).
+    """
+    from app.models.employee import Employee
+
+    emp_result = await session.execute(
+        select(Employee).where(
+            Employee.company_id == current_user.company_id,
+            Employee.email == current_user.email,
+        )
+    )
+    employee = emp_result.scalar_one_or_none()
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No employee record linked to this account",
+        )
+
+    service = BrowserService(session)
+    raw_token, error = await service.issue_enrollment_token(employee.id)
+    if error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+
+    await session.commit()
+    return EnrollmentTokenResponse(
+        token=raw_token,
+        message="Copy this token into the CyberShield extension popup. It is shown only once.",
+    )
 
 
 @router.post("/enrol", response_model=EnrolResponse)
