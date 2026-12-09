@@ -230,8 +230,11 @@ class TestTrackingStorage:
     """UC-18: raw token never stored."""
 
     @pytest.mark.asyncio
-    async def test_raw_token_absent_from_db(self, session: AsyncSession,  # noqa: ARG002
-                                            launched_setup):
+    async def test_raw_token_absent_from_db(
+        self,
+        session: AsyncSession,  # noqa: ARG002
+        launched_setup,
+    ):
         """Scan DB row: raw token is not present, only hash + prefix."""
         target = launched_setup["target"]
 

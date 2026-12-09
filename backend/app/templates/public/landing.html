@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberShield — Security Awareness</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f9f9fd; color: #1e293b; margin: 0; padding: 20px; }
+  .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .banner { background: #fef3c7; border: 2px solid #d97706; padding: 12px; border-radius: 6px; margin-bottom: 24px; font-weight: bold; color: #92400e; }
+  h1 { color: #1f4e79; font-size: 24px; }
+  .btn { display: inline-block; padding: 12px 24px; background: #1f4e79; color: white; text-decoration: none; border-radius: 6px; margin-top: 16px; }
+  .btn:hover { background: #163a5c; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="banner">⚠️ SIMULATION — This is a training exercise. No real threat exists.</div>
+
+  <h1>You encountered a simulated phishing attempt</h1>
+
+  <p>This email was part of <strong>CyberShield security awareness training</strong>.
+  The link you clicked was a simulation designed to test phishing recognition.</p>
+
+  <h2>What to look for next time:</h2>
+  <ul>
+    {% for flag in red_flags %}
+    <li>{{ flag }}</li>
+    {% endfor %}
+  </ul>
+
+  <a href="{{ next_url }}" class="btn">Continue to educational page</a>
+
+  <p style="margin-top: 24px; font-size: 12px; color: #64748b;">
+    If you believe you received a real phishing email, use the "Report Phishing" button.
+  </p>
+</div>
+</body>
+</html>

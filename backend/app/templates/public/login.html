@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internal Tool Login — SIMULATION</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f1f5f9; color: #1e293b; margin: 0; padding: 20px; }
+  .container { max-width: 400px; margin: 40px auto; background: white; border-radius: 8px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .banner { background: #fef3c7; border: 2px solid #d97706; padding: 10px; border-radius: 6px; margin-bottom: 20px; font-size: 13px; font-weight: bold; color: #92400e; }
+  h1 { color: #1f4e79; font-size: 20px; margin-bottom: 8px; }
+  .form-group { margin-bottom: 16px; }
+  label { display: block; margin-bottom: 4px; font-weight: 500; }
+  input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; }
+  .btn { width: 100%; padding: 12px; background: #1f4e79; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+  .btn:hover { background: #163a5c; }
+  .note { font-size: 12px; color: #64748b; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="banner">⚠️ SIMULATION — Do not enter real credentials. This form captures nothing.</div>
+
+  <h1>Internal Tool Sign In</h1>
+  <p style="color: #64748b; font-size: 14px;">Generic internal tool login (simulated)</p>
+
+  {# SPEC RULE 4: form POSTs to /s/.../login with ONLY the form-submitted flag.
+     Server reads no other fields. Typed values are NEVER sent or stored. #}
+  <form method="POST" action="{{ submit_url }}">
+    <input type="hidden" name="form_submitted" value="true">
+
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" autocomplete="off" placeholder="your.username">
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="off" placeholder="••••••••">
+    </div>
+
+    <button type="submit" class="btn">Sign In</button>
+  </form>
+
+  <p class="note">
+    This is a simulated login page for training purposes.
+    No credentials are transmitted or stored. Only the fact that you
+    submitted the form is recorded.
+  </p>
+</div>
+</body>
+</html>

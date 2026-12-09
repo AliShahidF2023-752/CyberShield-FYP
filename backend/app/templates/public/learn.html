@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Page — CyberShield</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f9f9fd; color: #1e293b; margin: 0; padding: 20px; }
+  .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .banner { background: #dcfce7; border: 2px solid #16a34a; padding: 12px; border-radius: 6px; margin-bottom: 24px; font-weight: bold; color: #166534; }
+  h1 { color: #1f4e79; font-size: 24px; }
+  h2 { color: #334155; font-size: 18px; margin-top: 24px; }
+  .red-flag { background: #fef2f2; border-left: 4px solid #dc2626; padding: 12px; margin: 8px 0; border-radius: 0 6px 6px 0; }
+  .recommendation { background: #eff6ff; border-left: 4px solid #1f4e79; padding: 12px; margin: 8px 0; border-radius: 0 6px 6px 0; }
+  .btn { display: inline-block; padding: 12px 24px; background: #1f4e79; color: white; text-decoration: none; border-radius: 6px; margin-top: 16px; margin-right: 8px; }
+  .btn-report { background: #dc2626; }
+  .btn:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="banner">✅ Good job recognizing this as a simulation!</div>
+
+  <h1>What just happened?</h1>
+
+  <p>{{ educational_summary }}</p>
+
+  <h2>Red flags in this simulation:</h2>
+  {% for flag in red_flags %}
+  <div class="red-flag">🚩 {{ flag }}</div>
+  {% endfor %}
+
+  <h2>Recommended actions:</h2>
+  {% for rec in recommendations %}
+  <div class="recommendation">✅ {{ rec }}</div>
+  {% endfor %}
+
+  <div style="margin-top: 24px;">
+    <a href="{{ learn_more_url }}" class="btn">Learn more</a>
+    <form method="POST" action="{{ report_url }}" style="display: inline;">
+      <button type="submit" class="btn btn-report">Report as Phishing</button>
+    </form>
+  </div>
+
+  <p style="margin-top: 24px; font-size: 12px; color: #64748b;">
+    This simulation was part of CyberShield awareness training.
+    Your manager can see aggregate results but not individual details beyond need.
+  </p>
+</div>
+</body>
+</html>
