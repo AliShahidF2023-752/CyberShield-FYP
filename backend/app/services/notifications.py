@@ -1,0 +1,142 @@
+"""Risk alert notifications (M10, BR-06).
+
+SPEC RULE 8: managers see awareness data only — no personal details.
+Risk alert email contains: score, tier, explanation, recommended training.
+Never includes raw event details beyond aggregate counts.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.employee import Employee
+from app.models.user_account import UserAccount, UserRole
+from app.risk.engine import RiskResult
+
+logger = logging.getLogger(__name__)
+
+
+async def send_risk_alert(
+    session: AsyncSession,
+    employee_id: uuid.UUID,
+    result: RiskResult,
+    recipient_role: str,
+) -> bool:
+    """
+    Send a risk alert email to the appropriate recipient.
+
+    recipient_role: 'department_manager' | 'company_admin'
+    The employee always gets a copy of their own alert.
+    """
+    # Get employee info
+    emp_result = await session.execute(select(Employee).where(Employee.id == employee_id))
+    employee = emp_result.scalar_one_or_none()
+    if employee is None:
+        logger.warning("Cannot send risk alert: employee %s not found", employee_id)
+        return False
+
+    # Build alert content (awareness data only, no personal details beyond name)
+    subject = f"Security Awareness Alert — {result.tier} Risk Level"
+    body = _build_alert_body(employee, result)
+
+    # Send to employee
+    from app.core.mailer import get_mail_sender
+
+    mailer = get_mail_sender()
+    await mailer.send(
+        to=employee.email,
+        subject=subject,
+        body=body,
+    )
+
+    # Send to manager/admin based on recipient_role
+    if recipient_role == "company_admin":
+        admin_result = await session.execute(
+            select(UserAccount)
+            .where(
+                UserAccount.company_id == employee.company_id,
+                UserAccount.role == UserRole.COMPANY_ADMIN,
+                UserAccount.active.is_(True),
+            )
+            .limit(1)
+        )
+        admin = admin_result.scalar_one_or_none()
+        if admin:
+            await mailer.send(
+                to=admin.email,
+                subject=f"[URGENT] {subject} — {employee.name}",
+                body=body,
+            )
+
+    elif recipient_role == "department_manager":
+        # Find the employee's department manager (UserAccount scoped by department)
+        mgr_result = await session.execute(
+            select(UserAccount)
+            .where(
+                UserAccount.company_id == employee.company_id,
+                UserAccount.department_id == employee.department_id,
+                UserAccount.role == UserRole.DEPARTMENT_MANAGER,
+                UserAccount.active.is_(True),
+            )
+            .limit(1)
+        )
+        manager_user = mgr_result.scalar_one_or_none()
+        if manager_user:
+            await mailer.send(
+                to=manager_user.email,
+                subject=subject,
+                body=body,
+            )
+
+    logger.info(
+        "Risk alert sent for employee %s (tier=%s, recipient=%s)",
+        employee_id,
+        result.tier,
+        recipient_role,
+    )
+    return True
+
+
+def _build_alert_body(employee: Employee, result: RiskResult) -> str:
+    """Build plain-text alert body. Awareness data only (SPEC RULE 8)."""
+    lines = [
+        f"Security Awareness Alert for {employee.name}",
+        "",
+        f"Risk Level: {result.tier}",
+        f"Overall Score: {result.overall_score}/100",
+        f"Confidence: {result.confidence}",
+        "",
+        "Explanation:",
+        result.explanation,
+        "",
+    ]
+
+    if result.flagged:
+        lines.extend(
+            [
+                "⚠️ FLAGGED FOR PRIORITY TRAINING",
+                f"Reason: {result.flag_reason}",
+                "",
+            ]
+        )
+
+    # Weakest dimensions
+    weakest = sorted(result.dimensions.values(), key=lambda e: e.score)[:3]
+    lines.append("Areas needing attention:")
+    for w in weakest:
+        lines.append(f"  • {w.dimension.replace('_', ' ')}: {w.score}/100")
+
+    lines.extend(
+        [
+            "",
+            "Recommended training modules have been assigned to your account.",
+            "",
+            "— CyberShield Security Awareness Platform",
+        ]
+    )
+
+    return "\n".join(lines)
