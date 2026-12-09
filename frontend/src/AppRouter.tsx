@@ -9,6 +9,7 @@ import { getStoredUser, homeForRole } from "./lib/auth";
 import LoginPage from "./pages/LoginPage";
 import DeniedPage from "./pages/DeniedPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
+import MyDashboardPage from "./pages/shared/MyDashboardPage";
 import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
 import ReportsPage from "./pages/shared/ReportsPage";
@@ -67,7 +68,7 @@ const router = createBrowserRouter([
       {
         element: <RequireRole roles={["employee", "company_admin", "super_admin"]} />,
         children: [
-          { path: "/my/dashboard", element: <DashboardPlaceholder title="My Awareness" /> },
+          { path: "/my/dashboard", element: <MyDashboardPage /> },
           { path: "/my/assistant", element: <AssistantPage /> },
           { path: "/my/notifications", element: <NotificationsPage /> },
         ],

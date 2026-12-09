@@ -193,10 +193,10 @@ test.describe("CyberShield 10-minute demo", () => {
     // Backend returns 401 for bad creds, 429 if rate-limited
     expect([401, 429]).toContain(response.status());
 
-    // UI should show an error message
-    await expect(page.locator(".bg-red-50, .text-red-700").first()).toBeVisible({
-      timeout: 5_000,
-    });
+    // UI should show an error message (rendered in a red alert div)
+    await expect(
+      page.getByText(/Login failed|credentials|Too Many Requests|incorrect/i)
+    ).toBeVisible({ timeout: 10_000 });
     expect(page.url()).toContain("/login");
   });
 

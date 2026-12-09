@@ -133,6 +133,20 @@ async def seed() -> None:
             )
             session.add(emp)
 
+            # P2-1: employee login account (role EMPLOYEE) — first 5 get the
+            # demo password so the portal is demoable; the rest exist for
+            # invitation flows.
+            acct = UserAccount(
+                company_id=company.id,
+                department_id=dept.id,
+                role=UserRole.EMPLOYEE,
+                name=f"Employee {i+1}",
+                email=f"employee{i+1}@acme.example",
+                password_hash=password_hash,
+                active=True,
+            )
+            session.add(acct)
+
         await session.flush()
 
         # 15 campaign_templates (cover all 8 scenario_types)
