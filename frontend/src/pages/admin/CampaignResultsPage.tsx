@@ -188,20 +188,26 @@ export default function CampaignResultsPage() {
                 </>
               )}
             {data.approval_status === "approved" && data.status === "draft" && (
-              <button
-                onClick={() =>
-                  void runAction(
-                    "launch",
-                    { consent_confirmed: true, consent_policy_version: "v1" },
-                    "Campaign launched — simulation emails are being delivered."
-                  )
-                }
-                disabled={actionBusy || data.total_targets === 0}
-                className="px-4 py-2 rounded-card bg-risk-low text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
-                title={data.total_targets === 0 ? "Add targets before launching" : undefined}
-              >
-                Launch campaign
-              </button>
+              (user.role === "company_admin" || user.role === "super_admin") ? (
+                <button
+                  onClick={() =>
+                    void runAction(
+                      "launch",
+                      { consent_confirmed: true, consent_policy_version: "v1" },
+                      "Campaign launched — simulation emails are being delivered."
+                    )
+                  }
+                  disabled={actionBusy || data.total_targets === 0}
+                  className="px-4 py-2 rounded-card bg-risk-low text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
+                  title={data.total_targets === 0 ? "Add targets before launching" : undefined}
+                >
+                  Launch campaign
+                </button>
+              ) : (
+                <p className="text-sm text-on-surface-variant">
+                  Approved. A company administrator must launch this campaign.
+                </p>
+              )
             )}
             {data.approval_status === "draft" && user.role === "team_manager" && (
               <p className="text-sm text-on-surface-variant">

@@ -29,10 +29,14 @@ export default function LoginPage() {
       const target = from && roleAllows(from, result.user.role) ? from : result.redirect ?? homeForRole(result.user.role);
       navigate(target, { replace: true });
     } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      const response = (err as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
+      const detail = response?.data?.detail;
+      const status = response?.status;
       // detail can be a string (HTTPException) or an array (Pydantic 422 validation errors)
       let message: string;
-      if (typeof detail === "string") {
+      if (status === 429) {
+        message = "Too many login attempts. Please wait a few minutes and try again.";
+      } else if (typeof detail === "string") {
         message = detail;
       } else if (Array.isArray(detail) && detail.length > 0) {
         message = detail.map((d: { msg?: string }) => d.msg ?? "Validation error").join("; ");
