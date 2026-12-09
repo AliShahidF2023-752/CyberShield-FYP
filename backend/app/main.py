@@ -9,6 +9,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.v1.admin import router as admin_router
+from app.api.v1.ai import router as ai_router
 from app.api.v1.auth import limiter
 from app.api.v1.auth import router as auth_router
 from app.api.v1.campaigns import router as campaigns_router
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     # Admin routes (org management)
     app.include_router(admin_router, prefix=settings.api_v1_prefix)
     app.include_router(campaigns_router, prefix=settings.api_v1_prefix)
+    app.include_router(ai_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:

@@ -359,8 +359,9 @@ class CampaignService:
         return await validator(campaign, data)
 
     async def _validate_step1_details(
-        self, campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
-        data: dict
+        self,
+        campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
+        data: dict,
     ) -> tuple[bool, str | None]:
         """Step 1: campaign name + description."""
         name = data.get("name", "").strip()
@@ -371,8 +372,9 @@ class CampaignService:
         return True, None
 
     async def _validate_step2_targets(
-        self, campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
-        data: dict
+        self,
+        campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
+        data: dict,
     ) -> tuple[bool, str | None]:
         """Step 2: target selection — must have at least 1 eligible target."""
         targets = data.get("target_ids", [])
@@ -381,8 +383,9 @@ class CampaignService:
         return True, None
 
     async def _validate_step3_scenario(
-        self, campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
-        data: dict
+        self,
+        campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
+        data: dict,
     ) -> tuple[bool, str | None]:
         """Step 3: scenario type selection."""
         from app.models.campaign_template import ScenarioType
@@ -397,8 +400,9 @@ class CampaignService:
         return True, None
 
     async def _validate_step4_template(
-        self, campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
-        data: dict
+        self,
+        campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
+        data: dict,
     ) -> tuple[bool, str | None]:
         """Step 4: template selection — must be approved (UC-11)."""
         template_id = data.get("template_id")
@@ -413,8 +417,9 @@ class CampaignService:
         return True, None
 
     async def _validate_step5_preview(
-        self, campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
-        data: dict
+        self,
+        campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
+        data: dict,
     ) -> tuple[bool, str | None]:
         """Step 5: preview/edit — exactly one {{TRACKING_URL}} (UC-15 3a)."""
         body = data.get("body_html", "")
@@ -423,8 +428,9 @@ class CampaignService:
         return True, None
 
     async def _validate_step6_schedule(
-        self, campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
-        data: dict
+        self,
+        campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
+        data: dict,
     ) -> tuple[bool, str | None]:
         """Step 6: schedule — send time must be in the future."""
         send_at = data.get("scheduled_send_at")
@@ -440,8 +446,9 @@ class CampaignService:
         return True, None  # Immediate send is allowed
 
     async def _validate_step7_review(
-        self, campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
-        data: dict
+        self,
+        campaign: Campaign,  # noqa: ARG002 - reserved for future per-step context
+        data: dict,
     ) -> tuple[bool, str | None]:
         """Step 7: review + authorise — consent checkbox must be checked."""
         consent = data.get("consent_confirmed")
