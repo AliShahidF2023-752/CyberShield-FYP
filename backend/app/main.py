@@ -22,6 +22,7 @@ from app.api.v1.me import router as me_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.platform import router as platform_router
 from app.api.v1.reports import router as reports_router
+from app.api.v1.risk import router as risk_router
 from app.api.v1.settings import router as settings_router
 from app.api.v1.url_scans import router as url_scans_router
 from app.core.config import get_settings
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
     app.include_router(url_scans_router, prefix=settings.api_v1_prefix)
     app.include_router(browser_router, prefix=settings.api_v1_prefix)
     app.include_router(reports_router, prefix=settings.api_v1_prefix)
+    app.include_router(risk_router, prefix=settings.api_v1_prefix)
     app.include_router(notifications_router, prefix=settings.api_v1_prefix)
     app.include_router(audit_router, prefix=settings.api_v1_prefix)
     app.include_router(settings_router, prefix=settings.api_v1_prefix)

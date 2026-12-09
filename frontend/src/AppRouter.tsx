@@ -17,6 +17,7 @@ import ReportsPage from "./pages/shared/ReportsPage";
 import SettingsPage from "./pages/admin/SettingsPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
 import RiskPolicyPage from "./pages/admin/RiskPolicyPage";
+import RiskAnalyticsPage from "./pages/admin/RiskAnalyticsPage";
 import CampaignPolicyPage from "./pages/admin/CampaignPolicyPage";
 
 function RootRedirect() {
@@ -44,6 +45,7 @@ const router = createBrowserRouter([
           { path: "/admin/settings", element: <SettingsPage /> },
           { path: "/admin/audit", element: <AuditLogsPage /> },
           { path: "/admin/risk-policy", element: <RiskPolicyPage /> },
+          { path: "/admin/risk-analytics", element: <RiskAnalyticsPage /> },
           { path: "/admin/campaign-policy", element: <CampaignPolicyPage /> },
           { path: "/admin/reports", element: <ReportsPage /> },
           { path: "/admin/notifications", element: <NotificationsPage /> },
