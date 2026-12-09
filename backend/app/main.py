@@ -11,6 +11,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import limiter
 from app.api.v1.auth import router as auth_router
+from app.api.v1.campaigns import router as campaigns_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.errors import register_error_handlers
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
 
     # Admin routes (org management)
     app.include_router(admin_router, prefix=settings.api_v1_prefix)
+    app.include_router(campaigns_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:
