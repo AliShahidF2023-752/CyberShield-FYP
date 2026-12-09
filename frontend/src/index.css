@@ -1,20 +1,37 @@
 @import "tailwindcss";
 
-/* CyberShield design tokens (spec §10, Stitch Changes v2) */
+/* CyberShield design tokens (Stitch design system + spec §10) */
 @theme {
   --color-navy: #1F4E79;
   --color-navy-light: #2d6ba3;
   --color-navy-dark: #163a5c;
   --color-canvas: #F9F9FD;
   --color-surface: #ffffff;
-  --color-border: #e2e8f0;
+  --color-border: #D5DAE2;
 
-  /* Risk tier colours (always paired with text label + icon for a11y) */
-  --color-risk-critical: #dc2626;
-  --color-risk-high: #ea580c;
-  --color-risk-atrisk: #d97706;
-  --color-risk-developing: #65a30d;
-  --color-risk-aware: #16a34a;
+  /* Stitch primary / container scale */
+  --color-primary: #1F4E79;
+  --color-primary-container: #E9F1FF;
+  --color-on-primary-container: #003257;
+  --color-secondary: #516072;
+  --color-secondary-container: #D4E4FA;
+  --color-tertiary: #643F00;
+  --color-tertiary-container: #FFEEDD;
+  --color-error: #BA1A1A;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #93000A;
+  --color-on-surface: #1A1C1E;
+  --color-on-surface-variant: #42474F;
+  --color-outline: #72777F;
+  --color-outline-variant: #D5DAE2;
+
+  /* Risk tier colours (Stitch: always paired with text label + icon for a11y) */
+  --color-risk-low: #166534;
+  --color-risk-low-container: #DCFCE7;
+  --color-risk-medium: #92400E;
+  --color-risk-medium-container: #FEF3C7;
+  --color-risk-high: #BA1A1A;
+  --color-risk-high-container: #FFDAD6;
 
   --radius-card: 8px;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -22,7 +39,23 @@
 
 body {
   background-color: var(--color-canvas);
-  color: #1e293b;
+  color: var(--color-on-surface);
   font-family: var(--font-sans);
   margin: 0;
+}
+
+/* Material Symbols icon base */
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
 }

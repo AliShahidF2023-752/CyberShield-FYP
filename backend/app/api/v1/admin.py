@@ -6,6 +6,7 @@ UC-05..09: Organisation management for company admins.
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin
@@ -57,12 +58,10 @@ async def list_departments(
 async def create_department(
     body: DepartmentCreate,
     session: AsyncSession = Depends(get_session),
-    # TODO M5: add require_role("company_admin") dependency
+    user: UserAccount = Depends(require_admin),
 ) -> DepartmentResponse:
     """Create a new department (UC-05)."""
-    # TODO M5: extract company_id from token claims
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = OrgService(session, company_id)
+    service = OrgService(session, user.company_id)
 
     try:
         dept = await service.create_department(body.name, body.description)
@@ -76,10 +75,10 @@ async def create_department(
 async def deactivate_department(
     department_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
 ) -> dict[str, str]:
     """Deactivate a department (UC-05). Blocked if it has users."""
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = OrgService(session, company_id)
+    service = OrgService(session, user.company_id)
 
     success, error = await service.deactivate_department(department_id)
     if not success:
@@ -97,10 +96,10 @@ async def deactivate_department(
 async def invite_manager(
     body: ManagerInvite,
     session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
 ) -> ManagerResponse:
     """Invite a manager: create account + send invitation email (UC-06)."""
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = OrgService(session, company_id)
+    service = OrgService(session, user.company_id)
 
     try:
         role = (
@@ -108,7 +107,7 @@ async def invite_manager(
             if body.role == "department_manager"
             else UserRole.TEAM_MANAGER
         )
-        user, _token = await service.invite_manager(
+        user_account, _token = await service.invite_manager(
             name=body.name,
             email=body.email,
             role=role,
@@ -117,17 +116,17 @@ async def invite_manager(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
 
-    return ManagerResponse.model_validate(user)
+    return ManagerResponse.model_validate(user_account)
 
 
 @router.post("/managers/{user_id}/deactivate", status_code=200)
 async def deactivate_manager(
     user_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
 ) -> dict[str, str]:
     """Deactivate a manager account (UC-06). Blocked if has direct reports."""
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = OrgService(session, company_id)
+    service = OrgService(session, user.company_id)
 
     success, error = await service.deactivate_manager(user_id)
     if not success:
@@ -145,10 +144,10 @@ async def deactivate_manager(
 async def create_employee(
     body: EmployeeCreate,
     session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
 ) -> EmployeeResponse:
     """Create an employee (UC-07). Validates domain approval + duplicate."""
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = OrgService(session, company_id)
+    service = OrgService(session, user.company_id)
 
     employee, error = await service.create_employee(
         name=body.name,
@@ -167,6 +166,29 @@ async def create_employee(
 
 
 # ---------------------------------------------------------------------------
+# Employee list (UC-07)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/employees", response_model=list[EmployeeResponse])
+async def list_employees(
+    department_id: uuid.UUID | None = None,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> list:
+    """List employees (tenant-scoped). Optional department filter."""
+    from app.models.employee import Employee
+
+    query = select(Employee).where(Employee.company_id == user.company_id)
+    if department_id:
+        query = query.where(Employee.department_id == department_id)
+    query = query.order_by(Employee.name)
+
+    result = await session.execute(query)
+    return list(result.scalars().all())
+
+
+# ---------------------------------------------------------------------------
 # Consent (UC-09)
 # ---------------------------------------------------------------------------
 
@@ -176,10 +198,10 @@ async def set_consent(
     employee_id: uuid.UUID,
     body: ConsentUpdate,
     session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
 ) -> ConsentResponse:
     """Set employee consent status (UC-09)."""
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = OrgService(session, company_id)
+    service = OrgService(session, user.company_id)
 
     employee, error = await service.set_consent(
         employee_id=employee_id,
@@ -206,10 +228,10 @@ async def set_consent(
 async def preview_csv_import(
     file: UploadFile = File(...),
     session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
 ) -> CsvPreviewResponse:
     """Preview CSV import: validate rows without writing (UC-08)."""
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = CsvImportService(session, company_id)
+    service = CsvImportService(session, user.company_id)
 
     content = await file.read()
     try:
@@ -224,10 +246,10 @@ async def preview_csv_import(
 async def confirm_csv_import(
     file: UploadFile = File(...),
     session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
 ) -> CsvImportResult:
     """Confirm CSV import: write valid rows, skip duplicates (UC-08)."""
-    company_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # placeholder
-    service = CsvImportService(session, company_id)
+    service = CsvImportService(session, user.company_id)
 
     content = await file.read()
     try:

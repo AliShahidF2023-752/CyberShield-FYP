@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
@@ -220,3 +221,283 @@ async def reject_campaign(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
     return {"id": str(campaign.id), "approval_status": campaign.approval_status.value}
+
+
+# ─── Campaign CRUD (W-06/W-07) ─────────────────────────────────────────
+
+
+@router.get("")
+async def list_campaigns(
+    status: str | None = None,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> list[dict]:
+    """List campaigns (tenant-scoped). W-06 campaigns list."""
+    from sqlalchemy import func, select
+
+    from app.models.campaign import Campaign, CampaignStatus
+    from app.models.campaign_target import CampaignTarget
+
+    query = select(Campaign).where(Campaign.company_id == user.company_id)
+    if status:
+        query = query.where(Campaign.status == CampaignStatus(status))
+    query = query.order_by(Campaign.created_at.desc())
+
+    result = await session.execute(query)
+    campaigns = list(result.scalars().all())
+
+    # Count targets per campaign
+    out = []
+    for c in campaigns:
+        count_result = await session.execute(
+            select(func.count()).select_from(CampaignTarget).where(
+                CampaignTarget.campaign_id == c.id
+            )
+        )
+        target_count = count_result.scalar() or 0
+        out.append(
+            {
+                "id": str(c.id),
+                "name": c.name,
+                "description": c.description,
+                "status": c.status.value,
+                "approval_status": c.approval_status.value,
+                "target_count": target_count,
+                "created_at": c.created_at.isoformat() if c.created_at else None,
+                "launched_at": c.launched_at.isoformat() if c.launched_at else None,
+            }
+        )
+    return out
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def create_campaign(
+    body: dict,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> dict:
+    """Create a draft campaign. W-07 create campaign."""
+    from app.models.campaign import Campaign, CampaignStatus
+    from app.models.campaign_template import ApprovalStatus, CampaignTemplate
+
+    # Validate template exists + is approved
+    template_id = body.get("template_id")
+    if not template_id:
+        raise HTTPException(status_code=400, detail="template_id is required")
+
+    template_result = await session.execute(
+        select(CampaignTemplate).where(
+            CampaignTemplate.id == uuid.UUID(template_id),
+            CampaignTemplate.company_id == user.company_id,
+        )
+    )
+    template = template_result.scalar_one_or_none()
+    if not template:
+        raise HTTPException(status_code=404, detail="Template not found")
+    if template.approval_status != ApprovalStatus.APPROVED:
+        raise HTTPException(status_code=400, detail="Template must be approved first")
+
+    # Validate department if provided
+    department_id = body.get("department_id")
+    if department_id:
+        from app.models.department import Department
+
+        dept_result = await session.execute(
+            select(Department).where(
+                Department.id == uuid.UUID(department_id),
+                Department.company_id == user.company_id,
+            )
+        )
+        if not dept_result.scalar_one_or_none():
+            raise HTTPException(status_code=404, detail="Department not found")
+
+    campaign = Campaign(
+        company_id=user.company_id,
+        department_id=uuid.UUID(department_id) if department_id else None,
+        manager_id=user.id,
+        template_id=template.id,
+        name=body.get("name", "Untitled campaign"),
+        description=body.get("description"),
+        status=CampaignStatus.DRAFT,
+        approval_status=ApprovalStatus.DRAFT,
+    )
+    session.add(campaign)
+    await session.commit()
+    await session.refresh(campaign)
+
+    return {
+        "id": str(campaign.id),
+        "name": campaign.name,
+        "status": campaign.status.value,
+        "approval_status": campaign.approval_status.value,
+    }
+
+
+@router.post("/{campaign_id}/targets")
+async def add_campaign_targets(
+    campaign_id: str,
+    body: dict,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> dict:
+    """Add targets to a campaign (eligibility-checked). W-07 step 2."""
+    from app.models.campaign import Campaign
+    from app.models.campaign_target import CampaignTarget
+    from app.models.employee import Employee
+    from app.services.tracking import generate_tracking_token
+
+    # Verify campaign belongs to tenant
+    campaign_result = await session.execute(
+        select(Campaign).where(
+            Campaign.id == uuid.UUID(campaign_id),
+            Campaign.company_id == user.company_id,
+        )
+    )
+    campaign = campaign_result.scalar_one_or_none()
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+
+    employee_ids = body.get("employee_ids", [])
+    if not employee_ids:
+        raise HTTPException(status_code=400, detail="employee_ids is required")
+
+    added = 0
+    skipped = 0
+    for emp_id in employee_ids:
+        # Verify employee belongs to tenant
+        emp_result = await session.execute(
+            select(Employee).where(
+                Employee.id == uuid.UUID(emp_id),
+                Employee.company_id == user.company_id,
+            )
+        )
+        employee = emp_result.scalar_one_or_none()
+        if not employee:
+            skipped += 1
+            continue
+
+        # Check duplicate
+        existing = await session.execute(
+            select(CampaignTarget).where(
+                CampaignTarget.campaign_id == campaign.id,
+                CampaignTarget.employee_id == employee.id,
+            )
+        )
+        if existing.scalar_one_or_none():
+            skipped += 1
+            continue
+
+        # Generate tracking token
+        raw_token, token_hash, prefix = generate_tracking_token()
+        target = CampaignTarget(
+            company_id=user.company_id,
+            campaign_id=campaign.id,
+            employee_id=employee.id,
+            tracking_token_hash=token_hash,
+            tracking_token_prefix=prefix,
+        )
+        session.add(target)
+        added += 1
+
+    await session.commit()
+    return {"added": added, "skipped": skipped}
+
+
+@router.post("/{campaign_id}/launch")
+async def launch_campaign(
+    campaign_id: str,
+    body: dict,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> dict:
+    """Launch a campaign with consent gate. W-07 final step.
+
+    Spec §2 rule 3: mandatory authorisation checkbox before launch.
+    """
+    from app.services.launch import LaunchGateError, LaunchService
+
+    consent_confirmed = body.get("consent_confirmed", False)
+    if not consent_confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail="Authorisation checkbox must be confirmed before launch",
+        )
+
+    service = LaunchService(session, user.company_id)
+    client_ip = request.client.host if request.client else "unknown"
+    user_agent = request.headers.get("user-agent", "unknown")
+
+    try:
+        campaign = await service.launch(
+            campaign_id=uuid.UUID(campaign_id),
+            actor_id=user.id,
+            consent_confirmed=True,
+            consent_policy_version=body.get("consent_policy_version", "v1"),
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+        await session.commit()
+    except LaunchGateError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    return {
+        "id": str(campaign.id),
+        "status": campaign.status.value,
+        "launched_at": campaign.launched_at.isoformat() if campaign.launched_at else None,
+    }
+
+
+@router.get("/{campaign_id}/results")
+async def campaign_results(
+    campaign_id: str,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> dict:
+    """Campaign results funnel. W-08 campaign results."""
+    from sqlalchemy import func, select
+
+    from app.models.campaign import Campaign
+    from app.models.campaign_target import CampaignTarget
+    from app.models.security_event import SecurityEvent
+
+    # Verify campaign belongs to tenant
+    campaign_result = await session.execute(
+        select(Campaign).where(
+            Campaign.id == uuid.UUID(campaign_id),
+            Campaign.company_id == user.company_id,
+        )
+    )
+    campaign = campaign_result.scalar_one_or_none()
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+
+    # Count targets
+    targets_result = await session.execute(
+        select(func.count()).select_from(CampaignTarget).where(
+            CampaignTarget.campaign_id == campaign.id
+        )
+    )
+    total_targets = targets_result.scalar() or 0
+
+    # Count events by type
+    events_result = await session.execute(
+        select(SecurityEvent.event_type, func.count())
+        .join(CampaignTarget, SecurityEvent.campaign_target_id == CampaignTarget.id)
+        .where(CampaignTarget.campaign_id == campaign.id)
+        .group_by(SecurityEvent.event_type)
+    )
+    event_counts = {row[0].value: row[1] for row in events_result.all()}
+
+    return {
+        "campaign_id": str(campaign.id),
+        "campaign_name": campaign.name,
+        "status": campaign.status.value,
+        "total_targets": total_targets,
+        "sent": event_counts.get("sent", 0),
+        "opened": event_counts.get("opened", 0),
+        "clicked": event_counts.get("clicked", 0),
+        "credential_submitted": event_counts.get("credential_form_submitted", 0),
+        "reported": event_counts.get("threat_reported", 0),
+        "safe_decisions": event_counts.get("safe_decision", 0),
+    }

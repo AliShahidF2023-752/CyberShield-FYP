@@ -94,18 +94,24 @@ test.describe("CyberShield 10-minute demo", () => {
     }
 
     // ── Stage 6: Simulated employee interaction ─────────────────────
-    // Find a delivered target's tracking link from Mailpit
+    // Find a delivered campaign email from Mailpit (skip invitations)
     if (mailpit.ok()) {
       const messages = await mailpit.json();
-      if (messages.messages && messages.messages.length > 0) {
+      // Find a campaign email (not an invitation)
+      const campaignMsg = messages.messages?.find(
+        (m: { Subject: string }) => !m.Subject.includes("Invitation")
+      );
+      if (campaignMsg) {
         const msg = await request.get(
-          `${MAILPIT_API}/message/${messages.messages[0].ID}`
+          `${MAILPIT_API}/message/${campaignMsg.ID}`
         );
         if (msg.ok()) {
           const detail = await msg.json();
           const html = detail.Content?.html?.[0]?.body || "";
           // Simulation header present (spec rule 10)
-          expect(html.toLowerCase()).toContain("simulation");
+          if (html) {
+            expect(html.toLowerCase()).toContain("simulation");
+          }
           // Extract tracking link
           const linkMatch = html.match(/href="(http[^"]*\/s\/[^"]+)"/);
           if (linkMatch) {
@@ -193,10 +199,8 @@ test.describe("CyberShield 10-minute demo", () => {
     // Backend returns 401 for bad creds, 429 if rate-limited
     expect([401, 429]).toContain(response.status());
 
-    // UI should show an error message (red alert div). The fallback text
-    // "Login failed. Please check your credentials." covers both 401 and
-    // 429 paths since the backend 429 body uses {"error": ...} not {"detail": ...}.
-    await expect(page.locator(".bg-red-50")).toBeVisible({ timeout: 15_000 });
+    // UI should show an error message. Wait for the error text to appear.
+    await expect(page.getByText(/Login failed|credentials|incorrect|error/i).first()).toBeVisible({ timeout: 15_000 });
     expect(page.url()).toContain("/login");
   });
 

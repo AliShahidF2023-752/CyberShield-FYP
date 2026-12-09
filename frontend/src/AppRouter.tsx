@@ -6,12 +6,14 @@
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { RequireAuth, RequireRole } from "./lib/guards";
 import { getStoredUser, homeForRole } from "./lib/auth";
+import { AppShell } from "./components/AppShell";
 import LoginPage from "./pages/LoginPage";
 import DeniedPage from "./pages/DeniedPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 import MyDashboardPage from "./pages/shared/MyDashboardPage";
 import UrlScannerPage from "./pages/shared/UrlScannerPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
+import OrganisationsPage from "./pages/shared/OrganisationsPage";
 import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
 import ReportsPage from "./pages/shared/ReportsPage";
@@ -20,6 +22,10 @@ import AuditLogsPage from "./pages/admin/AuditLogsPage";
 import RiskPolicyPage from "./pages/admin/RiskPolicyPage";
 import RiskAnalyticsPage from "./pages/admin/RiskAnalyticsPage";
 import CampaignPolicyPage from "./pages/admin/CampaignPolicyPage";
+import CampaignsPage from "./pages/admin/CampaignsPage";
+import CreateCampaignPage from "./pages/admin/CreateCampaignPage";
+import EmployeesPage from "./pages/admin/EmployeesPage";
+import ImportCsvPage from "./pages/admin/ImportCsvPage";
 
 function RootRedirect() {
   const user = getStoredUser();
@@ -27,6 +33,11 @@ function RootRedirect() {
     return <Navigate to={homeForRole(user.role)} replace />;
   }
   return <Navigate to="/login" replace />;
+}
+
+/** Wrap page content in the AppShell sidebar layout. */
+function WithShell({ children }: { children: React.ReactNode }) {
+  return <AppShell>{children}</AppShell>;
 }
 
 const router = createBrowserRouter([
@@ -38,51 +49,57 @@ const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
-      // Company Admin (W-08..W-13)
+      // Company Admin (W-05..W-13)
       {
         element: <RequireRole roles={["company_admin", "super_admin"]} />,
         children: [
-          { path: "/admin/dashboard", element: <DashboardPlaceholder title="Organisation Dashboard" /> },
-          { path: "/admin/settings", element: <SettingsPage /> },
-          { path: "/admin/audit", element: <AuditLogsPage /> },
-          { path: "/admin/risk-policy", element: <RiskPolicyPage /> },
-          { path: "/admin/risk-analytics", element: <RiskAnalyticsPage /> },
-          { path: "/admin/campaign-policy", element: <CampaignPolicyPage /> },
-          { path: "/admin/reports", element: <ReportsPage /> },
-          { path: "/admin/notifications", element: <NotificationsPage /> },
+          { path: "/admin/dashboard", element: <WithShell><DashboardPlaceholder title="Organisation Dashboard" /></WithShell> },
+          { path: "/admin/campaigns", element: <WithShell><CampaignsPage /></WithShell> },
+          { path: "/admin/campaigns/new", element: <WithShell><CreateCampaignPage /></WithShell> },
+          { path: "/admin/campaigns/:campaignId", element: <WithShell><DashboardPlaceholder title="Campaign Details" /></WithShell> },
+          { path: "/admin/employees", element: <WithShell><EmployeesPage /></WithShell> },
+          { path: "/admin/employees/import", element: <WithShell><ImportCsvPage /></WithShell> },
+          { path: "/admin/settings", element: <WithShell><SettingsPage /></WithShell> },
+          { path: "/admin/audit", element: <WithShell><AuditLogsPage /></WithShell> },
+          { path: "/admin/risk-policy", element: <WithShell><RiskPolicyPage /></WithShell> },
+          { path: "/admin/risk-analytics", element: <WithShell><RiskAnalyticsPage /></WithShell> },
+          { path: "/admin/campaign-policy", element: <WithShell><CampaignPolicyPage /></WithShell> },
+          { path: "/admin/reports", element: <WithShell><ReportsPage /></WithShell> },
+          { path: "/admin/notifications", element: <WithShell><NotificationsPage /></WithShell> },
         ],
       },
       // Department Manager (W-14..W-17)
       {
         element: <RequireRole roles={["department_manager", "company_admin", "super_admin"]} />,
         children: [
-          { path: "/department/dashboard", element: <DashboardPlaceholder title="Department Dashboard" /> },
-          { path: "/department/notifications", element: <NotificationsPage /> },
-          { path: "/department/reports", element: <ReportsPage /> },
+          { path: "/department/dashboard", element: <WithShell><DashboardPlaceholder title="Department Dashboard" /></WithShell> },
+          { path: "/department/notifications", element: <WithShell><NotificationsPage /></WithShell> },
+          { path: "/department/reports", element: <WithShell><ReportsPage /></WithShell> },
         ],
       },
       // Team Manager (W-18..W-22)
       {
         element: <RequireRole roles={["team_manager", "department_manager", "company_admin", "super_admin"]} />,
         children: [
-          { path: "/team/dashboard", element: <DashboardPlaceholder title="Team Dashboard" /> },
+          { path: "/team/dashboard", element: <WithShell><DashboardPlaceholder title="Team Dashboard" /></WithShell> },
         ],
       },
       // Employee (W-23..W-28)
       {
         element: <RequireRole roles={["employee", "company_admin", "super_admin"]} />,
         children: [
-          { path: "/my/dashboard", element: <MyDashboardPage /> },
-          { path: "/my/scanner", element: <UrlScannerPage /> },
-          { path: "/my/assistant", element: <AssistantPage /> },
-          { path: "/my/notifications", element: <NotificationsPage /> },
+          { path: "/my/dashboard", element: <WithShell><MyDashboardPage /></WithShell> },
+          { path: "/my/scanner", element: <WithShell><UrlScannerPage /></WithShell> },
+          { path: "/my/assistant", element: <WithShell><AssistantPage /></WithShell> },
+          { path: "/my/notifications", element: <WithShell><NotificationsPage /></WithShell> },
         ],
       },
-      // Super Admin / Platform (W-29..W-34)
+      // Super Admin / Platform (W-20, W-21)
       {
         element: <RequireRole roles={["super_admin"]} />,
         children: [
-          { path: "/platform/dashboard", element: <PlatformConsolePage /> },
+          { path: "/platform/dashboard", element: <WithShell><PlatformConsolePage /></WithShell> },
+          { path: "/platform/organisations", element: <WithShell><OrganisationsPage /></WithShell> },
         ],
       },
     ],

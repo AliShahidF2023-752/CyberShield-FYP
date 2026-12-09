@@ -1,0 +1,112 @@
+/**
+ * AppShell — Sidebar navigation layout for authenticated pages.
+ *
+ * Stitch design system: fixed left sidebar (w-64), canvas background,
+ * navy active states, Material Symbols icons.
+ */
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { getStoredUser, logout, type UserRole } from "../lib/auth";
+
+interface NavItem {
+  path: string;
+  label: string;
+  icon: string;
+  roles: UserRole[];
+}
+
+const NAV_ITEMS: NavItem[] = [
+  // Admin
+  { path: "/admin/dashboard", label: "Dashboard", icon: "dashboard", roles: ["company_admin"] },
+  { path: "/admin/campaigns", label: "Campaigns", icon: "campaign", roles: ["company_admin", "team_manager"] },
+  { path: "/admin/employees", label: "Employees", icon: "people", roles: ["company_admin", "team_manager"] },
+  { path: "/admin/risk-analytics", label: "Risk analytics", icon: "monitoring", roles: ["company_admin"] },
+  { path: "/admin/reports", label: "Reports", icon: "description", roles: ["company_admin"] },
+  { path: "/admin/audit", label: "Audit log", icon: "history", roles: ["company_admin"] },
+  { path: "/admin/settings", label: "Settings", icon: "settings", roles: ["company_admin"] },
+  // Department manager
+  { path: "/department/dashboard", label: "Dashboard", icon: "dashboard", roles: ["department_manager"] },
+  { path: "/department/campaigns", label: "Campaigns", icon: "campaign", roles: ["department_manager"] },
+  { path: "/department/reports", label: "Reports", icon: "description", roles: ["department_manager"] },
+  // Team manager
+  { path: "/team/dashboard", label: "Dashboard", icon: "dashboard", roles: ["team_manager"] },
+  { path: "/team/campaigns", label: "Campaigns", icon: "campaign", roles: ["team_manager"] },
+  // Employee
+  { path: "/my/dashboard", label: "My dashboard", icon: "person", roles: ["employee"] },
+  { path: "/my/scanner", label: "URL scanner", icon: "link", roles: ["employee"] },
+  { path: "/my/assistant", label: "AI assistant", icon: "smart_toy", roles: ["employee"] },
+  { path: "/my/notifications", label: "Notifications", icon: "notifications", roles: ["employee"] },
+  // Super admin
+  { path: "/platform/dashboard", label: "Platform", icon: "business", roles: ["super_admin"] },
+  { path: "/platform/organisations", label: "Organisations", icon: "apartment", roles: ["super_admin"] },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const user = getStoredUser();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  if (!user) return null;
+
+  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  return (
+    <div className="flex min-h-screen bg-canvas">
+      {/* Sidebar */}
+      <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r border-border bg-surface">
+        <div className="flex h-16 items-center border-b border-border px-6">
+          <Link to="/" className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-navy">shield</span>
+            <span className="text-lg font-semibold text-navy">CyberShield</span>
+          </Link>
+        </div>
+
+        <nav className="flex flex-col gap-1 p-4">
+          {visibleItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-3 rounded-card px-4 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-primary-container text-on-primary-container"
+                    : "text-on-surface-variant hover:bg-canvas hover:text-navy"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="absolute bottom-0 left-0 right-0 border-t border-border p-4">
+          <div className="mb-3 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-container">
+              <span className="material-symbols-outlined text-[18px] text-on-primary-container">person</span>
+            </div>
+            <div className="flex-1 truncate">
+              <p className="truncate text-sm font-medium text-navy">{user.name}</p>
+              <p className="truncate text-xs text-on-surface-variant">{user.role.replace("_", " ")}</p>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2 rounded-card px-4 py-2 text-sm text-on-surface-variant hover:bg-canvas hover:text-error"
+          >
+            <span className="material-symbols-outlined text-[18px]">logout</span>
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <main className="ml-64 flex-1 p-8">{children}</main>
+    </div>
+  );
+}

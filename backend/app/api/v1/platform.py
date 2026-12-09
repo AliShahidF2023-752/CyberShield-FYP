@@ -157,6 +157,18 @@ async def _company_aggregates(session: AsyncSession, company: Company) -> Compan
     )
 
 
+@router.get("/companies", response_model=list[CompanyAggregates])
+async def list_companies(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> list[CompanyAggregates]:
+    """List all client organisations with aggregates (W-21)."""
+    _require_super_admin(user)
+
+    companies = (await session.execute(select(Company).order_by(Company.name))).scalars().all()
+    return [await _company_aggregates(session, c) for c in companies]
+
+
 # ── Endpoints ──────────────────────────────────────────────────────────
 
 
