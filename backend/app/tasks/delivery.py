@@ -7,7 +7,7 @@ Renders Jinja2 simulation email, sends via MailSender, batch commits.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -119,7 +119,8 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
                     target.tracking_token_prefix = prefix
                     target.sent_at = now
                     target.delivered_at = now
-                    target.expires_at = now.replace(month=now.month)  # placeholder
+                    # Tracking links stay valid for 14 days (spec: launch + 14d)
+                    target.expires_at = now + timedelta(days=14)
 
                     batch.append(target)
                     sent_count += 1
