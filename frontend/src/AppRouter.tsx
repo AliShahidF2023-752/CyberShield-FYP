@@ -10,6 +10,7 @@ import LoginPage from "./pages/LoginPage";
 import DeniedPage from "./pages/DeniedPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 import MyDashboardPage from "./pages/shared/MyDashboardPage";
+import UrlScannerPage from "./pages/shared/UrlScannerPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
 import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
@@ -72,6 +73,7 @@ const router = createBrowserRouter([
         element: <RequireRole roles={["employee", "company_admin", "super_admin"]} />,
         children: [
           { path: "/my/dashboard", element: <MyDashboardPage /> },
+          { path: "/my/scanner", element: <UrlScannerPage /> },
           { path: "/my/assistant", element: <AssistantPage /> },
           { path: "/my/notifications", element: <NotificationsPage /> },
         ],
