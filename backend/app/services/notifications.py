@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import UTC
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -215,3 +216,114 @@ async def send_training_reminder(
         overdue,
     )
     return True
+
+
+# ─── In-app notification centre (M15, UC-33) ───────────────────────────
+
+
+async def create_notification(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    company_id: uuid.UUID,
+    notification_type: str,
+    title: str,
+    body: str | None = None,
+    resource_type: str | None = None,
+    resource_id: uuid.UUID | None = None,
+) -> None:
+    """
+    Create an in-app notification (UC-33).
+
+    Types: campaign_completed, high_risk_employee, overdue_training,
+    report_ready, policy_changed.
+    """
+    from app.models.notification import Notification, NotificationType
+
+    notification = Notification(
+        company_id=company_id,
+        user_id=user_id,
+        notification_type=NotificationType(notification_type),
+        title=title,
+        body=body,
+        resource_type=resource_type,
+        resource_id=resource_id,
+    )
+    session.add(notification)
+    await session.flush()
+    logger.info("Notification created for user %s: %s", user_id, notification_type)
+
+
+async def list_notifications(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    company_id: uuid.UUID,
+    unread_only: bool = False,
+    limit: int = 50,
+) -> list:
+    """List notifications for a user (newest first)."""
+    from app.models.notification import Notification
+
+    query = select(Notification).where(
+        Notification.user_id == user_id,
+        Notification.company_id == company_id,
+    )
+    if unread_only:
+        query = query.where(Notification.read_at.is_(None))
+
+    query = query.order_by(Notification.created_at.desc()).limit(limit)
+    result = await session.execute(query)
+    return list(result.scalars().all())
+
+
+async def mark_read(
+    session: AsyncSession,
+    notification_id: uuid.UUID,
+    user_id: uuid.UUID,
+    company_id: uuid.UUID,
+) -> bool:
+    """Mark a notification as read. Returns True if found + updated."""
+    from datetime import datetime
+
+    from app.models.notification import Notification
+
+    result = await session.execute(
+        select(Notification).where(
+            Notification.id == notification_id,
+            Notification.user_id == user_id,
+            Notification.company_id == company_id,
+        )
+    )
+    notification = result.scalar_one_or_none()
+    if not notification:
+        return False
+
+    notification.read_at = datetime.now(UTC)
+    await session.flush()
+    return True
+
+
+async def mark_all_read(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    company_id: uuid.UUID,
+) -> int:
+    """Mark all unread notifications as read. Returns count."""
+    from datetime import datetime
+
+    from app.models.notification import Notification
+
+    result = await session.execute(
+        select(Notification).where(
+            Notification.user_id == user_id,
+            Notification.company_id == company_id,
+            Notification.read_at.is_(None),
+        )
+    )
+    notifications = result.scalars().all()
+
+    now = datetime.now(UTC)
+    for n in notifications:
+        n.read_at = now
+
+    await session.flush()
+    return len(notifications)

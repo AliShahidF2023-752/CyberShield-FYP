@@ -7,6 +7,7 @@ from app.models.campaign_target import CampaignTarget
 from app.models.campaign_template import ApprovalStatus, CampaignTemplate, ScenarioType
 from app.models.common import Base
 from app.models.company import Company
+from app.models.company_settings import CompanySettings
 from app.models.department import Department
 from app.models.document_embedding import DocumentEmbedding
 from app.models.employee import ConsentStatus, Employee, EnrollmentStatus
@@ -48,6 +49,7 @@ __all__ = [
     "CampaignTarget",
     "CampaignTemplate",
     "Company",
+    "CompanySettings",
     "ConfidenceLevel",
     "ConsentStatus",
     "DeliveryChannel",

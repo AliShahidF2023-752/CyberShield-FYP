@@ -10,6 +10,12 @@ import LoginPage from "./pages/LoginPage";
 import DeniedPage from "./pages/DeniedPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 import AssistantPage from "./pages/shared/AssistantPage";
+import NotificationsPage from "./pages/shared/NotificationsPage";
+import ReportsPage from "./pages/shared/ReportsPage";
+import SettingsPage from "./pages/admin/SettingsPage";
+import AuditLogsPage from "./pages/admin/AuditLogsPage";
+import RiskPolicyPage from "./pages/admin/RiskPolicyPage";
+import CampaignPolicyPage from "./pages/admin/CampaignPolicyPage";
 
 function RootRedirect() {
   const user = getStoredUser();
@@ -33,6 +39,12 @@ const router = createBrowserRouter([
         element: <RequireRole roles={["company_admin", "super_admin"]} />,
         children: [
           { path: "/admin/dashboard", element: <DashboardPlaceholder title="Organisation Dashboard" /> },
+          { path: "/admin/settings", element: <SettingsPage /> },
+          { path: "/admin/audit", element: <AuditLogsPage /> },
+          { path: "/admin/risk-policy", element: <RiskPolicyPage /> },
+          { path: "/admin/campaign-policy", element: <CampaignPolicyPage /> },
+          { path: "/admin/reports", element: <ReportsPage /> },
+          { path: "/admin/notifications", element: <NotificationsPage /> },
         ],
       },
       // Department Manager (W-14..W-17)
@@ -40,6 +52,8 @@ const router = createBrowserRouter([
         element: <RequireRole roles={["department_manager", "company_admin", "super_admin"]} />,
         children: [
           { path: "/department/dashboard", element: <DashboardPlaceholder title="Department Dashboard" /> },
+          { path: "/department/notifications", element: <NotificationsPage /> },
+          { path: "/department/reports", element: <ReportsPage /> },
         ],
       },
       // Team Manager (W-18..W-22)
@@ -55,6 +69,7 @@ const router = createBrowserRouter([
         children: [
           { path: "/my/dashboard", element: <DashboardPlaceholder title="My Awareness" /> },
           { path: "/my/assistant", element: <AssistantPage /> },
+          { path: "/my/notifications", element: <NotificationsPage /> },
         ],
       },
       // Super Admin / Platform (W-29..W-34)

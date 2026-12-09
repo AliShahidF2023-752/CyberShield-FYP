@@ -1,0 +1,135 @@
+/**
+ * Notifications centre (M15, UC-33; US-32).
+ *
+ * Lists in-app notifications; mark-read / mark-all-read.
+ * Types: campaign_completed, high_risk_employee, overdue_training,
+ * report_ready, policy_changed.
+ */
+
+import { useState, useEffect } from "react";
+import api from "../../lib/api";
+
+interface Notification {
+  id: string;
+  notification_type: string;
+  title: string;
+  body: string | null;
+  read_at: string | null;
+  resource_type: string | null;
+  created_at: string;
+}
+
+const TYPE_ICONS: Record<string, string> = {
+  campaign_completed: "✅",
+  high_risk_employee: "⚠️",
+  overdue_training: "⏰",
+  report_ready: "📄",
+  policy_changed: "📋",
+  training_assigned: "📚",
+  campaign_approved: "👍",
+  campaign_rejected: "👎",
+};
+
+export default function NotificationsPage() {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const response = await api.get<Notification[]>("/notifications", {
+        params: { unread_only: unreadOnly },
+      });
+      setNotifications(response.data);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, [unreadOnly]);
+
+  async function markRead(id: string) {
+    await api.post(`/notifications/${id}/read`);
+    void load();
+  }
+
+  async function markAllRead() {
+    await api.post("/notifications/read-all");
+    void load();
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-8">
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-semibold text-[var(--foreground)]">🔔 Notifications</h1>
+          <p className="text-sm text-[var(--muted-foreground)]">
+            Campaign results, risk alerts, training reminders and policy changes
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <label className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+            <input
+              type="checkbox"
+              checked={unreadOnly}
+              onChange={(e) => setUnreadOnly(e.target.checked)}
+            />
+            Unread only
+          </label>
+          <button
+            onClick={() => void markAllRead()}
+            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm"
+          >
+            Mark all read
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <p className="text-sm text-[var(--muted-foreground)]">Loading…</p>
+      ) : notifications.length === 0 ? (
+        <p className="text-sm text-[var(--muted-foreground)]">No notifications.</p>
+      ) : (
+        <ul className="space-y-2">
+          {notifications.map((n) => (
+            <li
+              key={n.id}
+              className={`rounded-lg border p-4 ${
+                n.read_at
+                  ? "border-[var(--border)] bg-[var(--card)]"
+                  : "border-[var(--accent)] bg-[var(--accent)]/5"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-[var(--foreground)]">
+                    {TYPE_ICONS[n.notification_type] || "📌"} {n.title}
+                  </p>
+                  {n.body && (
+                    <p className="mt-1 text-sm text-[var(--muted-foreground)]">{n.body}</p>
+                  )}
+                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                    {new Date(n.created_at).toLocaleString()}
+                  </p>
+                </div>
+                {!n.read_at && (
+                  <button
+                    onClick={() => void markRead(n.id)}
+                    className="shrink-0 rounded px-2 py-1 text-xs text-[var(--accent)]"
+                  >
+                    Mark read
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
