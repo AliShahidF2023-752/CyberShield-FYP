@@ -11,7 +11,7 @@ import LoginPage from "./pages/LoginPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SessionExpiredPage from "./pages/SessionExpiredPage";
 import DeniedPage from "./pages/DeniedPage";
-import DashboardPlaceholder from "./pages/DashboardPlaceholder";
+import ManagerDashboardPage from "./pages/ManagerDashboardPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import CampaignResultsPage from "./pages/admin/CampaignResultsPage";
 import TemplatesModulesPage from "./pages/shared/TemplatesModulesPage";
@@ -80,7 +80,7 @@ const router = createBrowserRouter([
       {
         element: <RequireRole roles={["department_manager", "company_admin", "super_admin"]} />,
         children: [
-          { path: "/department/dashboard", element: <WithShell><DashboardPlaceholder title="Department Dashboard" /></WithShell> },
+          { path: "/department/dashboard", element: <WithShell><ManagerDashboardPage /></WithShell> },
           { path: "/department/campaigns", element: <WithShell><CampaignsPage /></WithShell> },
           { path: "/department/campaigns/:campaignId", element: <WithShell><CampaignResultsPage /></WithShell> },
           { path: "/department/notifications", element: <WithShell><NotificationsPage /></WithShell> },
@@ -91,7 +91,9 @@ const router = createBrowserRouter([
       {
         element: <RequireRole roles={["team_manager", "department_manager", "company_admin", "super_admin"]} />,
         children: [
-          { path: "/team/dashboard", element: <WithShell><DashboardPlaceholder title="Team Dashboard" /></WithShell> },
+          { path: "/team/dashboard", element: <WithShell><ManagerDashboardPage /></WithShell> },
+          { path: "/team/campaigns", element: <WithShell><CampaignsPage /></WithShell> },
+          { path: "/team/campaigns/:campaignId", element: <WithShell><CampaignResultsPage /></WithShell> },
         ],
       },
       // Employee (W-23..W-28)

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
 from app.core.db import get_session
-from app.models.user_account import UserAccount
+from app.models.user_account import UserAccount, UserRole
 from app.services.campaign import CampaignService, CampaignServiceError
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -232,13 +232,35 @@ async def list_campaigns(
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> list[dict]:
-    """List campaigns (tenant-scoped). W-06 campaigns list."""
+    """List campaigns (tenant-scoped, manager-scoped for managers). W-06.
+
+    Company admins see all org campaigns. Department managers see campaigns in
+    their department. Team managers see campaigns that targeted their team's
+    employees (via campaign_targets.manager-scoped membership).
+    """
     from sqlalchemy import func, select
 
     from app.models.campaign import Campaign, CampaignStatus
     from app.models.campaign_target import CampaignTarget
+    from app.models.employee import Employee
 
     query = select(Campaign).where(Campaign.company_id == user.company_id)
+
+    # Role-based scoping for managers
+    if user.role == UserRole.DEPARTMENT_MANAGER:
+        if user.department_id is not None:
+            query = query.where(Campaign.department_id == user.department_id)
+    elif user.role == UserRole.TEAM_MANAGER:
+        # Campaigns whose targets include employees managed by this team manager
+        managed_emp = select(Employee.id).where(
+            Employee.company_id == user.company_id,
+            Employee.manager_id == user.id,
+        )
+        target_subq = select(CampaignTarget.campaign_id).where(
+            CampaignTarget.employee_id.in_(managed_emp)
+        )
+        query = query.where(Campaign.id.in_(target_subq))
+
     if status:
         query = query.where(Campaign.status == CampaignStatus(status))
     query = query.order_by(Campaign.created_at.desc())

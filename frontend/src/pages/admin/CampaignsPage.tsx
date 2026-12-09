@@ -34,8 +34,13 @@ const APPROVAL_BADGES: Record<string, { label: string; className: string }> = {
 
 export default function CampaignsPage() {
   const { pathname } = useLocation();
-  // Works under /admin/campaigns (company admin) and /department/campaigns (dept manager)
-  const base = pathname.startsWith("/department") ? "/department" : "/admin";
+  // Works under /admin/campaigns (company admin), /department/campaigns (dept manager)
+  // and /team/campaigns (team manager)
+  const base = pathname.startsWith("/department")
+    ? "/department"
+    : pathname.startsWith("/team")
+      ? "/team"
+      : "/admin";
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

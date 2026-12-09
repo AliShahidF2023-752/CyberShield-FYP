@@ -39,8 +39,12 @@ const STATUS_LABELS: Record<string, string> = {
 export default function CampaignResultsPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const { pathname } = useLocation();
-  // Works under /admin/campaigns/:id and /department/campaigns/:id
-  const base = pathname.startsWith("/department") ? "/department" : "/admin";
+  // Works under /admin/campaigns/:id, /department/campaigns/:id and /team/campaigns/:id
+  const base = pathname.startsWith("/department")
+    ? "/department"
+    : pathname.startsWith("/team")
+      ? "/team"
+      : "/admin";
   const [data, setData] = useState<CampaignResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);

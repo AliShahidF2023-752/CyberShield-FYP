@@ -2,7 +2,14 @@
 
 Provides aggregate metrics: employees tested, click rate, credential submission
 rate, reporting rate, and recent campaign summaries. Admin-only access.
+
+Also provides manager-scoped dashboards (W-05): department managers see their
+department's KPIs, team managers see their team's KPIs. Scope is derived from
+the signed-in user's role and department_id — no scope parameters are accepted.
 """
+
+import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -175,4 +182,167 @@ async def dashboard_overview(
             active_campaigns=active_campaigns,
         ),
         recent_campaigns=recent_campaigns,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Manager-scoped dashboards (W-05) — department manager & team manager
+# ---------------------------------------------------------------------------
+
+
+class ScopedOverview(BaseModel):
+    scope: str  # "department" or "team"
+    scope_name: str
+    total_employees: int
+    employees_tested: int
+    flagged_employees: int
+    average_score: float
+    click_rate: float
+    credential_submission_rate: float
+    reporting_rate: float
+    pending_approvals: int
+
+
+def _employee_scope(user: UserAccount) -> tuple[str, uuid.UUID, Any]:
+    """Return (scope_kind, scope_value, employee_filter_column).
+
+    Department managers scope by department_id; team managers by manager_id.
+    Raises 403 for roles that should not use this endpoint.
+    """
+    from app.models.employee import Employee
+
+    if user.role == UserRole.DEPARTMENT_MANAGER:
+        if user.department_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No department assigned to this account",
+            )
+        return "department", user.department_id, Employee.department_id
+    if user.role == UserRole.TEAM_MANAGER:
+        return "team", user.id, Employee.manager_id
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Manager access required",
+    )
+
+
+@router.get("/overview-scoped", response_model=ScopedOverview)
+async def dashboard_overview_scoped(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> ScopedOverview:
+    """Manager-scoped dashboard KPIs (W-05). Scope derived from role — no params."""
+    from app.models.department import Department
+    from app.models.employee import Employee
+    from app.models.risk import RiskProfile
+
+    scope_kind, scope_value, scope_col = _employee_scope(user)
+
+    # Scope name for display
+    if scope_kind == "department":
+        dept_q = await session.execute(
+            select(Department.name).where(Department.id == scope_value)
+        )
+        scope_name = dept_q.scalar() or "Department"
+    else:
+        scope_name = user.name or "Team"
+
+    # Employees in scope
+    total_q = await session.execute(
+        select(func.count(Employee.id)).where(
+            Employee.company_id == user.company_id, scope_col == scope_value
+        )
+    )
+    total_employees = total_q.scalar() or 0
+
+    emp_ids_q = await session.execute(
+        select(Employee.id).where(
+            Employee.company_id == user.company_id, scope_col == scope_value
+        )
+    )
+    emp_ids = list(emp_ids_q.scalars().all())
+
+    # Employees tested (have campaign targets)
+    if emp_ids:
+        tested_q = await session.execute(
+            select(func.count(func.distinct(CampaignTarget.employee_id))).where(
+                CampaignTarget.employee_id.in_(emp_ids)
+            )
+        )
+        employees_tested = tested_q.scalar() or 0
+    else:
+        employees_tested = 0
+
+    # Risk aggregates for scoped employees
+    flagged_employees = 0
+    average_score = 0.0
+    if emp_ids:
+        risk_q = await session.execute(
+            select(RiskProfile).where(RiskProfile.employee_id.in_(emp_ids))
+        )
+        profiles = risk_q.scalars().all()
+        if profiles:
+            average_score = round(sum(p.overall_score for p in profiles) / len(profiles), 1)
+            flagged_employees = sum(1 for p in profiles if p.flagged)
+
+    # Event rates within scope (join events -> targets -> scoped employees)
+    click_rate = 0.0
+    credential_submission_rate = 0.0
+    reporting_rate = 0.0
+    if emp_ids:
+        sent_q = await session.execute(
+            select(func.count(SecurityEvent.id))
+            .join(CampaignTarget, SecurityEvent.campaign_target_id == CampaignTarget.id)
+            .where(
+                CampaignTarget.employee_id.in_(emp_ids),
+                SecurityEvent.event_type == EventType.SENT,
+            )
+        )
+        sent_count = sent_q.scalar() or 0
+        if sent_count > 0:
+            for etype, key in [
+                (EventType.CLICKED, "click"),
+                (EventType.CREDENTIAL_FORM_SUBMITTED, "cred"),
+                (EventType.THREAT_REPORTED, "report"),
+            ]:
+                cnt_q = await session.execute(
+                    select(func.count(SecurityEvent.id))
+                    .join(CampaignTarget, SecurityEvent.campaign_target_id == CampaignTarget.id)
+                    .where(
+                        CampaignTarget.employee_id.in_(emp_ids),
+                        SecurityEvent.event_type == etype,
+                    )
+                )
+                cnt = cnt_q.scalar() or 0
+                rate = round((cnt / sent_count) * 100, 1)
+                if key == "click":
+                    click_rate = rate
+                elif key == "cred":
+                    credential_submission_rate = rate
+                else:
+                    reporting_rate = rate
+
+    # Pending campaign approvals in scope (department managers only)
+    pending_approvals = 0
+    if scope_kind == "department":
+        pending_q = await session.execute(
+            select(func.count(Campaign.id)).where(
+                Campaign.company_id == user.company_id,
+                Campaign.department_id == scope_value,
+                Campaign.status == CampaignStatus.DRAFT,
+            )
+        )
+        pending_approvals = pending_q.scalar() or 0
+
+    return ScopedOverview(
+        scope=scope_kind,
+        scope_name=scope_name,
+        total_employees=total_employees,
+        employees_tested=employees_tested,
+        flagged_employees=flagged_employees,
+        average_score=average_score,
+        click_rate=click_rate,
+        credential_submission_rate=credential_submission_rate,
+        reporting_rate=reporting_rate,
+        pending_approvals=pending_approvals,
     )
