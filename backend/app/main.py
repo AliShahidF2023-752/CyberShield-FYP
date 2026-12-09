@@ -15,6 +15,7 @@ from app.api.v1.ai import router as ai_router
 from app.api.v1.auth import limiter
 from app.api.v1.auth import router as auth_router
 from app.api.v1.campaigns import router as campaigns_router
+from app.api.v1.url_scans import router as url_scans_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.errors import register_error_handlers
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(ai_router, prefix=settings.api_v1_prefix)
     app.include_router(public_router)  # Public sim routes (no /api/v1 prefix)
     app.include_router(public_training_router)  # Token-link training routes
+    app.include_router(url_scans_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:

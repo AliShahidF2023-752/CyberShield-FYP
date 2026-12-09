@@ -1,0 +1,5 @@
+# Local allow list — known legitimate domains (seeded)
+# One domain per line. Comments start with #.
+google.com
+microsoft.com
+github.com

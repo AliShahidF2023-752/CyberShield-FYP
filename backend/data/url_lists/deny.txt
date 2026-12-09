@@ -1,0 +1,3 @@
+# Local deny list — known malicious/phishing domains (seeded)
+# One domain per line. Comments start with #.
+# Example: evil-phishing.example.com
