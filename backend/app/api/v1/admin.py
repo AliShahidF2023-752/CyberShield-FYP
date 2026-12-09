@@ -254,6 +254,7 @@ async def confirm_csv_import(
     content = await file.read()
     try:
         result = await service.confirm(content, file.filename or "upload.csv")
+        await service._commit()  # Persist imported employees
     except CsvImportError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message) from e
 

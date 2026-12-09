@@ -26,9 +26,16 @@ export default function LoginPage() {
       // Redirect to intended page or role home
       navigate(from ?? result.redirect ?? homeForRole(result.user.role), { replace: true });
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-        "Login failed. Please check your credentials.";
+      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      // detail can be a string (HTTPException) or an array (Pydantic 422 validation errors)
+      let message: string;
+      if (typeof detail === "string") {
+        message = detail;
+      } else if (Array.isArray(detail) && detail.length > 0) {
+        message = detail.map((d: { msg?: string }) => d.msg ?? "Validation error").join("; ");
+      } else {
+        message = "Login failed. Please check your credentials.";
+      }
       setError(message);
     } finally {
       setLoading(false);

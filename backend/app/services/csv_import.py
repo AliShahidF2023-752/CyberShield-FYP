@@ -199,3 +199,7 @@ class CsvImportService:
             "errors": errors + preview_result["invalid_rows"],
             "error_csv": error_csv,
         }
+
+    async def _commit(self) -> None:
+        """Commit the current transaction after successful import."""
+        await self.session.commit()

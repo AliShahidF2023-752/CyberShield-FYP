@@ -103,10 +103,22 @@ class ConsentResponse(BaseModel):
 
 
 # CSV import
+class CsvPreviewRow(BaseModel):
+    """A valid row from CSV preview (before employee creation)."""
+
+    name: str
+    email: str
+    job_title: str | None
+    department: str
+    manager_email: str
+    department_id: str
+    manager_id: str
+
+
 class CsvPreviewResponse(BaseModel):
     """CSV preview response (UC-08)."""
 
-    valid_rows: list[EmployeeResponse]
+    valid_rows: list[CsvPreviewRow]
     invalid_rows: list[dict[str, str | int]]  # {row: int, reason: str}
     duplicates: list[dict[str, str | int]]  # {row: int, email: str}
     total_rows: int
