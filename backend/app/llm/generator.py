@@ -109,12 +109,12 @@ class EmailGenerator:
             {"role": "user", "content": prompt},
         ]
 
-        # Call LLM
+        # Call LLM (no response_format — some local models produce placeholder
+        # "..." output in json_object mode; plain mode follows the prompt better)
         response: LLMResponse = await self.client.chat_completion(
             messages,
             temperature=0.7,
             max_tokens=2048,
-            response_format={"type": "json_object"},
         )
 
         # Log the call
@@ -124,9 +124,15 @@ class EmailGenerator:
         if not response.success:
             return await self._fallback(f"LLM call failed: {response.error_code}")
 
-        # Parse JSON
+        # Parse JSON (strip markdown fences if the model wrapped the output)
+        content = response.content.strip()
+        if content.startswith("```"):
+            # Remove ```json ... ``` or ``` ... ```
+            lines = content.split("\n")
+            lines = [line for line in lines if not line.strip().startswith("```")]
+            content = "\n".join(lines).strip()
         try:
-            data = json.loads(response.content)
+            data = json.loads(content)
         except json.JSONDecodeError as e:
             return await self._fallback(f"JSON parse error: {e}")
 

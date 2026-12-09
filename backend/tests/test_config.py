@@ -11,7 +11,7 @@ def test_settings_defaults():
     for key in ["APP_NAME", "DEBUG", "DATABASE_URL", "REDIS_URL"]:
         os.environ.pop(key, None)
 
-    settings = Settings()
+    settings = Settings(_env_file=None)  # ignore .env files for defaults test
     assert settings.app_name == "CyberShield"
     assert settings.debug is False
     assert settings.port == 8001
