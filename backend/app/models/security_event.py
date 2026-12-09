@@ -2,7 +2,7 @@
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, Enum, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -50,7 +50,9 @@ class SecurityEvent(Base, UUIDPrimaryKeyMixin, TenantMixin):
     event_source: Mapped[EventSource] = mapped_column(
         Enum(EventSource, name="event_source"), nullable=False
     )
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
     user_agent: Mapped[str | None] = mapped_column(String(255))
     ip_hash: Mapped[str | None] = mapped_column(String(255))  # salted hash; raw IP never stored
     latency_ms: Mapped[int | None] = mapped_column()

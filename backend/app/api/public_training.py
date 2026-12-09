@@ -197,10 +197,13 @@ async def quiz_submit(
     result = await service.score_attempt(assignment.id, answers)
 
     # Record events (pass → training_completed + quiz_passed; fail → quiz_failed)
+    from datetime import UTC, datetime
+
     from app.models.security_event import EventSource, EventType, SecurityEvent
     from app.services.risk_hook import on_event
 
     employee_id = assignment.employee_id
+    now = datetime.now(UTC)
 
     # Get company_id from assignment
     if result["passed"]:
@@ -210,6 +213,7 @@ async def quiz_submit(
                 employee_id=employee_id,
                 event_type=etype,
                 event_source=EventSource.TRAINING_LINK,
+                occurred_at=now,
             )
             session.add(event)
             on_event(event)
@@ -219,6 +223,7 @@ async def quiz_submit(
             employee_id=employee_id,
             event_type=EventType.QUIZ_FAILED,
             event_source=EventSource.TRAINING_LINK,
+            occurred_at=now,
         )
         session.add(event)
         on_event(event)
@@ -240,8 +245,14 @@ async def quiz_result(
     passed: bool = False,
     session: AsyncSession = Depends(get_session),
 ) -> HTMLResponse:
-    """Quiz result page with per-question explanations."""
-    assignment, module, error = await validate_assignment_token(session, token)
+    """Quiz result page with per-question explanations.
+
+    Unlike the lesson/quiz pages, this page tolerates an already-completed
+    assignment: scoring marks the assignment COMPLETED, so the success page
+    reached immediately afterwards must still render (it is a read-only view
+    of the attempt just made, not a re-attempt).
+    """
+    assignment, module, error = await _validate_token_allowing_completed(session, token)
 
     if error or assignment is None or module is None:
         return templates.TemplateResponse(
@@ -262,3 +273,29 @@ async def quiz_result(
             "token": token,
         },
     )
+
+
+async def _validate_token_allowing_completed(
+    session: AsyncSession, token: str
+) -> tuple[TrainingAssignment | None, TrainingModule | None, str | None]:
+    """Validate an assignment token, but allow COMPLETED status (result page)."""
+    if "." not in token:
+        return None, None, "invalid_format"
+
+    prefix, raw = token.split(".", 1)
+    token_hash = hash_assignment_token(raw)
+
+    result = await session.execute(
+        select(TrainingAssignment).where(TrainingAssignment.assignment_token_hash == token_hash)
+    )
+    assignment = result.scalar_one_or_none()
+
+    if assignment is None:
+        return None, None, "unknown_token"
+
+    mod_result = await session.execute(
+        select(TrainingModule).where(TrainingModule.id == assignment.module_id)
+    )
+    module = mod_result.scalar_one_or_none()
+
+    return assignment, module, None
