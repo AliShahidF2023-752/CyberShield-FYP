@@ -51,6 +51,14 @@ PROJECT/
 - **Full spec:** `../2_Build_Prompts/CyberShield_Master_Build_Prompt_Extended.md`
 - **Complete build plan:** `../.hermes/plans/2026-12-09_000522-cybershield-complete-project-plan.md`
 - **Design system (Stitch v2):** `../3_Stitch/CyberShield_Stitch_Changes_v2.md`
+- **Architecture:** `docs/ARCHITECTURE.md`
+- **Security (STRIDE + controls):** `docs/SECURITY.md`
+- **Ethics:** `docs/ETHICS.md`
+- **Test report (real numbers):** `docs/TEST_REPORT.md`
+- **Third-party & attribution:** `docs/THIRD_PARTY.md`
+- **User guides:** `docs/USER_GUIDE_{admin,team_manager,department_manager,employee}.md`
+- **Demo script (10 min):** `docs/demo-script.md`
+- **URL validation:** `docs/URL_VALIDATION.md`
 
 ## Notes
 

@@ -1,43 +1,81 @@
 #!/usr/bin/env bash
-# CyberShield quality gate — runs ruff, mypy, bandit, pytest
-# Used by CI and local development (spec §11, §14)
+# CyberShield full quality gate (spec §11, §14, Part L)
+# Backend: ruff + mypy + bandit + pytest (coverage >=85% on risk/urlscan/repos/security)
+# Frontend: tsc + vitest + build
+# Extension: tsc + vitest + build
+# Optional: pip-audit, npm audit (RUN_AUDIT=1), playwright E2E (RUN_E2E=1)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-cd "$PROJECT_ROOT/backend"
+RUN_E2E="${RUN_E2E:-0}"
+RUN_AUDIT="${RUN_AUDIT:-0}"
+
+fail() { echo "✗ FAILED: $1" >&2; exit 1; }
 
 echo "=== CyberShield Quality Gate ==="
 echo ""
 
-# Ruff linting
-echo "Running ruff check..."
-.venv/bin/ruff check app tests
-echo "✓ ruff check passed"
+# ── Backend ────────────────────────────────────────────────────────────
+cd "$PROJECT_ROOT/backend"
+
+echo "[backend] ruff check..."
+.venv/bin/ruff check app tests || fail "ruff check"
+echo "[backend] ruff format..."
+.venv/bin/ruff format --check app tests || fail "ruff format"
+echo "[backend] mypy..."
+.venv/bin/mypy app || fail "mypy"
+echo "[backend] bandit..."
+.venv/bin/bandit -q -r app || fail "bandit"
+echo "[backend] pytest + coverage..."
+export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql+asyncpg://cybershield@localhost:5432/cybershield_test}"
+.venv/bin/python -m pytest tests/ -q \
+  --cov=app.risk --cov=app.urlscan --cov=app.repositories --cov=app.core.security \
+  --cov-report=term --cov-fail-under=85 || fail "pytest/coverage"
+echo "✓ backend green"
 echo ""
 
-# Ruff formatting
-echo "Running ruff format check..."
-.venv/bin/ruff format --check app tests
-echo "✓ ruff format passed"
+# ── Frontend ───────────────────────────────────────────────────────────
+cd "$PROJECT_ROOT/frontend"
+
+echo "[frontend] tsc..."
+npx tsc --noEmit || fail "frontend tsc"
+echo "[frontend] vitest..."
+npx vitest run || fail "frontend vitest"
+echo "[frontend] build..."
+npm run build || fail "frontend build"
+echo "✓ frontend green"
 echo ""
 
-# Mypy type checking
-echo "Running mypy..."
-.venv/bin/mypy app
-echo "✓ mypy passed"
+# ── Extension ──────────────────────────────────────────────────────────
+cd "$PROJECT_ROOT/extension"
+
+echo "[extension] tsc..."
+npx tsc --noEmit || fail "extension tsc"
+echo "[extension] vitest..."
+npx vitest run || fail "extension vitest"
+echo "[extension] build..."
+npm run build || fail "extension build"
+echo "✓ extension green"
 echo ""
 
-# Bandit security scan
-echo "Running bandit..."
-.venv/bin/bandit -q -r app
-echo "✓ bandit passed"
-echo ""
+# ── Optional: dependency audits ────────────────────────────────────────
+if [ "$RUN_AUDIT" = "1" ]; then
+  cd "$PROJECT_ROOT/backend"
+  echo "[audit] pip-audit..."
+  .venv/bin/python -m pip_audit || echo "⚠ pip-audit findings — see TEST_REPORT.md"
+  cd "$PROJECT_ROOT/frontend"
+  echo "[audit] npm audit..."
+  npm audit --audit-level=high || echo "⚠ npm audit findings — see TEST_REPORT.md"
+fi
 
-# Pytest
-echo "Running pytest..."
-.venv/bin/python -m pytest tests/ -v
-echo "✓ pytest passed"
-echo ""
+# ── Optional: E2E (needs API :8001 + Vite :5173 + Postgres + Mailpit) ──
+if [ "$RUN_E2E" = "1" ]; then
+  cd "$PROJECT_ROOT/frontend"
+  echo "[e2e] playwright..."
+  npx playwright test || fail "playwright e2e"
+  echo "✓ e2e green"
+fi
 
+echo ""
 echo "=== All quality checks passed ==="

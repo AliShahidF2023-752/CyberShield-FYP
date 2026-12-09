@@ -4,7 +4,7 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-09T03:00:00+05:00
+2026-12-09T12:15:00+05:00
 
 ## Current milestone
 **M1 — Foundation** ✅ **COMPLETE**. All deliverables verified:
@@ -56,7 +56,7 @@
 - 17 new integration tests: departments, managers, employees, consent, CSV
 - All quality gates green: ruff ✅, mypy ✅ (49 files), bandit ✅, pytest 52/52 ✅
 
-**Next exact task:** M8 Task 1 — Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send. Follow complete plan §M8 in order.
+**Next exact task:** P2-1 — Employee portal (UC-34, W-25; US-25). Follow complete plan §P2-1 in order.
 
 ## Milestone checklist
 
@@ -69,16 +69,16 @@
 | M5 | Dashboard shell + role routing + design system (login/session/denied pages) | ✅ **COMPLETE** (Tasks 1-2) |
 | M6 | Templates library + campaign wizard + targets eligibility + approval flow | ✅ **COMPLETE** (backend) |
 | M7 | Local LLM email generation (constrained JSON, retry, 15-template fallback, llm_call_logs) | ✅ **COMPLETE** |
-| M8 | Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send | **NEXT** |
-| M9 | Tracking tokens, simulated pages (landing/fake-login/learning), event store, report button | Pending |
-| M10 | Risk engine: 9 dimensions, recurrence, decay, tiers, history, override (+Hypothesis tests) | Pending |
-| M11 | Adaptive training: weakness→module mapping, max 3 active, quizzes (80% pass), Beat reminders | Pending |
-| M12 | URL analyser: lexical features, SSRF-guarded fetch, 6 verdicts, validate_urlscan.py | Pending |
-| M13 | Browser extension MV3: enrolment+consent, domain hash, warning page, event batching | Pending |
-| M14 | RAG assistant: pgvector KB ingest, citations, refusals, cross-tenant retrieval tests | Pending |
-| M15 | Reports (8 types PDF/CSV), audit viewer+export, notifications, settings/policies, retention job | Pending |
-| M16 | Hardening: CSRF/rate limits/25-test security suite, Playwright E2E demo, full doc set, check.sh green | Pending |
-| P2-1 | Employee portal (UC-34, W-25) | Pending |
+| M8 | Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send | ✅ **COMPLETE** (commit `8613935`) |
+| M9 | Tracking tokens, simulated pages (landing/fake-login/learning), event store, report button | ✅ **COMPLETE** (commit `ac290b6`) |
+| M10 | Risk engine: 9 dimensions, recurrence, decay, tiers, history, override (+Hypothesis tests) | ✅ **COMPLETE** (commit `0df3ce2`) |
+| M11 | Adaptive training: weakness→module mapping, max 3 active, quizzes (80% pass), Beat reminders | ✅ **COMPLETE** (commit `fc523dd`) |
+| M12 | URL analyser: lexical features, SSRF-guarded fetch, 6 verdicts, validate_urlscan.py | ✅ **COMPLETE** (commit `4be173d`) |
+| M13 | Browser extension MV3: enrolment+consent, domain hash, warning page, event batching | ✅ **COMPLETE** (commit `5bf4eba`) |
+| M14 | RAG assistant: pgvector KB ingest, citations, refusals, cross-tenant retrieval tests | ✅ **COMPLETE** (commit `87e459f`) |
+| M15 | Reports (8 types PDF/CSV), audit viewer+export, notifications, settings/policies, retention job | ✅ **COMPLETE** (commit `290bb06`) |
+| M16 | Hardening: CSRF/rate limits/25-test security suite, Playwright E2E demo, full doc set, check.sh green | ✅ **COMPLETE** (M16a `ad19523`, M16b `8e1b238`, M16c docs) |
+| P2-1 | Employee portal (UC-34, W-25) | **NEXT** |
 | P2-2 | Super Admin console (UC-04/31, W-32/33) | Pending |
 | P2-3 | Recurring campaign schedules (US-15) | Pending |
 
