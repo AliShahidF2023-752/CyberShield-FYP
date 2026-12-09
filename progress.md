@@ -56,7 +56,7 @@
 - 17 new integration tests: departments, managers, employees, consent, CSV
 - All quality gates green: ruff ✅, mypy ✅ (49 files), bandit ✅, pytest 52/52 ✅
 
-**Next exact task:** M7 Task 1 — Local LLM email generation: constrained-JSON generation from local model (http://202.163.113.50:1230/v1), validated + sanitised output, llm_call_logs, fallback to 15 approved templates on any failure. Follow complete plan §M7 in order.
+**Next exact task:** M8 Task 1 — Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send. Follow complete plan §M8 in order.
 
 ## Milestone checklist
 
@@ -68,8 +68,8 @@
 | M4 | Organisation: departments, managers+invites, employees, CSV import, consent | ✅ **COMPLETE** |
 | M5 | Dashboard shell + role routing + design system (login/session/denied pages) | ✅ **COMPLETE** (Tasks 1-2) |
 | M6 | Templates library + campaign wizard + targets eligibility + approval flow | ✅ **COMPLETE** (backend) |
-| M7 | Local LLM email generation (constrained JSON, retry, 15-template fallback, llm_call_logs) | Pending |
-| M8 | Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send | Pending |
+| M7 | Local LLM email generation (constrained JSON, retry, 15-template fallback, llm_call_logs) | ✅ **COMPLETE** |
+| M8 | Authorise+launch gate, Celery delivery, per-recipient hashed tokens, idempotent send | **NEXT** |
 | M9 | Tracking tokens, simulated pages (landing/fake-login/learning), event store, report button | Pending |
 | M10 | Risk engine: 9 dimensions, recurrence, decay, tiers, history, override (+Hypothesis tests) | Pending |
 | M11 | Adaptive training: weakness→module mapping, max 3 active, quizzes (80% pass), Beat reminders | Pending |
