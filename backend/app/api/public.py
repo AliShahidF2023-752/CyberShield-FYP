@@ -207,6 +207,11 @@ async def simulated_login_submit(
     )
     await session.commit()
 
+    # Trigger risk recalculation (credential submission is a negative signal)
+    events = await event_service.get_events_for_target(result.target.id)
+    for event in events[-1:]:  # Just the latest
+        on_event(event)
+
     # Redirect to learning page
     learn_url = f"/s/{token_path}/learn"
     return RedirectResponse(url=learn_url, status_code=303)
