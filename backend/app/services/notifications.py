@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.employee import Employee
+from app.models.training import TrainingAssignment
 from app.models.user_account import UserAccount, UserRole
 from app.risk.engine import RiskResult
 
@@ -140,3 +141,77 @@ def _build_alert_body(employee: Employee, result: RiskResult) -> str:
     )
 
     return "\n".join(lines)
+
+
+async def send_training_reminder(
+    session: AsyncSession,
+    assignment: TrainingAssignment,
+    overdue: bool = False,
+) -> bool:
+    """
+    Send a training reminder email (M11 beat task).
+
+    Sent to the employee; manager notified if overdue.
+    """
+    from app.core.mailer import get_mail_sender
+    from app.models.training import TrainingModule
+
+    emp_result = await session.execute(
+        select(Employee).where(Employee.id == assignment.employee_id)
+    )
+    employee = emp_result.scalar_one_or_none()
+    if employee is None:
+        return False
+
+    mod_result = await session.execute(
+        select(TrainingModule).where(TrainingModule.id == assignment.module_id)
+    )
+    module = mod_result.scalar_one_or_none()
+    module_title = module.title if module else "your assigned training"
+
+    if overdue:
+        subject = f"OVERDUE: {module_title} training"
+        urgency = "This training is OVERDUE. Please complete it as soon as possible."
+    else:
+        subject = f"Reminder: {module_title} training due soon"
+        urgency = "This training is due within 3 days."
+
+    due_str = assignment.due_at.strftime("%Y-%m-%d") if assignment.due_at else "ASAP"
+    body = (
+        f"Hi {employee.name},\n\n"
+        f"{urgency}\n\n"
+        f"Module: {module_title}\n"
+        f"Due: {due_str}\n\n"
+        f"Log in to CyberShield to complete your training.\n\n"
+        f"— CyberShield Security Awareness Platform"
+    )
+
+    mailer = get_mail_sender()
+    await mailer.send(to=employee.email, subject=subject, body=body)
+
+    # Manager notified if overdue
+    if overdue and employee.department_id:
+        mgr_result = await session.execute(
+            select(UserAccount)
+            .where(
+                UserAccount.company_id == employee.company_id,
+                UserAccount.department_id == employee.department_id,
+                UserAccount.role == UserRole.DEPARTMENT_MANAGER,
+                UserAccount.active.is_(True),
+            )
+            .limit(1)
+        )
+        manager = mgr_result.scalar_one_or_none()
+        if manager:
+            await mailer.send(
+                to=manager.email,
+                subject=f"[OVERDUE] {employee.name} — {module_title}",
+                body=body,
+            )
+
+    logger.info(
+        "Training reminder sent for assignment %s (overdue=%s)",
+        assignment.id,
+        overdue,
+    )
+    return True

@@ -9,6 +9,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.public import router as public_router
+from app.api.public_training import router as public_training_router
 from app.api.v1.admin import router as admin_router
 from app.api.v1.ai import router as ai_router
 from app.api.v1.auth import limiter
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(campaigns_router, prefix=settings.api_v1_prefix)
     app.include_router(ai_router, prefix=settings.api_v1_prefix)
     app.include_router(public_router)  # Public sim routes (no /api/v1 prefix)
+    app.include_router(public_training_router)  # Token-link training routes
 
     @app.on_event("startup")
     async def on_startup() -> None:

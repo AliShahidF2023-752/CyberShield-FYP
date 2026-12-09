@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ module.title }} — CyberShield Training</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; color: #1e293b; }
+        .banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px; font-size: 14px; }
+        h1 { color: #1F4E79; font-size: 24px; }
+        .meta { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+        .content { line-height: 1.7; }
+        .objectives { background: #f0f9ff; border-left: 4px solid #1F4E79; padding: 16px; margin: 24px 0; border-radius: 0 6px 6px 0; }
+        .cta { display: inline-block; background: #1F4E79; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 24px; }
+        .cta:hover { background: #2d6ba3; }
+    </style>
+</head>
+<body>
+    <div class="banner">
+        📚 <strong>Training Lesson</strong> — This is part of your security awareness assignment.
+    </div>
+
+    <h1>{{ module.title }}</h1>
+    <div class="meta">
+        Difficulty: {{ module.difficulty }}/5 · Estimated: {{ module.estimated_minutes }} minutes ·
+        Quiz: {{ question_count }} questions · Pass mark: {{ module.passing_score }}%
+    </div>
+
+    {% if module.learning_objectives_json %}
+    <div class="objectives">
+        <strong>Learning objectives:</strong>
+        <ul>
+        {% for obj in module.learning_objectives_json %}
+            <li>{{ obj }}</li>
+        {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="content">
+        {{ module.content_md | replace('\n', '<br>') | safe }}
+    </div>
+
+    <a href="/t/{{ token }}/quiz" class="cta">Start Quiz →</a>
+</body>
+</html>

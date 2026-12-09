@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Result — {{ module.title }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; color: #1e293b; text-align: center; }
+        .banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px; font-size: 14px; text-align: left; }
+        .result-card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 40px; margin: 24px 0; }
+        .score { font-size: 64px; font-weight: bold; margin: 16px 0; }
+        .score.pass { color: #16a34a; }
+        .score.fail { color: #dc2626; }
+        .verdict { font-size: 20px; margin-bottom: 24px; }
+        .info { color: #64748b; font-size: 14px; }
+        .retry { display: inline-block; background: #1F4E79; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="banner">
+        📝 <strong>Quiz Result</strong> — {{ module.title }}
+    </div>
+
+    <div class="result-card">
+        {% if passed %}
+        <div class="verdict">🎉 Congratulations — you passed!</div>
+        <div class="score pass">{{ score }}%</div>
+        <div class="info">
+            Passing score: {{ passing_score }}% · This assignment is now complete.
+            {% if assignment.best_score and assignment.best_score > score %}
+            Your best score remains {{ assignment.best_score }}%.
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="verdict">Not quite — keep learning!</div>
+        <div class="score fail">{{ score }}%</div>
+        <div class="info">
+            Passing score: {{ passing_score }}% · You can retry this quiz.
+            Your best score is kept (currently {{ assignment.best_score }}%).
+        </div>
+        <a href="/t/{{ token }}" class="retry">Review Lesson & Retry →</a>
+        {% endif %}
+    </div>
+
+    <p class="info">Your progress has been recorded and your risk score will update shortly.</p>
+</body>
+</html>
