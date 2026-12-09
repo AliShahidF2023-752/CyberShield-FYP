@@ -12,7 +12,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_admin
 from app.core.db import get_session
 from app.models.user_account import UserAccount
 from app.services.campaign import CampaignService, CampaignServiceError
@@ -60,7 +60,7 @@ async def list_templates(
 async def create_template(
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> dict:
     """Create a campaign template (sanitised, DRAFT)."""
     company_id = user.company_id
@@ -88,7 +88,7 @@ async def update_template(
     template_id: str,
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> dict:
     """Update template content (UC-12: creates new version)."""
     company_id = user.company_id
@@ -113,7 +113,7 @@ async def update_template(
 async def approve_template(
     template_id: str,
     session: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> dict:
     """Approve a template (draft → approved)."""
     company_id = user.company_id
@@ -132,7 +132,7 @@ async def approve_template(
 async def archive_template(
     template_id: str,
     session: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> dict:
     """Archive a template (US-09 AC2: delete blocked when referenced)."""
     company_id = user.company_id
