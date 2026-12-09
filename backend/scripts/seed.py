@@ -69,7 +69,9 @@ async def seed() -> None:
 
         # 12 user_accounts (1 company_admin, 3 dept managers, 8 team managers)
         # Password: Demo1234! (real Argon2id hash)
-        password_hash = "$argon2id$v=19$m=65536,t=2,p=1$pZCggSCdlycj4Q4Xh4Wv4w$9b1IyUQ5kRi7EseJM8MnsOXo0ZOghG7R5x8bk8REzDk"
+        password_hash = (
+            "$argon2id$v=19$m=65536,t=2,p=1$pZCggSCdlycj4Q4Xh4Wv4w$9b1IyUQ5kRi7EseJM8MnsOXo0ZOghG7R5x8bk8REzDk"
+        )
 
         admin = UserAccount(
             company_id=company.id,
@@ -159,10 +161,15 @@ async def seed() -> None:
                     "<p>Hi,</p>"
                     "<p>Your mailbox has reached <strong>98% of its storage quota</strong>. "
                     "Until you free up space, you will not be able to send or receive email.</p>"
-                    "<p><a href=\"{{TRACKING_URL}}\">Verify your account to increase storage</a></p>"
+                    "<p><a href=\"{{TRACKING_URL}}\">"
+                    "Verify your account to increase storage</a></p>"
                     "<p>This expires in 24 hours.</p>"
                 ),
-                "flags": ["Urgency (24h deadline)", "Unexpected storage scare", "Link asks for account verification"],
+                "flags": [
+                    "Urgency (24h deadline)",
+                    "Unexpected storage scare",
+                    "Link asks for account verification",
+                ],
                 "summary": "Trains employees to recognise storage-quota credential phishing.",
             },
             ScenarioType.MALICIOUS_LINK: {
@@ -180,7 +187,8 @@ async def seed() -> None:
                 "subject": "Invoice #4482 — payment overdue",
                 "body": (
                     "<p>Hello,</p>"
-                    "<p>Attached is invoice <strong>#4482</strong> for services rendered last quarter. "
+                    "<p>Attached is invoice <strong>#4482</strong> for services "
+                    "rendered last quarter. "
                     "Payment is overdue; please settle within 5 business days.</p>"
                     "<p><a href=\"{{TRACKING_URL}}\">Download invoice</a></p>"
                 ),
@@ -255,7 +263,9 @@ async def seed() -> None:
                 difficulty=(i % 5) + 1,
                 subject=spec["subject"],
                 body_html=spec["body"],
-                body_text=spec["body"].replace("<a href=\"{{TRACKING_URL}}\">", "").replace("</a>", ""),
+                body_text=spec["body"]
+                .replace('<a href="{{TRACKING_URL}}">', "")
+                .replace("</a>", ""),
                 display_link_text="Click here",
                 red_flags_json=spec["flags"],
                 weakness_tags_json=["urgency", "authority"],
