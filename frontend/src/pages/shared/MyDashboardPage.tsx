@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import api from "../../lib/api";
+import ConsentNoticeModal from "../../components/ConsentNoticeModal";
 
 interface ScoreReason {
   dimension: string;
@@ -141,18 +142,13 @@ export default function MyDashboardPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
-      {/* First-login consent notice (W-04 pattern) */}
+      {/* First-login consent notice (W-04) — full modal with accept/decline */}
       {consent?.show_notice && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
-          <p className="font-semibold mb-1">Welcome to CyberShield</p>
-          <p>
-            Your organisation runs <strong>authorised</strong> phishing simulations to
-            help everyone recognise attacks. Only awareness events are recorded — never
-            your passwords or personal files. Your consent status is currently{" "}
-            <strong>{consent.consent_status}</strong>; contact your administrator with
-            any questions.
-          </p>
-        </div>
+        <ConsentNoticeModal
+          onResolved={() =>
+            setConsent((c) => (c ? { ...c, show_notice: false, consent_status: "granted" } : c))
+          }
+        />
       )}
 
       {/* Score card */}

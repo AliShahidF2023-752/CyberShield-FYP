@@ -76,20 +76,20 @@ export default function UrlScannerPage() {
         <label className="mb-2 block text-sm font-medium" htmlFor="url-input">
           URL to check
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <input
             id="url-input"
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://example.com/suspicious-link"
-            className="flex-1 rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+            className="flex-1 rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm font-mono"
             onKeyDown={(e) => e.key === "Enter" && void handleScan()}
           />
           <button
             onClick={() => void handleScan()}
             disabled={loading || !url.trim()}
-            className="rounded bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="rounded bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50 sm:w-auto w-full"
           >
             {loading ? "Scanning…" : "Scan"}
           </button>
@@ -122,11 +122,11 @@ export default function UrlScannerPage() {
 
           {result.findings.length > 0 && (
             <div>
-              <h3 className="mb-2 text-sm font-semibold">Findings</h3>
+              <h3 className="mb-2 text-sm font-semibold">Why we think so</h3>
               <ul className="space-y-1">
                 {result.findings.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[var(--accent)]" />
+                  <li key={i} className="flex items-start gap-2 text-sm">
+                    <span className="inline-block h-2 w-2 mt-1.5 rounded-full bg-[var(--accent)] shrink-0" />
                     <span className="font-medium">{f.feature}</span>
                     <span className="text-[var(--muted-foreground)]">
                       (+{f.weight}) — {f.detail}

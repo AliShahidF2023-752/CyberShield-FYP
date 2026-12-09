@@ -18,6 +18,7 @@ from app.api.v1.auth import limiter
 from app.api.v1.auth import router as auth_router
 from app.api.v1.browser import router as browser_router
 from app.api.v1.campaigns import router as campaigns_router
+from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.me import router as me_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.platform import router as platform_router
@@ -29,6 +30,9 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.errors import register_error_handlers
 from app.health import router as health_router
+
+# Import Celery tasks to ensure they're registered
+from app.tasks import delivery  # noqa: F401
 
 
 def create_app() -> FastAPI:
@@ -97,6 +101,7 @@ def create_app() -> FastAPI:
     app.include_router(browser_router, prefix=settings.api_v1_prefix)
     app.include_router(reports_router, prefix=settings.api_v1_prefix)
     app.include_router(risk_router, prefix=settings.api_v1_prefix)
+    app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
     app.include_router(notifications_router, prefix=settings.api_v1_prefix)
     app.include_router(audit_router, prefix=settings.api_v1_prefix)
     app.include_router(settings_router, prefix=settings.api_v1_prefix)

@@ -32,20 +32,28 @@ interface RiskAnalytics {
   recent_trend: TrendEntry[];
 }
 
-const TIER_COLORS: Record<string, string> = {
-  critical: "#dc2626",
-  high_risk: "#ea580c",
-  at_risk: "#d97706",
-  developing: "#65a30d",
-  aware: "#16a34a",
-};
-
 const TIER_LABELS: Record<string, string> = {
   critical: "Critical",
   high_risk: "High Risk",
   at_risk: "At Risk",
   developing: "Developing",
   aware: "Aware",
+};
+
+const TIER_ICONS: Record<string, string> = {
+  critical: "error",
+  high_risk: "warning",
+  at_risk: "report",
+  developing: "trending_up",
+  aware: "check_circle",
+};
+
+const TIER_BG: Record<string, string> = {
+  critical: "bg-risk-high-container text-risk-high",
+  high_risk: "bg-risk-high-container text-risk-high",
+  at_risk: "bg-risk-medium-container text-risk-medium",
+  developing: "bg-risk-low-container text-risk-low",
+  aware: "bg-risk-low-container text-risk-low",
 };
 
 const DIM_LABELS: Record<string, string> = {
@@ -130,21 +138,23 @@ export default function RiskAnalyticsPage() {
         </div>
       </div>
 
-      {/* Tier distribution */}
+      {/* Tier distribution — colour + label + icon (a11y: never colour alone) */}
       <div className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--card)] p-6">
         <h2 className="mb-3 text-sm font-semibold">Tier distribution</h2>
         <div className="flex flex-wrap gap-3">
           {data.tier_distribution.map((t) => (
             <div
               key={t.tier}
-              className="flex items-center gap-2 rounded-full border border-[var(--border)] px-3 py-1"
+              className={`flex items-center gap-2 rounded-full px-3 py-1 ${TIER_BG[t.tier] ?? "bg-slate-100 text-slate-700"}`}
             >
               <span
-                className="inline-block h-3 w-3 rounded-full"
-                style={{ background: TIER_COLORS[t.tier] || "#6b7280" }}
-              />
-              <span className="text-sm">
-                {TIER_LABELS[t.tier] || t.tier}: <strong>{t.count}</strong>
+                className="material-symbols-outlined text-[16px]"
+                aria-hidden="true"
+              >
+                {TIER_ICONS[t.tier] ?? "circle"}
+              </span>
+              <span className="text-sm font-medium">
+                {TIER_LABELS[t.tier] || t.tier}: <strong className="tabular-nums">{t.count}</strong>
               </span>
             </div>
           ))}

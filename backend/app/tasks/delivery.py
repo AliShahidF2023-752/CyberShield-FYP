@@ -29,7 +29,7 @@ def get_jinja_env() -> Environment:
 @celery_app.task(  # type: ignore[misc]
     name="app.tasks.delivery.send_campaign_emails", bind=True, max_retries=3
 )
-def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # type: ignore[no-untyped-def]  # noqa: ARG001
+def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # type: ignore[no-untyped-def]
     """
     US-16: Deliver simulation emails to all unsent targets.
 
@@ -138,5 +138,30 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
                 await session.commit()
 
             return {"sent": sent_count, "failed": skipped_count, "skipped": skipped_count}
+
+    # Dispatch the coroutine safely:
+    # - Celery worker (sync context): no running loop → asyncio.run() is fine.
+    # - Eager mode inside a running event loop: run_coroutine_threadsafe
+    #   schedules onto that same loop; we must NOT block it with .result(),
+    #   so we hand the coroutine to the loop and return immediately.
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+
+    if loop is not None and loop.is_running():
+        # Eager mode from an async endpoint: fire-and-report via a done callback.
+        import concurrent.futures
+
+        task_future: concurrent.futures.Future = asyncio.run_coroutine_threadsafe(_run(), loop)
+
+        def _report(_fut: concurrent.futures.Future) -> None:
+            try:
+                self.update_state(state="SUCCESS", result=_fut.result())
+            except Exception as exc:
+                self.update_state(state="FAILURE", meta={"error": str(exc)})
+
+        task_future.add_done_callback(_report)
+        return {"queued": True, "mode": "eager"}
 
     return asyncio.run(_run())

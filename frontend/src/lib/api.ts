@@ -45,9 +45,9 @@ api.interceptors.response.use(
         return api(original);
       }
 
-      // Refresh failed: clear session and go to login
+      // Refresh failed: clear session and go to session-expired page
       localStorage.removeItem("access_token");
-      window.location.href = "/login";
+      window.location.href = "/session-expired";
     }
     return Promise.reject(error);
   }

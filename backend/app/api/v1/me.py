@@ -366,6 +366,50 @@ async def my_consent(
     )
 
 
+class ConsentAcceptRequest(BaseModel):
+    """Employee accepts the privacy notice (W-04)."""
+
+    accepted: bool = Field(..., description="True = accept, False = decline")
+
+
+@router.post("/consent", response_model=ConsentInfo)
+async def record_consent(
+    body: ConsentAcceptRequest,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> ConsentInfo:
+    """Record employee consent decision on the privacy notice (W-04).
+
+    Accepting sets consent_status=granted with the current policy version.
+    Declining sets consent_status=revoked. Own-record only (US-25 AC1).
+    """
+    _require_employee(user)
+
+    emp = await _get_employee_record(session, user)
+    if emp is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee record not found",
+        )
+
+    if body.accepted:
+        emp.consent_status = ConsentStatus.GRANTED
+        emp.consent_recorded_at = datetime.now(UTC)
+        emp.consent_policy_version = "v1"
+    else:
+        emp.consent_status = ConsentStatus.REVOKED
+        emp.consent_recorded_at = datetime.now(UTC)
+
+    await session.commit()
+
+    return ConsentInfo(
+        consent_status=emp.consent_status.value,
+        consent_recorded_at=emp.consent_recorded_at,
+        policy_version=emp.consent_policy_version,
+        show_notice=False,
+    )
+
+
 @router.post("/report", response_model=ReportResponse, status_code=status.HTTP_201_CREATED)
 async def report_phishing(
     body: ReportRequest,

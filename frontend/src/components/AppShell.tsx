@@ -38,6 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   // Super admin
   { path: "/platform/dashboard", label: "Platform", icon: "business", roles: ["super_admin"] },
   { path: "/platform/organisations", label: "Organisations", icon: "apartment", roles: ["super_admin"] },
+  { path: "/platform/templates", label: "Templates & modules", icon: "library_books", roles: ["super_admin"] },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

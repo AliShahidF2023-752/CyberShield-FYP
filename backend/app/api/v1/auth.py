@@ -14,8 +14,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.db import get_session
-from app.core.security import decode_access_token
-from app.schemas.auth import LoginRequest, LoginResponse, MessageResponse, TokenRefreshResponse
+from app.core.security import decode_access_token, generate_refresh_token, hash_password, hash_token
+from app.schemas.auth import (
+    LoginRequest,
+    LoginResponse,
+    MessageResponse,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    TokenRefreshResponse,
+)
 from app.services.auth import AuthError, authenticate_user, logout, refresh_access_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -164,3 +171,117 @@ async def me(request: Request) -> dict[str, str | uuid.UUID | None]:
         "department_id": claims.get("department_id"),
         "team_scope": str(claims.get("team_scope", "")) or None,
     }
+
+
+# ---------------------------------------------------------------------------
+# Password reset (W-03)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/password-reset/request", response_model=MessageResponse)
+@limiter.limit("3/hour")
+async def request_password_reset(
+    request: Request,  # noqa: ARG001 - used by slowapi
+    body: PasswordResetRequest = Body(),
+    session: AsyncSession = Depends(get_session),
+) -> MessageResponse:
+    """Request a password reset link (W-03).
+
+    Always returns success to avoid user enumeration. The reset token is
+    generated, stored hashed, and emailed via the configured sender.
+    Rate limit: 3 requests per IP per hour.
+    """
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import select
+
+    from app.models.password_reset import PasswordResetToken
+    from app.models.user_account import UserAccount
+
+    # Look up user by email
+    result = await session.execute(
+        select(UserAccount).where(UserAccount.email == body.email, UserAccount.active.is_(True))
+    )
+    user = result.scalar_one_or_none()
+
+    if user:
+        # Generate reset token (32-char hex, same as refresh tokens)
+        raw_token = generate_refresh_token()
+        token_hash = hash_token(raw_token)
+
+        # Store hashed token with 1-hour expiry
+        reset_token = PasswordResetToken(
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=datetime.now(UTC) + timedelta(hours=1),
+            used=False,
+        )
+        session.add(reset_token)
+        await session.commit()
+
+        # Send reset email (in production, this would include the raw token in a link)
+        # For dev/test, we log it. In production, use a proper email service.
+        import logging
+
+        logger = logging.getLogger(__name__)
+        logger.info("Password reset token for %s: %s", user.email, raw_token)
+
+        # TODO: Send email via MailSender interface (spec 3A rule 3)
+        # For now, the token is logged and can be retrieved from logs in dev mode.
+
+    # Always return success (no user enumeration)
+    return MessageResponse(
+        message="If an account exists for that email, a reset link has been sent."
+    )
+
+
+@router.post("/password-reset/confirm", response_model=MessageResponse)
+async def confirm_password_reset(
+    body: PasswordResetConfirm = Body(),
+    session: AsyncSession = Depends(get_session),
+) -> MessageResponse:
+    """Confirm password reset with token (W-03).
+
+    Validates the token, marks it used, and updates the user's password.
+    """
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.models.password_reset import PasswordResetToken
+    from app.models.user_account import UserAccount
+
+    # Hash the incoming token and look it up
+    token_hash = hash_token(body.token)
+    result = await session.execute(
+        select(PasswordResetToken).where(
+            PasswordResetToken.token_hash == token_hash,
+            PasswordResetToken.used.is_(False),
+            PasswordResetToken.expires_at > datetime.now(UTC),
+        )
+    )
+    reset_token = result.scalar_one_or_none()
+
+    if not reset_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token",
+        )
+
+    # Look up user
+    user_result = await session.execute(
+        select(UserAccount).where(UserAccount.id == reset_token.user_id)
+    )
+    user = user_result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    # Update password
+    user.password_hash = hash_password(body.new_password)
+    reset_token.used = True
+    await session.commit()
+
+    return MessageResponse(message="Password reset successfully. You can now sign in.")

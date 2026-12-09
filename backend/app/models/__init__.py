@@ -13,6 +13,7 @@ from app.models.document_embedding import DocumentEmbedding
 from app.models.employee import ConsentStatus, Employee, EnrollmentStatus
 from app.models.llm_call_log import LLMCallLog
 from app.models.notification import Notification, NotificationType
+from app.models.password_reset import PasswordResetToken
 from app.models.refresh_session import RefreshSession
 from app.models.report_job import ReportJob, ReportJobStatus, ReportType
 from app.models.risk import (
@@ -63,6 +64,7 @@ __all__ = [
     "ModuleTopic",
     "Notification",
     "NotificationType",
+    "PasswordResetToken",
     "QuestionType",
     "RefreshSession",
     "ReportJob",

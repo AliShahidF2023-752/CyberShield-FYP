@@ -8,8 +8,13 @@ import { RequireAuth, RequireRole } from "./lib/guards";
 import { getStoredUser, homeForRole } from "./lib/auth";
 import { AppShell } from "./components/AppShell";
 import LoginPage from "./pages/LoginPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
+import SessionExpiredPage from "./pages/SessionExpiredPage";
 import DeniedPage from "./pages/DeniedPage";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import CampaignResultsPage from "./pages/admin/CampaignResultsPage";
+import TemplatesModulesPage from "./pages/shared/TemplatesModulesPage";
 import MyDashboardPage from "./pages/shared/MyDashboardPage";
 import UrlScannerPage from "./pages/shared/UrlScannerPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
@@ -42,6 +47,8 @@ function WithShell({ children }: { children: React.ReactNode }) {
 
 const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
+  { path: "/session-expired", element: <SessionExpiredPage /> },
   { path: "/denied", element: <DeniedPage /> },
   { path: "/", element: <RootRedirect /> },
 
@@ -53,10 +60,10 @@ const router = createBrowserRouter([
       {
         element: <RequireRole roles={["company_admin", "super_admin"]} />,
         children: [
-          { path: "/admin/dashboard", element: <WithShell><DashboardPlaceholder title="Organisation Dashboard" /></WithShell> },
+          { path: "/admin/dashboard", element: <WithShell><AdminDashboardPage /></WithShell> },
           { path: "/admin/campaigns", element: <WithShell><CampaignsPage /></WithShell> },
           { path: "/admin/campaigns/new", element: <WithShell><CreateCampaignPage /></WithShell> },
-          { path: "/admin/campaigns/:campaignId", element: <WithShell><DashboardPlaceholder title="Campaign Details" /></WithShell> },
+          { path: "/admin/campaigns/:campaignId", element: <WithShell><CampaignResultsPage /></WithShell> },
           { path: "/admin/employees", element: <WithShell><EmployeesPage /></WithShell> },
           { path: "/admin/employees/import", element: <WithShell><ImportCsvPage /></WithShell> },
           { path: "/admin/settings", element: <WithShell><SettingsPage /></WithShell> },
@@ -66,6 +73,7 @@ const router = createBrowserRouter([
           { path: "/admin/campaign-policy", element: <WithShell><CampaignPolicyPage /></WithShell> },
           { path: "/admin/reports", element: <WithShell><ReportsPage /></WithShell> },
           { path: "/admin/notifications", element: <WithShell><NotificationsPage /></WithShell> },
+          { path: "/admin/templates", element: <WithShell><TemplatesModulesPage /></WithShell> },
         ],
       },
       // Department Manager (W-14..W-17)
@@ -94,12 +102,13 @@ const router = createBrowserRouter([
           { path: "/my/notifications", element: <WithShell><NotificationsPage /></WithShell> },
         ],
       },
-      // Super Admin / Platform (W-20, W-21)
+      // Super Admin / Platform (W-20, W-21, W-22)
       {
         element: <RequireRole roles={["super_admin"]} />,
         children: [
           { path: "/platform/dashboard", element: <WithShell><PlatformConsolePage /></WithShell> },
           { path: "/platform/organisations", element: <WithShell><OrganisationsPage /></WithShell> },
+          { path: "/platform/templates", element: <WithShell><TemplatesModulesPage /></WithShell> },
         ],
       },
     ],

@@ -5,13 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ module.title }} — CyberShield Training</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; color: #1e293b; }
-        .banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px; font-size: 14px; }
+        body { font-family: Inter, Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; color: #1A1C1F; }
+        @media (max-width: 640px) {
+            body { margin: 16px auto; padding: 0 16px; }
+            h1 { font-size: 20px; }
+            .cta { display: block; text-align: center; }
+        }
+        .banner { background: #FEF3C7; border: 1px solid #92400E; color: #78350F; padding: 12px 16px; border-radius: 8px; margin-bottom: 24px; font-size: 14px; }
         h1 { color: #1F4E79; font-size: 24px; }
-        .meta { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+        .meta { color: #42474F; font-size: 14px; margin-bottom: 24px; }
         .content { line-height: 1.7; }
-        .objectives { background: #f0f9ff; border-left: 4px solid #1F4E79; padding: 16px; margin: 24px 0; border-radius: 0 6px 6px 0; }
-        .cta { display: inline-block; background: #1F4E79; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 24px; }
+        .objectives { background: #E9F1FF; border-left: 4px solid #1F4E79; padding: 16px; margin: 24px 0; border-radius: 0 8px 8px 0; }
+        .cta { display: inline-block; background: #1F4E79; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold; margin-top: 24px; }
         .cta:hover { background: #2d6ba3; }
     </style>
 </head>

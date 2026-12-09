@@ -33,3 +33,16 @@ class MessageResponse(BaseModel):
     """Generic message response."""
 
     message: str
+
+
+class PasswordResetRequest(BaseModel):
+    """Password reset request (W-03)."""
+
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    """Password reset confirmation with token."""
+
+    token: str = Field(..., min_length=32, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128)

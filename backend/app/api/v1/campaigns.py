@@ -441,6 +441,11 @@ async def launch_campaign(
     except LaunchGateError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
+    # Trigger email delivery via Celery task (US-16)
+    from app.tasks.delivery import send_campaign_emails
+
+    send_campaign_emails.delay(str(campaign.id), str(user.company_id))
+
     return {
         "id": str(campaign.id),
         "status": campaign.status.value,
