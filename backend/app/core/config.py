@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     llm_api_key: str = Field(default="local", alias="LLM_API_KEY")
     llm_model: str = Field(default="qwen3.6-35b-a3b", alias="LLM_MODEL")
 
+    # Local embedding endpoint (M14 RAG — nomic-embed-text, 768-d)
+    embedding_base_url: str = Field(default="http://localhost:1231/v1", alias="EMBEDDING_BASE_URL")
+    embedding_model: str = Field(default="nomic-embed-text", alias="EMBEDDING_MODEL")
+
     # Mail (placeholder — filled in M6)
     smtp_host: str = Field(default="localhost", alias="SMTP_HOST")
     smtp_port: int = Field(default=1025, alias="SMTP_PORT")  # Mailpit default
