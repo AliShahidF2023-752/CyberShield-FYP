@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CyberShield</title>
+  <style>
+    body { font-family: Arial, sans-serif; width: 320px; margin: 0; padding: 16px; color: #1e293b; }
+    h1 { font-size: 18px; color: #1F4E79; margin: 0 0 12px; }
+    .status { padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
+    .enrolled { background: #f0fdf4; border: 1px solid #16a34a; }
+    .not-enrolled { background: #fef2f2; border: 1px solid #dc2626; }
+    input, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #e2e8f0; box-sizing: border-box; }
+    button { background: #1F4E79; color: white; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #2d6ba3; }
+    .privacy { font-size: 11px; color: #64748b; margin-top: 12px; line-height: 1.5; }
+    .consent { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>🛡️ CyberShield</h1>
+    <div id="status" class="status not-enrolled">Not enrolled</div>
+    <div id="enrol-form">
+      <input type="password" id="token" placeholder="Enrolment token" />
+      <label class="consent">
+        <input type="checkbox" id="consent" style="width:auto" />
+        <span>I understand that CyberShield computes a salted hash of the
+        website domain on my device. <strong>No URLs, paths, or browsing
+        history ever leave my browser.</strong></span>
+      </label>
+      <button id="enrol-btn">Enrol</button>
+    </div>
+    <div class="privacy">
+      Privacy: only a salted domain hash is sent for verdict checks.
+      Events (warning shown/ignored, report) are batched and contain
+      hashes only.
+    </div>
+  </div>
+  <script type="module" src="../popup.js"></script>
+</body>
+</html>

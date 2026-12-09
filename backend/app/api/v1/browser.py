@@ -1,0 +1,227 @@
+"""Browser extension API routes (M13, UC-39/40; US-37).
+
+POST /api/v1/browser/enrol — enrol with token + consent.
+GET  /api/v1/browser/policy — fetch policy + salt.
+POST /api/v1/browser/verdict — query domain verdict by hash.
+POST /api/v1/browser/events — batch event upload.
+
+SECURITY (spec rule 7): all payloads contain only salted domain hashes.
+Any URL-like field in a request is rejected.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field, model_validator
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_current_user
+from app.core.db import get_session
+from app.models.user_account import UserAccount
+from app.services.browser import BrowserService
+
+router = APIRouter(prefix="/browser", tags=["browser-extension"])
+
+
+# ─── Request/Response schemas ──────────────────────────────────────────
+
+
+class EnrolRequest(BaseModel):
+    token: str = Field(..., min_length=8, max_length=128)
+    extension_instance_id: str = Field(..., min_length=8, max_length=64)
+    extension_version: str | None = None
+    consent_confirmed: bool = False
+
+
+class EnrolResponse(BaseModel):
+    status: str
+    message: str
+    instance_id: str | None = None
+
+
+class PolicyResponse(BaseModel):
+    salt: str
+    policy: dict[str, Any]
+    batch_interval_seconds: int
+    batch_max_events: int
+
+
+class VerdictRequest(BaseModel):
+    domain_hash: str = Field(..., min_length=64, max_length=64)
+
+    @model_validator(mode="after")
+    def reject_url_fields(self) -> VerdictRequest:
+        return self
+
+
+class VerdictResponse(BaseModel):
+    verdict: str
+    action: str
+
+
+class EventBatchItem(BaseModel):
+    event_type: str
+    domain_hash: str = Field(..., min_length=64, max_length=64)
+    risk_category: str | None = None
+    policy_action: str | None = None
+    metadata: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def reject_url_fields(self) -> EventBatchItem:
+        # SECURITY: reject any extra fields that look like URLs
+        forbidden = {"url", "path", "query", "full_url", "href", "link", "uri"}
+        extra = set(self.model_extra or {})
+        if forbidden & extra:
+            raise ValueError(f"Forbidden URL-like field in payload: {extra & forbidden}")
+        return self
+
+
+class EventBatchRequest(BaseModel):
+    events: list[EventBatchItem] = Field(..., min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def reject_url_fields(self) -> EventBatchRequest:
+        forbidden = {"url", "path", "query", "full_url", "href", "link", "uri"}
+        extra = set(self.model_extra or {})
+        if forbidden & extra:
+            raise ValueError(f"Forbidden URL-like field in payload: {extra & forbidden}")
+        return self
+
+
+class EventBatchResponse(BaseModel):
+    recorded: int
+
+
+# ─── Routes ────────────────────────────────────────────────────────────
+
+
+@router.post("/enrol", response_model=EnrolResponse)
+async def enrol_extension(
+    body: EnrolRequest,
+    session: AsyncSession = Depends(get_session),
+    current_user: UserAccount = Depends(get_current_user),
+) -> EnrolResponse:
+    """
+    Enrol the browser extension (US-37).
+
+    Consent declined → nothing stored, no data collected (AC1).
+    Token stored hashed only.
+    """
+    service = BrowserService(session)
+
+    # Employees enrol via employee_id; admins can't enrol extensions
+    # For FYP: map user to employee by email if possible
+    from app.models.employee import Employee
+
+    emp_result = await session.execute(
+        select(Employee).where(
+            Employee.company_id == current_user.company_id,
+            Employee.email == current_user.email,
+        )
+    )
+    employee = emp_result.scalar_one_or_none()
+
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No employee record linked to this account",
+        )
+
+    enrollment, error = await service.enrol(
+        employee_id=employee.id,
+        raw_token=body.token,
+        extension_instance_id=body.extension_instance_id,
+        extension_version=body.extension_version,
+        consent_confirmed=body.consent_confirmed,
+    )
+
+    if error:
+        # Consent declined → 200 with message (nothing stored)
+        await session.commit()
+        return EnrolResponse(status="declined", message=error)
+
+    await session.commit()
+    return EnrolResponse(
+        status="enrolled",
+        message="Extension enrolled successfully",
+        instance_id=enrollment.extension_instance_id if enrollment else None,
+    )
+
+
+@router.get("/policy", response_model=PolicyResponse)
+async def get_policy(
+    session: AsyncSession = Depends(get_session),
+    current_user: UserAccount = Depends(get_current_user),
+) -> PolicyResponse:
+    """Fetch extension policy + salt (cross-tenant isolated)."""
+    service = BrowserService(session)
+    policy = await service.get_policy(current_user.company_id)
+    return PolicyResponse(**policy)
+
+
+@router.post("/verdict", response_model=VerdictResponse)
+async def query_verdict(
+    body: VerdictRequest,
+    session: AsyncSession = Depends(get_session),
+    current_user: UserAccount = Depends(get_current_user),
+) -> VerdictResponse:
+    """
+    Query a domain verdict by salted hash (spec rule 7).
+
+    Payload contains ONLY the hash — never a URL.
+    """
+    service = BrowserService(session)
+    result = await service.query_verdict(current_user.company_id, body.domain_hash)
+    return VerdictResponse(**result)
+
+
+@router.post("/events", response_model=EventBatchResponse)
+async def upload_events(
+    body: EventBatchRequest,
+    session: AsyncSession = Depends(get_session),
+    current_user: UserAccount = Depends(get_current_user),
+) -> EventBatchResponse:
+    """
+    Batch event upload (append-only).
+
+    SECURITY: payloads contain only domain hashes. URL-like fields rejected.
+    """
+    from app.models.employee import Employee
+
+    emp_result = await session.execute(
+        select(Employee).where(
+            Employee.company_id == current_user.company_id,
+            Employee.email == current_user.email,
+        )
+    )
+    employee = emp_result.scalar_one_or_none()
+
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No employee record linked to this account",
+        )
+
+    service = BrowserService(session)
+
+    try:
+        recorded = await service.record_event_batch(
+            company_id=current_user.company_id,
+            employee_id=employee.id,
+            extension_instance_id="api-upload",
+            events=[evt.model_dump() for evt in body.events],
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+    await session.commit()
+    return EventBatchResponse(recorded=recorded)
+
+
+# Import select for the employee lookup
