@@ -6,8 +6,16 @@ import os
 
 from celery import Celery
 
-# Broker/backend from Redis (spec §3: Redis for queue)
-REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+# Broker/backend from Redis (spec §3: Redis for queue).
+# Read CELERY_EAGER / REDIS_URL from Settings (.env) with an os.environ fallback,
+# because uvicorn does not export .env into the process environment (same pattern
+# as app.core.crypto). Without this, eager mode is silently disabled and delivery
+# tasks try to hit the Redis broker, crashing on the redis-py version check.
+from app.core.config import get_settings
+
+_settings = get_settings()
+REDIS_URL = _settings.redis_url or os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+_CELERY_EAGER = _settings.celery_eager or os.environ.get("CELERY_EAGER", "").lower() == "true"
 
 celery_app = Celery(
     "cybershield",
@@ -22,8 +30,8 @@ celery_app.conf.update(
     timezone="Asia/Karachi",
     enable_utc=True,
     task_track_started=True,
-    # Eager mode for tests (worker executed inline)
-    task_always_eager=os.environ.get("CELERY_EAGER", "").lower() == "true",
+    # Eager mode for the native no-Docker install (no worker; tasks run inline)
+    task_always_eager=_CELERY_EAGER,
     task_eager_propagates=True,
     # Beat schedule scaffold (filled in M11/M15)
     beat_schedule={},

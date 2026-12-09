@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     # Redis
     redis_url: str = Field(default="redis://localhost:6379/0", alias="REDIS_URL")
+    # Celery eager mode (native no-Docker install: no worker, tasks run inline)
+    celery_eager: bool = Field(default=False, alias="CELERY_EAGER")
 
     # Security
     secret_key: str = Field(default="dev-secret-key-change-in-prod", alias="SECRET_KEY")
