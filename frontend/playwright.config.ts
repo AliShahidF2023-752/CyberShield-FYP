@@ -1,0 +1,31 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./e2e",
+  timeout: 120_000,
+  retries: 1,
+  use: {
+    baseURL: "http://localhost:5173",
+    trace: "on-first-retry",
+  },
+  projects: [
+    {
+      name: "chromium",
+      use: { browserName: "chromium" },
+    },
+  ],
+  webServer: [
+    {
+      command: "cd ../backend && .venv/bin/uvicorn app.main:app --port 8001",
+      url: "http://localhost:8001/api/v1/health",
+      timeout: 30_000,
+      reuseExistingServer: true,
+    },
+    {
+      command: "npm run dev",
+      url: "http://localhost:5173",
+      timeout: 30_000,
+      reuseExistingServer: true,
+    },
+  ],
+});

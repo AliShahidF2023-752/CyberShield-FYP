@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import uuid
-
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_user
 from app.core.db import get_session
 from app.llm.generator import EmailGenerator
+from app.models.user_account import UserAccount
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -17,9 +17,7 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 async def generate_email(
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(
-        lambda: {"company_id": str(uuid.uuid4()), "sub": str(uuid.uuid4()), "role": "team_manager"}
-    ),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """
     UC-14: Generate a simulation email via local LLM.
@@ -27,7 +25,7 @@ async def generate_email(
     Body: {scenario_type, difficulty, department_name, extra_instructions}
     Returns: {success, subject, body_html, ..., fallback_used}
     """
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     generator = EmailGenerator(session, company_id)
 
     scenario_type = body.get("scenario_type", "malicious_link")

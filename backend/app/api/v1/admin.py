@@ -8,8 +8,9 @@ import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_user
 from app.core.db import get_session
-from app.models.user_account import UserRole
+from app.models.user_account import UserAccount, UserRole
 from app.schemas.org import (
     ConsentResponse,
     ConsentUpdate,
@@ -26,6 +27,25 @@ from app.services.csv_import import CsvImportError, CsvImportService
 from app.services.org import OrgService
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/departments", response_model=list[DepartmentResponse])
+async def list_departments(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> list:
+    """List active departments (tenant-scoped)."""
+    from sqlalchemy import select
+
+    from app.models.department import Department
+
+    result = await session.execute(
+        select(Department)
+        .where(Department.company_id == user.company_id)
+        .where(Department.active.is_(True))
+        .order_by(Department.name)
+    )
+    return list(result.scalars().all())
 
 
 # ---------------------------------------------------------------------------

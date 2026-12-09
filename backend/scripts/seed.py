@@ -68,8 +68,8 @@ async def seed() -> None:
         await session.flush()
 
         # 12 user_accounts (1 company_admin, 3 dept managers, 8 team managers)
-        # Password: Demo1234! (argon2id hash — placeholder for M3)
-        password_hash = "$argon2id$v=19$m=65536,t=2,p=1$placeholder$placeholder"
+        # Password: Demo1234! (real Argon2id hash)
+        password_hash = "$argon2id$v=19$m=65536,t=2,p=1$pZCggSCdlycj4Q4Xh4Wv4w$9b1IyUQ5kRi7EseJM8MnsOXo0ZOghG7R5x8bk8REzDk"
 
         admin = UserAccount(
             company_id=company.id,

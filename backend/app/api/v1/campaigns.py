@@ -12,16 +12,12 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_user
 from app.core.db import get_session
+from app.models.user_account import UserAccount
 from app.services.campaign import CampaignService, CampaignServiceError
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
-
-
-def get_current_user(token: str = Depends(lambda: None)) -> dict:  # noqa: ARG001
-    """Dependency: decode JWT and return user claims."""
-    # TODO: Replace with proper OAuth2 dependency in M7+
-    raise HTTPException(status_code=501, detail="Auth dependency pending")
 
 
 # ─── Template endpoints ────────────────────────────────────────────────
@@ -32,10 +28,10 @@ async def list_templates(
     approval_status: str | None = None,
     scenario_type: str | None = None,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> list[dict]:
     """List campaign templates (tenant-scoped)."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     from app.models.campaign_template import ApprovalStatus
@@ -64,10 +60,10 @@ async def list_templates(
 async def create_template(
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """Create a campaign template (sanitised, DRAFT)."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     try:
@@ -78,7 +74,7 @@ async def create_template(
             body_html=body.get("body_html", ""),
             body_text=body.get("body_text"),
             difficulty=body.get("difficulty", 3),
-            created_by=uuid.UUID(user["sub"]) if user.get("sub") else None,
+            created_by=user.id,
         )
         await session.commit()
     except CampaignServiceError as e:
@@ -92,10 +88,10 @@ async def update_template(
     template_id: str,
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """Update template content (UC-12: creates new version)."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     try:
@@ -104,7 +100,7 @@ async def update_template(
             subject=body.get("subject"),
             body_html=body.get("body_html"),
             change_reason=body.get("change_reason", "Updated via API"),
-            edited_by=uuid.UUID(user["sub"]) if user.get("sub") else None,
+            edited_by=user.id,
         )
         await session.commit()
     except CampaignServiceError as e:
@@ -117,10 +113,10 @@ async def update_template(
 async def approve_template(
     template_id: str,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """Approve a template (draft → approved)."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     try:
@@ -136,10 +132,10 @@ async def approve_template(
 async def archive_template(
     template_id: str,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """Archive a template (US-09 AC2: delete blocked when referenced)."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     try:
@@ -158,10 +154,10 @@ async def archive_template(
 async def compute_eligibility(
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict[str, list]:
     """UC-13: Compute eligible/ineligible targets for a campaign."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     department_id = body.get("department_id")
@@ -182,20 +178,18 @@ async def compute_eligibility(
 async def approve_campaign(
     campaign_id: str,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """UC-16: Approve campaign (dept manager + dept match required)."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     try:
         campaign = await service.approve_campaign(
             campaign_id=uuid.UUID(campaign_id),
-            approver_id=uuid.UUID(user["sub"]),
-            approver_role=user.get("role", ""),
-            approver_department_id=uuid.UUID(user["department_id"])
-            if user.get("department_id")
-            else uuid.UUID(int=0),
+            approver_id=user.id,
+            approver_role=user.role.value,
+            approver_department_id=user.department_id or uuid.UUID(int=0),
         )
         await session.commit()
     except CampaignServiceError as e:
@@ -209,16 +203,16 @@ async def reject_campaign(
     campaign_id: str,
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: dict = Depends(get_current_user),
+    user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """UC-16: Reject campaign → back to Draft."""
-    company_id = uuid.UUID(user["company_id"])
+    company_id = user.company_id
     service = CampaignService(session, company_id)
 
     try:
         campaign = await service.reject_campaign(
             campaign_id=uuid.UUID(campaign_id),
-            approver_id=uuid.UUID(user["sub"]),
+            approver_id=user.id,
             reason=body.get("reason", ""),
         )
         await session.commit()

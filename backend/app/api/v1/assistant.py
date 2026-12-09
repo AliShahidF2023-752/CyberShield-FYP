@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,6 +52,7 @@ class IngestRequest(BaseModel):
 @router.post("/chat", response_model=ChatResponse)
 @limiter.limit("30/hour")
 async def chat(
+    request: Request,  # noqa: ARG001 — required by slowapi decorator
     body: ChatRequest,
     db: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
