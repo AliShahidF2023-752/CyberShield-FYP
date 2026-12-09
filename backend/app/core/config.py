@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     smtp_user: str | None = Field(default=None, alias="SMTP_USER")
     smtp_password: str | None = Field(default=None, alias="SMTP_PASSWORD")
 
+    # Platform domain (for tracking links — spec §2 rule 10)
+    platform_domain: str = Field(default="localhost:8001", alias="PLATFORM_DOMAIN")
+
 
 def get_settings() -> Settings:
     """Get application settings (singleton pattern)."""

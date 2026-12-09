@@ -103,8 +103,7 @@ class EmailGenerator:
             {
                 "role": "system",
                 "content": (
-                    "You are a cybersecurity training email generator. "
-                    "Return only valid JSON."
+                    "You are a cybersecurity training email generator. " "Return only valid JSON."
                 ),
             },
             {"role": "user", "content": prompt},

@@ -88,9 +88,7 @@ class TestEmailGeneratorSuccess:
     async def test_valid_generation(self, session):
         """Valid LLM output → success result."""
         mock_client = MockLLMClient(make_success_response(VALID_EMAIL_JSON))
-        generator = EmailGenerator(
-            session, uuid.uuid4(), llm_client=mock_client
-        )
+        generator = EmailGenerator(session, uuid.uuid4(), llm_client=mock_client)
 
         result = await generator.generate(scenario_type="credential_harvest")
 

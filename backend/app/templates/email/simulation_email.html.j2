@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block body %}
+{# SIMULATION HEADER — spec §2 rule 10: visible simulation banner #}
+<div class="sim-banner">
+  ⚠️ SIMULATION — This is a training exercise. No real threat exists.
+  Do not click links in real emails from unknown senders.
+</div>
+
+{{ body_html | safe }}
+
+<hr style="border: 1px solid #e2e8f0; margin: 24px 0;">
+<p style="font-size: 12px; color: #64748b;">
+  This message was sent as part of CyberShield security awareness training.
+  If you have questions, contact your security team.
+</p>
+{% endblock %}
