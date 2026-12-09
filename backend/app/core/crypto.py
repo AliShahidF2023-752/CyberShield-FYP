@@ -17,8 +17,21 @@ class CryptoError(ValueError):
 
 
 def _load_key() -> bytes:
-    """Load the 32-byte encryption key from environment."""
-    key_b64 = os.environ.get("URL_ENCRYPTION_KEY", "")
+    """Load the 32-byte encryption key.
+
+    Prefers the Settings singleton (which loads the .env file via
+    pydantic-settings); falls back to the raw process environment for
+    scripts and tests that export URL_ENCRYPTION_KEY directly.
+    """
+    key_b64 = ""
+    try:
+        from app.core.config import get_settings
+
+        key_b64 = get_settings().url_encryption_key
+    except Exception:  # pragma: no cover — settings import should never fail
+        key_b64 = ""
+    if not key_b64:
+        key_b64 = os.environ.get("URL_ENCRYPTION_KEY", "")
     if not key_b64:
         raise CryptoError("URL_ENCRYPTION_KEY not set in environment")
 

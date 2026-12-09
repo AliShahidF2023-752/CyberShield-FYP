@@ -65,6 +65,10 @@ class Settings(BaseSettings):
     # Frontend base URL (for password-reset links)
     frontend_url: str = Field(default="http://localhost:5173", alias="FRONTEND_URL")
 
+    # AES-256-GCM key for encrypting scanned URLs at rest (spec rule 6).
+    # 32 bytes, base64-encoded. Read by app.core.crypto.
+    url_encryption_key: str = Field(default="", alias="URL_ENCRYPTION_KEY")
+
 
 def get_settings() -> Settings:
     """Get application settings (singleton pattern)."""

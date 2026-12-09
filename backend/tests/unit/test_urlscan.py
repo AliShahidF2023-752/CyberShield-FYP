@@ -240,11 +240,23 @@ class TestCrypto:
 
     def test_missing_key_raises(self, monkeypatch):
         monkeypatch.delenv("URL_ENCRYPTION_KEY", raising=False)
+        # Also neutralise the Settings singleton (loads .env via pydantic-settings)
+        from app.core import config as config_mod
+
+        monkeypatch.setattr(
+            config_mod, "get_settings", lambda: type("S", (), {"url_encryption_key": ""})()
+        )
         with pytest.raises(CryptoError, match="not set"):
             encrypt_url("http://example.com/")
 
     def test_short_key_raises(self, monkeypatch):
         short_key = base64.b64encode(b"tooshort").decode()
         monkeypatch.setenv("URL_ENCRYPTION_KEY", short_key)
+        # Settings takes precedence; force it empty so the env var is used
+        from app.core import config as config_mod
+
+        monkeypatch.setattr(
+            config_mod, "get_settings", lambda: type("S", (), {"url_encryption_key": ""})()
+        )
         with pytest.raises(CryptoError, match="32 bytes"):
             encrypt_url("http://example.com/")
