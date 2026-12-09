@@ -7,7 +7,7 @@ GET /auth/me: return current user info
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,8 +26,8 @@ limiter = Limiter(key_func=get_remote_address)
 @limiter.limit("5/15minutes")
 async def login(
     request: Request,  # noqa: ARG001 - used by slowapi
-    body: LoginRequest,
     response: Response,
+    body: LoginRequest = Body(),
     session: AsyncSession = Depends(get_session),
 ) -> LoginResponse:
     """Authenticate user and issue access + refresh tokens (UC-01).
@@ -162,5 +162,5 @@ async def me(request: Request) -> dict[str, str | uuid.UUID | None]:
         "role": claims["role"],
         "company_id": claims["company_id"],
         "department_id": claims.get("department_id"),
-        "team_scope": claims.get("team_scope", False),
+        "team_scope": str(claims.get("team_scope", "")) or None,
     }

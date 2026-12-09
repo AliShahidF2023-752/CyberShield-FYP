@@ -4,12 +4,10 @@ POST /assistant/chat — ask a question, get cited answer.
 POST /assistant/ingest — admin: ingest KB documents.
 """
 
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,7 +51,7 @@ class IngestRequest(BaseModel):
 @limiter.limit("30/hour")
 async def chat(
     request: Request,  # noqa: ARG001 — required by slowapi decorator
-    body: ChatRequest,
+    body: ChatRequest = Body(),
     db: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> ChatResponse:

@@ -65,6 +65,25 @@ def shannon_entropy(s: str) -> float:
     return entropy
 
 
+# Brand names used for spoofing/typosquat detection (feature 12/13)
+BRAND_NAMES = [
+    "google", "paypal", "apple", "amazon", "microsoft", "netflix",
+    "facebook", "instagram", "whatsapp", "bank", "acme", "coinbase",
+    "binance", "dhl", "ups", "fedex", "irs", "dropbox", "linkedin",
+]
+
+TYPOSQUAT_PATTERNS = [
+    ("paypal", ["paypa1", "pay-pal", "paypai", "paypal-"]),
+    ("google", ["g00gle", "gogle", "googlee", "goog1e"]),
+    ("apple", ["app1e", "appie", "aple"]),
+    ("amazon", ["amaz0n", "amzon", "arnazon"]),
+    ("microsoft", ["rnicrosoft", "ricrosoft"]),
+    ("netflix", ["nettix", "netfiix"]),
+    ("facebook", ["faceb00k"]),
+    ("instagram", ["instagran", "instgram"]),
+]
+
+
 def extract_features(normalized_url: str) -> list[Finding]:
     """
     Extract lexical features from a normalised URL.
@@ -201,6 +220,50 @@ def extract_features(normalized_url: str) -> list[Finding]:
                     detail=f"Random-looking path token: {segment[:20]}...",
                 )
             )
+            break  # Only fire once
+
+    # 12. Brand-spoofing subdomain: a well-known brand name appears as a
+    #     subdomain label but the registered domain is something else
+    #     (e.g. google.com.evil.com, secure-paypal.account-verify.net).
+    if host_parts and len(host_parts) >= 3:
+        registered_domain = ".".join(host_parts[-2:])  # e.g. evil.com
+        subdomain_labels = host_parts[:-2]
+        for label in subdomain_labels:
+            label_lower = label.lower()
+            for brand in BRAND_NAMES:
+                if brand in label_lower and brand not in registered_domain:
+                    findings.append(
+                        Finding(
+                            feature="brand_spoof",
+                            weight=40,
+                            detail=(
+                                f"Brand '{brand}' used as subdomain of unrelated "
+                                f"domain '{registered_domain}'"
+                            ),
+                        )
+                    )
+                    break
+            else:
+                continue
+            break  # Only fire once
+
+    # 13. Typosquatting patterns: brand name with character substitution
+    #     (paypa1, g00gle, FACEBOOK→fAcebook with 0/o swaps, etc.)
+    if host:
+        host_lower = host.lower().replace("-", "").replace(".", "")
+        for brand, variants in TYPOSQUAT_PATTERNS:
+            for variant in variants:
+                if variant in host_lower and brand not in host_lower.replace(variant, ""):
+                    findings.append(
+                        Finding(
+                            feature="typosquat",
+                            weight=20,
+                            detail=f"Possible typosquat of '{brand}': {host}",
+                        )
+                    )
+                    break
+            else:
+                continue
             break  # Only fire once
 
     return findings
