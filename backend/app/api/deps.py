@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.core.security import decode_access_token
-from app.models.user_account import UserAccount
+from app.models.user_account import UserAccount, UserRole
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
@@ -57,4 +57,33 @@ async def get_current_user(
             detail="Account is disabled",
         )
 
+    return user
+
+
+async def require_admin(
+    user: UserAccount = Depends(get_current_user),
+) -> UserAccount:
+    """Dependency: require company_admin or super_admin role. Raises 403 otherwise."""
+    if user.role not in (UserRole.COMPANY_ADMIN, UserRole.SUPER_ADMIN):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required",
+        )
+    return user
+
+
+async def require_manager_or_above(
+    user: UserAccount = Depends(get_current_user),
+) -> UserAccount:
+    """Dependency: require department_manager, team_manager, company_admin, or super_admin."""
+    if user.role not in (
+        UserRole.COMPANY_ADMIN,
+        UserRole.SUPER_ADMIN,
+        UserRole.DEPARTMENT_MANAGER,
+        UserRole.TEAM_MANAGER,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Manager access required",
+        )
     return user

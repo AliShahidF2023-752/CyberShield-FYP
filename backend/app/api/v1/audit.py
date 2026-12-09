@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import require_admin
 from app.core.db import get_session
 from app.models.audit_log import AuditLog
 from app.models.user_account import UserAccount
@@ -51,7 +51,7 @@ async def list_audit_logs(
     resource_type: str | None = Query(default=None),
     limit: int = Query(default=100, le=1000),
     db: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> list[AuditEntryResponse]:
     """
     Audit log viewer with filters (US-31 AC1).
@@ -97,7 +97,7 @@ async def export_audit_logs(
     end_date: datetime | None = Query(default=None),
     action: str | None = Query(default=None),
     db: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> str:
     """
     Export audit logs (UC-32 AC2).
