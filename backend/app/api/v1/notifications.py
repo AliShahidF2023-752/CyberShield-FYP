@@ -71,6 +71,7 @@ async def mark_notification_read(
     success = await mark_read(db, notification_id, user.id, user.company_id)
     if not success:
         raise HTTPException(status_code=404, detail="Notification not found")
+    await db.commit()
     return {"status": "read"}
 
 
@@ -81,4 +82,5 @@ async def mark_all_notifications_read(
 ) -> dict:
     """Mark all notifications as read."""
     count = await mark_all_read(db, user.id, user.company_id)
+    await db.commit()
     return {"status": "all_read", "count": count}
