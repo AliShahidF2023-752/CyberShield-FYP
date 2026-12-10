@@ -81,15 +81,13 @@ async def dashboard_overview(
     )
     employees_tested = tested_q.scalar() or 0
 
-    # Click rate = clicked / sent
+    # Denominator for rates = total campaign targets sent (the population that
+    # received a simulation). Campaign launches create targets, not SENT events,
+    # so target count is the correct "sent" base.
     sent_q = await session.execute(
-        select(func.count(SecurityEvent.id))
-        .join(CampaignTarget, SecurityEvent.campaign_target_id == CampaignTarget.id)
+        select(func.count(CampaignTarget.id))
         .join(Campaign, CampaignTarget.campaign_id == Campaign.id)
-        .where(
-            Campaign.company_id == cid,
-            SecurityEvent.event_type == EventType.SENT,
-        )
+        .where(Campaign.company_id == cid)
     )
     sent_count = sent_q.scalar() or 0
 
