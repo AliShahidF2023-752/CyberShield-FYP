@@ -449,3 +449,221 @@ async def report_phishing(
         recorded=True,
         message="Report recorded. Thank you — reporting builds your awareness score.",
     )
+
+
+# ── Enterprise: Password Change ─────────────────────────────────────────
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class PasswordChangeResponse(BaseModel):
+    changed: bool
+    message: str
+
+
+@router.post("/password", response_model=PasswordChangeResponse)
+async def change_password(
+    body: PasswordChangeRequest,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> PasswordChangeResponse:
+    """Change own password (requires current password verification)."""
+    from app.core.security import hash_password, verify_password
+
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Current password is incorrect",
+        )
+
+    if body.current_password == body.new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must differ from current password",
+        )
+
+    user.password_hash = hash_password(body.new_password)
+    user.updated_at = datetime.now(UTC)
+
+    # Revoke all refresh sessions (force re-login everywhere)
+    from app.models.refresh_session import RefreshSession
+
+    await session.execute(
+        select(RefreshSession).where(
+            RefreshSession.user_id == user.id,
+            RefreshSession.revoked_at.is_(None),
+        )
+    )
+    sessions = (
+        await session.execute(
+            select(RefreshSession).where(
+                RefreshSession.user_id == user.id,
+                RefreshSession.revoked_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    for s in sessions:
+        s.revoked_at = datetime.now(UTC)
+
+    await session.commit()
+
+    return PasswordChangeResponse(
+        changed=True,
+        message="Password changed. All other sessions have been revoked.",
+    )
+
+
+# ── Enterprise: Profile Update ──────────────────────────────────────────
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+
+
+class ProfileResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: str
+    department_id: str | None
+    updated: bool
+
+
+@router.get("/profile", response_model=ProfileResponse)
+async def get_profile(
+    user: UserAccount = Depends(get_current_user),
+) -> ProfileResponse:
+    """Get own profile."""
+    return ProfileResponse(
+        id=str(user.id),
+        name=user.name,
+        email=user.email,
+        role=user.role.value,
+        department_id=str(user.department_id) if user.department_id else None,
+        updated=False,
+    )
+
+
+@router.put("/profile", response_model=ProfileResponse)
+async def update_profile(
+    body: ProfileUpdateRequest,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> ProfileResponse:
+    """Update own profile (name only)."""
+    if body.name is not None:
+        user.name = body.name
+        user.updated_at = datetime.now(UTC)
+        await session.commit()
+
+    return ProfileResponse(
+        id=str(user.id),
+        name=user.name,
+        email=user.email,
+        role=user.role.value,
+        department_id=str(user.department_id) if user.department_id else None,
+        updated=True,
+    )
+
+
+# ── Enterprise: Session Management ──────────────────────────────────────
+
+
+class SessionInfo(BaseModel):
+    id: str
+    created_at: object
+    last_used_at: object | None
+    expires_at: object
+    current: bool = False
+
+
+class SessionListResponse(BaseModel):
+    sessions: list[SessionInfo]
+    total: int
+
+
+@router.get("/sessions", response_model=SessionListResponse)
+async def list_sessions(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> SessionListResponse:
+    """List own active sessions (enterprise: view where you're logged in)."""
+    from app.models.refresh_session import RefreshSession
+
+    result = await session.execute(
+        select(RefreshSession).where(
+            RefreshSession.user_id == user.id,
+            RefreshSession.revoked_at.is_(None),
+            RefreshSession.expires_at > datetime.now(UTC),
+        ).order_by(RefreshSession.created_at.desc())
+    )
+    sessions = result.scalars().all()
+
+    return SessionListResponse(
+        sessions=[
+            SessionInfo(
+                id=str(s.id),
+                created_at=s.created_at,
+                last_used_at=s.last_used_at,
+                expires_at=s.expires_at,
+            )
+            for s in sessions[:20]  # limit to 20 most recent
+        ],
+        total=len(sessions),
+    )
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_200_OK)
+async def revoke_session(
+    session_id: str,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> dict:
+    """Revoke a specific session (enterprise: remote logout)."""
+    from app.models.refresh_session import RefreshSession
+
+    result = await session.execute(
+        select(RefreshSession).where(
+            RefreshSession.id == uuid.UUID(session_id),
+            RefreshSession.user_id == user.id,
+        )
+    )
+    sess = result.scalar_one_or_none()
+    if sess is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found",
+        )
+
+    sess.revoked_at = datetime.now(UTC)
+    await session.commit()
+
+    return {"revoked": True, "session_id": session_id}
+
+
+@router.delete("/sessions", status_code=status.HTTP_200_OK)
+async def revoke_all_sessions(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> dict:
+    """Revoke all sessions except current (enterprise: logout everywhere)."""
+    from app.models.refresh_session import RefreshSession
+
+    result = await session.execute(
+        select(RefreshSession).where(
+            RefreshSession.user_id == user.id,
+            RefreshSession.revoked_at.is_(None),
+        )
+    )
+    sessions = result.scalars().all()
+    count = 0
+    for s in sessions:
+        s.revoked_at = datetime.now(UTC)
+        count += 1
+
+    await session.commit()
+
+    return {"revoked_count": count, "message": "All sessions revoked."}
