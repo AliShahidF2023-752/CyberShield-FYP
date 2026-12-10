@@ -65,13 +65,27 @@ async def create_template(
     user: UserAccount = Depends(require_admin),
 ) -> dict:
     """Create a campaign template (sanitised, DRAFT)."""
+    from app.models.campaign_template import ScenarioType
+
     company_id = user.company_id
     service = CampaignService(session, company_id)
+
+    # Validate scenario_type — must be a valid enum value (empty string is
+    # rejected by the DB enum and would 500). Default to credential_harvest.
+    raw_scenario = body.get("scenario_type") or "credential_harvest"
+    try:
+        scenario_type = ScenarioType(raw_scenario).value
+    except ValueError as e:
+        valid = [s.value for s in ScenarioType]
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid scenario_type '{raw_scenario}'. Valid values: {valid}",
+        ) from e
 
     try:
         template = await service.create_template(
             name=body.get("name", ""),
-            scenario_type=body.get("scenario_type", ""),
+            scenario_type=scenario_type,
             subject=body.get("subject", ""),
             body_html=body.get("body_html", ""),
             body_text=body.get("body_text"),
