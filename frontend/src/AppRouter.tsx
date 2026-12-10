@@ -94,6 +94,7 @@ const router = createBrowserRouter([
           { path: "/team/dashboard", element: <WithShell><ManagerDashboardPage /></WithShell> },
           { path: "/team/campaigns", element: <WithShell><CampaignsPage /></WithShell> },
           { path: "/team/campaigns/:campaignId", element: <WithShell><CampaignResultsPage /></WithShell> },
+          { path: "/team/notifications", element: <WithShell><NotificationsPage /></WithShell> },
         ],
       },
       // Employee (W-23..W-28)
