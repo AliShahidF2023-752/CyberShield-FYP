@@ -12,13 +12,14 @@ from sqlalchemy import select
 
 from app.models.company import Company
 from app.rag.ingest import ingest_directory
+from app.tasks.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 
 KB_DIR = Path(__file__).parent.parent.parent / "data" / "kb"
 
 
-async def reingest_all_companies() -> dict[str, int]:
+async def _reingest_all_companies() -> dict[str, int]:
     """
     Re-ingest KB for all active companies.
 
@@ -49,3 +50,26 @@ async def reingest_all_companies() -> dict[str, int]:
         await session.commit()
 
     return results
+
+
+@celery_app.task(name="app.tasks.rag.reingest_all_companies")  # type: ignore[misc]
+def reingest_all_companies() -> dict[str, int]:
+    """Celery Beat entrypoint: weekly KB re-ingestion.
+
+    Same dispatch strategy as risk.py / reports.py.
+    """
+    import asyncio
+
+    coro = _reingest_all_companies()
+
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+
+    if loop is not None and loop.is_running():
+        task = asyncio.ensure_future(coro, loop=loop)
+        task.add_done_callback(lambda _t: _t.exception() if not _t.cancelled() else None)
+        return {}
+
+    return asyncio.run(coro)

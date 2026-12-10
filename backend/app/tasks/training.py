@@ -13,11 +13,12 @@ from sqlalchemy import select
 from app.core.db import async_session_factory
 from app.models.training import AssignmentStatus, TrainingAssignment
 from app.services.notifications import send_training_reminder
+from app.tasks.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 
 
-async def send_training_reminders() -> dict:
+async def _send_training_reminders() -> dict:
     """
     Find assignments due within 3 days or overdue, send reminders.
 
@@ -66,3 +67,26 @@ async def send_training_reminders() -> dict:
 
         logger.info("Training reminders sent: %d total (%d overdue)", sent, overdue)
         return {"sent": sent, "overdue": overdue}
+
+
+@celery_app.task(name="app.tasks.training.send_training_reminders")  # type: ignore[misc]
+def send_training_reminders() -> dict:
+    """Celery Beat entrypoint: daily training reminders.
+
+    Same dispatch strategy as risk.py / reports.py.
+    """
+    import asyncio
+
+    coro = _send_training_reminders()
+
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+
+    if loop is not None and loop.is_running():
+        task = asyncio.ensure_future(coro, loop=loop)
+        task.add_done_callback(lambda _t: _t.exception() if not _t.cancelled() else None)
+        return {"queued": True, "mode": "eager"}
+
+    return asyncio.run(coro)

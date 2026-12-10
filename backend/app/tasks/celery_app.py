@@ -33,8 +33,21 @@ celery_app.conf.update(
     # Eager mode for the native no-Docker install (no worker; tasks run inline)
     task_always_eager=_CELERY_EAGER,
     task_eager_propagates=True,
-    # Beat schedule scaffold (filled in M11/M15)
-    beat_schedule={},
+    # Beat schedule: periodic tasks (require a running celery beat worker).
+    beat_schedule={
+        "training-reminders-daily": {
+            "task": "app.tasks.training.send_training_reminders",
+            "schedule": 86400.0,  # daily
+        },
+        "retention-daily": {
+            "task": "app.tasks.retention.retention_job",
+            "schedule": 86400.0,  # daily
+        },
+        "rag-reingest-weekly": {
+            "task": "app.tasks.rag.reingest_all_companies",
+            "schedule": 604800.0,  # weekly
+        },
+    },
 )
 
 # Register tasks
