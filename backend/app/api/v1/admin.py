@@ -259,3 +259,135 @@ async def confirm_csv_import(
         raise HTTPException(status_code=e.status_code, detail=e.message) from e
 
     return CsvImportResult(**result)
+
+
+# ── Enterprise: Employee Deactivate/Reactivate ─────────────────────────
+
+
+@router.post("/employees/{employee_id}/deactivate")
+async def deactivate_employee(
+    employee_id: str,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> dict:
+    """Deactivate an employee (enterprise: suspend access without deleting)."""
+    from app.models.employee import Employee
+
+    result = await session.execute(
+        select(Employee).where(
+            Employee.id == uuid.UUID(employee_id),
+            Employee.company_id == user.company_id,
+        )
+    )
+    emp = result.scalar_one_or_none()
+    if emp is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    emp.active = False
+    await session.commit()
+
+    # Also deactivate linked user account if exists
+    ua_result = await session.execute(
+        select(UserAccount).where(
+            UserAccount.email == emp.email,
+            UserAccount.company_id == user.company_id,
+        )
+    )
+    ua = ua_result.scalar_one_or_none()
+    if ua:
+        ua.active = False
+        await session.commit()
+
+    return {"deactivated": True, "employee_id": employee_id}
+
+
+@router.post("/employees/{employee_id}/reactivate")
+async def reactivate_employee(
+    employee_id: str,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> dict:
+    """Reactivate a deactivated employee."""
+    from app.models.employee import Employee
+
+    result = await session.execute(
+        select(Employee).where(
+            Employee.id == uuid.UUID(employee_id),
+            Employee.company_id == user.company_id,
+        )
+    )
+    emp = result.scalar_one_or_none()
+    if emp is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    emp.active = True
+    await session.commit()
+
+    # Also reactivate linked user account if exists
+    ua_result = await session.execute(
+        select(UserAccount).where(
+            UserAccount.email == emp.email,
+            UserAccount.company_id == user.company_id,
+        )
+    )
+    ua = ua_result.scalar_one_or_none()
+    if ua:
+        ua.active = True
+        await session.commit()
+
+    return {"reactivated": True, "employee_id": employee_id}
+
+
+# ── Enterprise: Admin Password Reset ────────────────────────────────────
+
+
+@router.post("/employees/{employee_id}/reset-password")
+async def admin_reset_employee_password(
+    employee_id: str,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> dict:
+    """Admin resets an employee's password (generates temporary password)."""
+    import secrets
+    import string
+
+    from app.core.security import hash_password
+    from app.models.employee import Employee
+
+    result = await session.execute(
+        select(Employee).where(
+            Employee.id == uuid.UUID(employee_id),
+            Employee.company_id == user.company_id,
+        )
+    )
+    emp = result.scalar_one_or_none()
+    if emp is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    # Find linked user account
+    ua_result = await session.execute(
+        select(UserAccount).where(
+            UserAccount.email == emp.email,
+            UserAccount.company_id == user.company_id,
+        )
+    )
+    ua = ua_result.scalar_one_or_none()
+    if ua is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No user account linked to this employee",
+        )
+
+    # Generate temporary password
+    alphabet = string.ascii_letters + string.digits + "!@#$%"
+    temp_password = "Cs" + "".join(secrets.choice(alphabet) for _ in range(10)) + "!1"
+
+    ua.password_hash = hash_password(temp_password)
+    await session.commit()
+
+    return {
+        "reset": True,
+        "employee_id": employee_id,
+        "temporary_password": temp_password,
+        "message": "Share this temporary password securely. User must change it on next login.",
+    }
