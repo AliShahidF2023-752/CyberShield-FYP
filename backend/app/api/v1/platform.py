@@ -284,14 +284,14 @@ async def create_company(
 
 @router.post("/companies/{company_id}/suspend")
 async def suspend_company(
-    company_id: str,
+    company_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """US-04 AC2: suspend → users blocked, data retained (never deleted)."""
     _require_super_admin(user)
 
-    result = await session.execute(select(Company).where(Company.id == uuid.UUID(company_id)))
+    result = await session.execute(select(Company).where(Company.id == company_id))
     company = result.scalar_one_or_none()
     if company is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
@@ -310,13 +310,13 @@ async def suspend_company(
 
 @router.post("/companies/{company_id}/reactivate")
 async def reactivate_company(
-    company_id: str,
+    company_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> dict:
     _require_super_admin(user)
 
-    result = await session.execute(select(Company).where(Company.id == uuid.UUID(company_id)))
+    result = await session.execute(select(Company).where(Company.id == company_id))
     company = result.scalar_one_or_none()
     if company is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
@@ -340,7 +340,7 @@ class InviteAdminRequest(BaseModel):
 
 @router.post("/companies/{company_id}/invite-admin", status_code=status.HTTP_201_CREATED)
 async def invite_first_admin(
-    company_id: str,
+    company_id: uuid.UUID,
     body: InviteAdminRequest,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
@@ -348,7 +348,7 @@ async def invite_first_admin(
     """Create the first company_admin for a newly created organisation."""
     _require_super_admin(user)
 
-    result = await session.execute(select(Company).where(Company.id == uuid.UUID(company_id)))
+    result = await session.execute(select(Company).where(Company.id == company_id))
     company = result.scalar_one_or_none()
     if company is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")

@@ -87,7 +87,7 @@ async def create_template(
 
 @router.put("/templates/{template_id}")
 async def update_template(
-    template_id: str,
+    template_id: uuid.UUID,
     body: dict,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
@@ -98,7 +98,7 @@ async def update_template(
 
     try:
         template = await service.update_template(
-            uuid.UUID(template_id),
+            template_id,
             subject=body.get("subject"),
             body_html=body.get("body_html"),
             change_reason=body.get("change_reason", "Updated via API"),
@@ -113,7 +113,7 @@ async def update_template(
 
 @router.post("/templates/{template_id}/approve")
 async def approve_template(
-    template_id: str,
+    template_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
 ) -> dict:
@@ -122,7 +122,7 @@ async def approve_template(
     service = CampaignService(session, company_id)
 
     try:
-        template = await service.approve_template(uuid.UUID(template_id))
+        template = await service.approve_template(template_id)
         await session.commit()
     except CampaignServiceError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -132,7 +132,7 @@ async def approve_template(
 
 @router.post("/templates/{template_id}/archive")
 async def archive_template(
-    template_id: str,
+    template_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
 ) -> dict:
@@ -141,7 +141,7 @@ async def archive_template(
     service = CampaignService(session, company_id)
 
     try:
-        template = await service.archive_template(uuid.UUID(template_id))
+        template = await service.archive_template(template_id)
         await session.commit()
     except CampaignServiceError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -178,7 +178,7 @@ async def compute_eligibility(
 
 @router.post("/{campaign_id}/approve")
 async def approve_campaign(
-    campaign_id: str,
+    campaign_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> dict:
@@ -188,7 +188,7 @@ async def approve_campaign(
 
     try:
         campaign = await service.approve_campaign(
-            campaign_id=uuid.UUID(campaign_id),
+            campaign_id=campaign_id,
             approver_id=user.id,
             approver_role=user.role.value,
             approver_department_id=user.department_id or uuid.UUID(int=0),
@@ -214,7 +214,7 @@ async def approve_campaign(
 
 @router.post("/{campaign_id}/reject")
 async def reject_campaign(
-    campaign_id: str,
+    campaign_id: uuid.UUID,
     body: dict,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
@@ -225,7 +225,7 @@ async def reject_campaign(
 
     try:
         campaign = await service.reject_campaign(
-            campaign_id=uuid.UUID(campaign_id),
+            campaign_id=campaign_id,
             approver_id=user.id,
             reason=body.get("reason", ""),
         )
@@ -343,7 +343,7 @@ async def create_campaign(
 
     template_result = await session.execute(
         select(CampaignTemplate).where(
-            CampaignTemplate.id == uuid.UUID(template_id),
+            CampaignTemplate.id == template_id,
             CampaignTemplate.company_id == user.company_id,
         )
     )
@@ -391,7 +391,7 @@ async def create_campaign(
 
 @router.post("/{campaign_id}/targets")
 async def add_campaign_targets(
-    campaign_id: str,
+    campaign_id: uuid.UUID,
     body: dict,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
@@ -405,7 +405,7 @@ async def add_campaign_targets(
     # Verify campaign belongs to tenant
     campaign_result = await session.execute(
         select(Campaign).where(
-            Campaign.id == uuid.UUID(campaign_id),
+            Campaign.id == campaign_id,
             Campaign.company_id == user.company_id,
         )
     )
@@ -461,7 +461,7 @@ async def add_campaign_targets(
 
 @router.post("/{campaign_id}/launch")
 async def launch_campaign(
-    campaign_id: str,
+    campaign_id: uuid.UUID,
     body: dict,
     request: Request,
     session: AsyncSession = Depends(get_session),
@@ -486,7 +486,7 @@ async def launch_campaign(
 
     try:
         campaign = await service.launch(
-            campaign_id=uuid.UUID(campaign_id),
+            campaign_id=campaign_id,
             actor_id=user.id,
             consent_confirmed=True,
             consent_policy_version=body.get("consent_policy_version", "v1"),
@@ -511,7 +511,7 @@ async def launch_campaign(
 
 @router.get("/{campaign_id}/results")
 async def campaign_results(
-    campaign_id: str,
+    campaign_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> dict:
@@ -525,7 +525,7 @@ async def campaign_results(
     # Verify campaign belongs to tenant
     campaign_result = await session.execute(
         select(Campaign).where(
-            Campaign.id == uuid.UUID(campaign_id),
+            Campaign.id == campaign_id,
             Campaign.company_id == user.company_id,
         )
     )

@@ -87,3 +87,14 @@ async def require_manager_or_above(
             detail="Manager access required",
         )
     return user
+
+
+def parse_uuid(value: str, name: str = "id") -> uuid.UUID:
+    """Parse a UUID path parameter, raising 422 (not 500) on malformed input."""
+    try:
+        return uuid.UUID(value)
+    except (ValueError, AttributeError) as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Invalid {name}: must be a valid UUID",
+        ) from e

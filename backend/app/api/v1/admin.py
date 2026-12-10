@@ -266,7 +266,7 @@ async def confirm_csv_import(
 
 @router.post("/employees/{employee_id}/deactivate")
 async def deactivate_employee(
-    employee_id: str,
+    employee_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
 ) -> dict:
@@ -275,7 +275,7 @@ async def deactivate_employee(
 
     result = await session.execute(
         select(Employee).where(
-            Employee.id == uuid.UUID(employee_id),
+            Employee.id == employee_id,
             Employee.company_id == user.company_id,
         )
     )
@@ -303,7 +303,7 @@ async def deactivate_employee(
 
 @router.post("/employees/{employee_id}/reactivate")
 async def reactivate_employee(
-    employee_id: str,
+    employee_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
 ) -> dict:
@@ -312,7 +312,7 @@ async def reactivate_employee(
 
     result = await session.execute(
         select(Employee).where(
-            Employee.id == uuid.UUID(employee_id),
+            Employee.id == employee_id,
             Employee.company_id == user.company_id,
         )
     )
@@ -343,7 +343,7 @@ async def reactivate_employee(
 
 @router.post("/employees/{employee_id}/reset-password")
 async def admin_reset_employee_password(
-    employee_id: str,
+    employee_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
 ) -> dict:
@@ -356,7 +356,7 @@ async def admin_reset_employee_password(
 
     result = await session.execute(
         select(Employee).where(
-            Employee.id == uuid.UUID(employee_id),
+            Employee.id == employee_id,
             Employee.company_id == user.company_id,
         )
     )

@@ -618,7 +618,7 @@ async def list_sessions(
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_200_OK)
 async def revoke_session(
-    session_id: str,
+    session_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> dict:
@@ -627,7 +627,7 @@ async def revoke_session(
 
     result = await session.execute(
         select(RefreshSession).where(
-            RefreshSession.id == uuid.UUID(session_id),
+            RefreshSession.id == session_id,
             RefreshSession.user_id == user.id,
         )
     )
