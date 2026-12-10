@@ -176,6 +176,38 @@ async def compute_eligibility(
 # ─── Approval flow (UC-16) ────────────────────────────────────────────
 
 
+async def _audit_campaign(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    action: str,
+    campaign_id: uuid.UUID,
+    detail: dict | None = None,
+) -> None:
+    """Append an audit entry for a campaign approval action (best-effort)."""
+    try:
+        from datetime import UTC, datetime
+
+        from app.models.audit_log import ActorType, AuditLog
+
+        session.add(
+            AuditLog(
+                company_id=company_id,
+                actor_id=actor_id,
+                actor_type=ActorType.USER_ACCOUNT,
+                action=action,
+                resource_type="campaign",
+                resource_id=campaign_id,
+                detail_json=detail,
+                occurred_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+    except Exception:  # pragma: no cover - audit must never break the action
+        pass
+
+
 @router.post("/{campaign_id}/approve")
 async def approve_campaign(
     campaign_id: uuid.UUID,
@@ -208,6 +240,15 @@ async def approve_campaign(
         await session.commit()
     except CampaignServiceError as e:
         raise HTTPException(status_code=403, detail=str(e)) from e
+
+    await _audit_campaign(
+        session,
+        company_id=company_id,
+        actor_id=user.id,
+        action="campaign.approved",
+        campaign_id=campaign.id,
+        detail={"campaign_name": campaign.name},
+    )
 
     return {"id": str(campaign.id), "approval_status": campaign.approval_status.value}
 
@@ -247,6 +288,15 @@ async def reject_campaign(
         await session.commit()
     except CampaignServiceError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+    await _audit_campaign(
+        session,
+        company_id=company_id,
+        actor_id=user.id,
+        action="campaign.rejected",
+        campaign_id=campaign.id,
+        detail={"campaign_name": campaign.name, "reason": body.get("reason", "")},
+    )
 
     return {"id": str(campaign.id), "approval_status": campaign.approval_status.value}
 
