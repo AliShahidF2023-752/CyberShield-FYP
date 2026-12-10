@@ -195,6 +195,17 @@ async def create_employee(
         status_code = 409 if "already exists" in error else 400
         raise HTTPException(status_code=status_code, detail=error)
 
+    assert employee is not None  # error is None ⇒ employee is set
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="employee.created",
+        resource_type="employee",
+        resource_id=employee.id,
+        detail={"email": employee.email, "name": employee.name},
+    )
+
     return EmployeeResponse.model_validate(employee)
 
 
@@ -243,6 +254,19 @@ async def set_consent(
     )
     if error or employee is None:
         raise HTTPException(status_code=404, detail=error or "Employee not found")
+
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="consent.updated",
+        resource_type="employee",
+        resource_id=employee.id,
+        detail={
+            "consent_status": str(employee.consent_status),
+            "policy_version": employee.consent_policy_version,
+        },
+    )
 
     return ConsentResponse(
         employee_id=employee.id,
