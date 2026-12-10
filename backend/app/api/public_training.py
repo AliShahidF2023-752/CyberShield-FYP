@@ -216,7 +216,6 @@ async def quiz_submit(
                 occurred_at=now,
             )
             session.add(event)
-            on_event(event)
     else:
         event = SecurityEvent(
             company_id=assignment.company_id,
@@ -226,9 +225,15 @@ async def quiz_submit(
             occurred_at=now,
         )
         session.add(event)
-        on_event(event)
 
+    # Commit FIRST so the recalc task (which opens its own session) can see
+    # the new events, then dispatch the risk hook.
     await session.commit()
+
+    if result["passed"]:
+        on_event(event)  # last event (QUIZ_PASSED)
+    else:
+        on_event(event)
 
     # Redirect to result page
     return RedirectResponse(
