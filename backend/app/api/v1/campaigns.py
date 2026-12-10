@@ -548,6 +548,16 @@ async def campaign_results(
     )
     total_targets = targets_result.scalar() or 0
 
+    # Count delivered targets (sent_at set by the delivery task — campaigns
+    # track delivery on the target row, not via a SENT security event).
+    sent_result = await session.execute(
+        select(func.count()).select_from(CampaignTarget).where(
+            CampaignTarget.campaign_id == campaign.id,
+            CampaignTarget.sent_at.isnot(None),
+        )
+    )
+    sent_count = sent_result.scalar() or 0
+
     # Count events by type
     events_result = await session.execute(
         select(SecurityEvent.event_type, func.count())
@@ -565,7 +575,7 @@ async def campaign_results(
         "manager_id": str(campaign.manager_id) if campaign.manager_id else None,
         "department_id": str(campaign.department_id) if campaign.department_id else None,
         "total_targets": total_targets,
-        "sent": event_counts.get("sent", 0),
+        "sent": sent_count,
         "opened": event_counts.get("opened", 0),
         "clicked": event_counts.get("clicked", 0),
         "credential_submitted": event_counts.get("credential_form_submitted", 0),
