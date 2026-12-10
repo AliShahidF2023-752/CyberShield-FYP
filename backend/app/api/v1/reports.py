@@ -68,7 +68,7 @@ async def create_report(
     db.add(job)
     await db.flush()
 
-    # Generate immediately for CSV/JSON; PDF would go through Celery
+    # Generate immediately for CSV/JSON; PDF goes through Celery (async task).
     if body.format in ("csv", "json"):
         generator = ReportGenerator(db)
         filepath, fmt = await generator.generate(
@@ -83,6 +83,11 @@ async def create_report(
         from datetime import datetime
 
         job.completed_at = datetime.now(UTC)
+    else:
+        # PDF: dispatch the Celery task (runs inline in eager mode, queued otherwise).
+        from app.tasks.reports import generate_report_job
+
+        generate_report_job.delay(str(job.id))
 
     await db.commit()
 

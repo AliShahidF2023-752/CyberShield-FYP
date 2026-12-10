@@ -14,15 +14,16 @@ from sqlalchemy import select
 from app.core.db import async_session_factory
 from app.models.report_job import ReportJob, ReportJobStatus
 from app.reports.generator import ReportGenerator
+from app.tasks.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 
 
-async def generate_report_job(job_id: str) -> dict:
+async def _generate_report(job_id: str) -> dict:
     """
     Generate a PDF report job.
 
-    Called by Celery when a PDF report is requested.
+    Inner async implementation; wrapped by the Celery task below.
     """
     async with async_session_factory() as session:
         result = await session.execute(select(ReportJob).where(ReportJob.id == uuid.UUID(job_id)))
@@ -74,3 +75,28 @@ async def generate_report_job(job_id: str) -> dict:
             await session.commit()
             logger.error("Report job %s failed: %s", job_id, e)
             return {"status": "failed", "job_id": job_id, "error": str(e)}
+
+
+@celery_app.task(name="app.tasks.reports.generate_report_job")  # type: ignore[misc]
+def generate_report_job(job_id: str) -> dict:
+    """Celery entrypoint: generate a PDF report job.
+
+    Same dispatch strategy as risk.py: a real worker has no running loop
+    (asyncio.run is fine); eager mode inside a request's loop must not block
+    it, so hand the coroutine over and return immediately.
+    """
+    import asyncio
+
+    coro = _generate_report(job_id)
+
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+
+    if loop is not None and loop.is_running():
+        task = asyncio.ensure_future(coro, loop=loop)
+        task.add_done_callback(lambda _t: _t.exception() if not _t.cancelled() else None)
+        return {"queued": True, "mode": "eager"}
+
+    return asyncio.run(coro)
