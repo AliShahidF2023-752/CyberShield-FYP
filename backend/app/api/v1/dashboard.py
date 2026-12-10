@@ -288,12 +288,12 @@ async def dashboard_overview_scoped(
     credential_submission_rate = 0.0
     reporting_rate = 0.0
     if emp_ids:
+        # Denominator = campaign targets sent to scoped employees (delivery is
+        # tracked on CampaignTarget.sent_at, not via a SENT security event).
         sent_q = await session.execute(
-            select(func.count(SecurityEvent.id))
-            .join(CampaignTarget, SecurityEvent.campaign_target_id == CampaignTarget.id)
-            .where(
+            select(func.count(CampaignTarget.id)).where(
                 CampaignTarget.employee_id.in_(emp_ids),
-                SecurityEvent.event_type == EventType.SENT,
+                CampaignTarget.sent_at.isnot(None),
             )
         )
         sent_count = sent_q.scalar() or 0
