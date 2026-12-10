@@ -30,10 +30,49 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 limiter = Limiter(key_func=get_remote_address)
 
 
+async def _log_auth_event(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID | None,
+    actor_id: uuid.UUID | None,
+    action: str,
+    email: str,
+    client_ip: str | None,
+    user_agent: str | None,
+) -> None:
+    """Append an audit entry for an authentication event (login success/fail).
+
+    Best-effort: never let audit failure break authentication. IP is stored
+    as a salted hash, never raw (spec rule 6).
+    """
+    try:
+        from datetime import UTC, datetime
+
+        from app.core.security import hash_ip
+        from app.models.audit_log import ActorType, AuditLog
+
+        audit = AuditLog(
+            company_id=company_id or uuid.UUID(int=0),
+            actor_id=actor_id,
+            actor_type=ActorType.USER_ACCOUNT,
+            action=action,
+            resource_type="user_account",
+            resource_id=actor_id,
+            detail_json={"email": email},
+            ip_hash=hash_ip(client_ip) if client_ip else None,
+            user_agent=(user_agent or "")[:255],
+            occurred_at=datetime.now(UTC),
+        )
+        session.add(audit)
+        await session.commit()
+    except Exception:  # pragma: no cover - audit must never break auth
+        logging.getLogger(__name__).exception("Failed to write auth audit event")
+
+
 @router.post("/login", response_model=LoginResponse)
 @limiter.limit("5/15minutes")
 async def login(
-    request: Request,  # noqa: ARG001 - used by slowapi
+    request: Request,
     response: Response,
     body: LoginRequest = Body(),
     session: AsyncSession = Depends(get_session),
@@ -44,6 +83,8 @@ async def login(
     Sets HTTP-only refresh cookie on success.
     """
     s = get_settings()
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent", "")
     try:
         result = await authenticate_user(
             session,
@@ -53,12 +94,33 @@ async def login(
             lockout_window_minutes=s.lockout_window_minutes,
         )
     except AuthError as e:
+        # Audit the failed attempt (security forensics) — best-effort.
+        await _log_auth_event(
+            session,
+            company_id=None,
+            actor_id=None,
+            action="auth.login_failed",
+            email=body.email,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
         # Generic error for both wrong creds and locked accounts (spec §6)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=e.message,
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
+
+    # Audit the successful login.
+    await _log_auth_event(
+        session,
+        company_id=result.user.company_id,
+        actor_id=result.user.id,
+        action="auth.login",
+        email=body.email,
+        client_ip=client_ip,
+        user_agent=user_agent,
+    )
 
     # Set HTTP-only refresh cookie
     response.set_cookie(
