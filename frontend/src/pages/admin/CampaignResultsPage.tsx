@@ -213,6 +213,20 @@ export default function CampaignResultsPage() {
                 </p>
               )
             )}
+            {data.status === "active" && (
+              (user.role === "company_admin" || user.role === "super_admin") && (
+                <button
+                  onClick={() =>
+                    void runAction("complete", {}, "Campaign marked complete.")
+                  }
+                  disabled={actionBusy}
+                  className="px-4 py-2 rounded-card border border-border text-sm font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50 transition-colors"
+                  title="Mark this campaign complete (stops further activity)"
+                >
+                  Mark complete
+                </button>
+              )
+            )}
             {data.approval_status === "draft" && user.role === "team_manager" && (
               <p className="text-sm text-on-surface-variant">
                 Waiting for department manager approval before this campaign can launch.
