@@ -330,9 +330,9 @@ async def list_campaigns(
 async def create_campaign(
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> dict:
-    """Create a draft campaign. W-07 create campaign."""
+    """Create a draft campaign. W-07 create campaign. Admin only."""
     from app.models.campaign import Campaign, CampaignStatus
     from app.models.campaign_template import ApprovalStatus, CampaignTemplate
 
@@ -394,9 +394,9 @@ async def add_campaign_targets(
     campaign_id: str,
     body: dict,
     session: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_admin),
 ) -> dict:
-    """Add targets to a campaign (eligibility-checked). W-07 step 2."""
+    """Add targets to a campaign (eligibility-checked). W-07 step 2. Admin only."""
     from app.models.campaign import Campaign
     from app.models.campaign_target import CampaignTarget
     from app.models.employee import Employee
