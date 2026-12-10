@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, require_admin
+from app.api.deps import get_current_user, parse_uuid, require_admin
 from app.core.db import get_session
 from app.models.user_account import UserAccount, UserRole
 from app.services.campaign import CampaignService, CampaignServiceError
@@ -164,7 +164,7 @@ async def compute_eligibility(
 
     department_id = body.get("department_id")
     if department_id:
-        department_id = uuid.UUID(department_id)
+        department_id = parse_uuid(department_id, "department_id")
 
     return await service.compute_eligibility(
         department_id=department_id,
@@ -355,12 +355,14 @@ async def create_campaign(
 
     # Validate department if provided
     department_id = body.get("department_id")
+    dept_uuid = None
     if department_id:
         from app.models.department import Department
 
+        dept_uuid = parse_uuid(department_id, "department_id")
         dept_result = await session.execute(
             select(Department).where(
-                Department.id == uuid.UUID(department_id),
+                Department.id == dept_uuid,
                 Department.company_id == user.company_id,
             )
         )
@@ -369,7 +371,7 @@ async def create_campaign(
 
     campaign = Campaign(
         company_id=user.company_id,
-        department_id=uuid.UUID(department_id) if department_id else None,
+        department_id=dept_uuid,
         manager_id=user.id,
         template_id=template.id,
         name=body.get("name", "Untitled campaign"),
@@ -420,10 +422,15 @@ async def add_campaign_targets(
     added = 0
     skipped = 0
     for emp_id in employee_ids:
-        # Verify employee belongs to tenant
+        # Verify employee belongs to tenant (skip malformed IDs)
+        try:
+            emp_uuid = uuid.UUID(str(emp_id))
+        except (ValueError, AttributeError, TypeError):
+            skipped += 1
+            continue
         emp_result = await session.execute(
             select(Employee).where(
-                Employee.id == uuid.UUID(emp_id),
+                Employee.id == emp_uuid,
                 Employee.company_id == user.company_id,
             )
         )
