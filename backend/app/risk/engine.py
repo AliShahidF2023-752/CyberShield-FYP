@@ -178,6 +178,19 @@ class RiskEngine:
             1 for e in events if e.event_type == EventType.THREAT_REPORTED
         )
         profile.safe_decisions = sum(1 for e in events if e.event_type == EventType.SAFE_DECISION)
+        profile.training_completed = sum(
+            1 for e in events if e.event_type == EventType.TRAINING_COMPLETED
+        )
+        # Quiz average from append-only training attempts (best-effort; the
+        # attempt rows carry the server-scored result).
+        from app.models.training import TrainingAttempt
+
+        attempt_result = await self.session.execute(
+            select(TrainingAttempt).where(TrainingAttempt.employee_id == employee_id)
+        )
+        attempts = list(attempt_result.scalars().all())
+        if attempts:
+            profile.quiz_average = round(sum(a.score for a in attempts) / len(attempts))
         profile.last_event_at = events[-1].occurred_at if events else None
         profile.last_calculated_at = now
 
