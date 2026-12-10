@@ -275,6 +275,12 @@ async def list_campaigns(
     query = select(Campaign).where(Campaign.company_id == user.company_id)
 
     # Role-based scoping for managers
+    if user.role == UserRole.EMPLOYEE:
+        # Employees do not manage or administer campaigns — no campaign list access.
+        raise HTTPException(
+            status_code=403,
+            detail="Campaign list is not available to employee accounts.",
+        )
     if user.role == UserRole.DEPARTMENT_MANAGER:
         if user.department_id is not None:
             query = query.where(Campaign.department_id == user.department_id)

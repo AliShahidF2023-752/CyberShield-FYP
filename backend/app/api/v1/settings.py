@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_manager_or_above
 from app.core.db import get_session
 from app.models.user_account import UserAccount
 from app.schemas.settings import SettingsUpdate
@@ -47,9 +47,9 @@ class SettingsResponse(BaseModel):
 @router.get("", response_model=SettingsResponse)
 async def get_settings(
     db: AsyncSession = Depends(get_session),
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_manager_or_above),
 ) -> SettingsResponse:
-    """Get current company settings."""
+    """Get current company settings (manager or above only)."""
     service = SettingsService(db)
     settings = await service.get_or_create_defaults(user.company_id)
     await db.commit()
