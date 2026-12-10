@@ -101,6 +101,16 @@ async def create_department(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
 
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="department.created",
+        resource_type="department",
+        resource_id=dept.id,
+        detail={"name": dept.name},
+    )
+
     return DepartmentResponse.model_validate(dept)
 
 
@@ -116,6 +126,15 @@ async def deactivate_department(
     success, error = await service.deactivate_department(department_id)
     if not success:
         raise HTTPException(status_code=409, detail=error)
+
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="department.deactivated",
+        resource_type="department",
+        resource_id=department_id,
+    )
 
     return {"message": "Department deactivated"}
 
@@ -314,6 +333,19 @@ async def confirm_csv_import(
         await service._commit()  # Persist imported employees
     except CsvImportError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message) from e
+
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="employee.csv_import",
+        resource_type="employee",
+        detail={
+            "filename": file.filename,
+            "imported": result.get("imported", result.get("created", 0)),
+            "skipped": result.get("skipped", result.get("duplicates", 0)),
+        },
+    )
 
     return CsvImportResult(**result)
 
