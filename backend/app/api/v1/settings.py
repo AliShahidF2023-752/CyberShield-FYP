@@ -14,6 +14,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_manager_or_above
@@ -101,6 +102,29 @@ async def update_settings(
             detail={"errors": e.errors},
         ) from e
 
+    await db.commit()
+
+    # Notify company admins that policy/settings changed (UC-10).
+    from app.models.user_account import UserAccount as UAModel
+    from app.services.notifications import create_notification
+
+    admin_result = await db.execute(
+        select(UAModel.id).where(
+            UAModel.company_id == user.company_id,
+            UAModel.role.in_(["company_admin", "super_admin"]),
+        )
+    )
+    for admin_id in admin_result.scalars().all():
+        await create_notification(
+            db,
+            user_id=admin_id,
+            company_id=user.company_id,
+            notification_type="policy_changed",
+            title="Organisation settings updated",
+            body=f"Settings were updated to version {settings.version}.",
+            resource_type="settings",
+            resource_id=settings.id,
+        )
     await db.commit()
 
     return SettingsResponse(

@@ -516,6 +516,59 @@ async def launch_campaign(
     }
 
 
+@router.post("/{campaign_id}/complete")
+async def complete_campaign(
+    campaign_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> dict:
+    """Mark an active campaign as completed and notify its manager (UC-33).
+
+    Campaigns run draft -> active -> completed. Completing fires the
+    campaign_completed in-app notification to the campaign's manager.
+    """
+    from app.models.campaign import Campaign, CampaignStatus
+
+    result = await session.execute(
+        select(Campaign).where(
+            Campaign.id == campaign_id,
+            Campaign.company_id == user.company_id,
+        )
+    )
+    campaign = result.scalar_one_or_none()
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+
+    if campaign.status.value != "active":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Only active campaigns can be completed (current: {campaign.status.value})",
+        )
+
+    campaign.status = CampaignStatus.COMPLETED
+
+    # Notify the campaign's manager that it has completed.
+    if campaign.manager_id:
+        await create_notification(
+            session,
+            user_id=campaign.manager_id,
+            company_id=user.company_id,
+            notification_type="campaign_completed",
+            title=f"Campaign completed: {campaign.name}",
+            body="The campaign has been marked complete. View the results report.",
+            resource_type="campaign",
+            resource_id=campaign.id,
+        )
+
+    await session.commit()
+
+    return {
+        "id": str(campaign.id),
+        "status": campaign.status.value,
+        "completed": True,
+    }
+
+
 @router.get("/{campaign_id}/results")
 async def campaign_results(
     campaign_id: uuid.UUID,

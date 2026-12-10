@@ -48,6 +48,24 @@ async def generate_report_job(job_id: str) -> dict:
             job.status = ReportJobStatus.COMPLETED
             job.completed_at = datetime.now(UTC)
 
+            # Notify the requester that the report is ready (UC-30).
+            if job.requested_by:
+                from app.services.notifications import create_notification
+
+                await create_notification(
+                    session,
+                    user_id=job.requested_by,
+                    company_id=job.company_id,
+                    notification_type="report_ready",
+                    title="Your report is ready",
+                    body=(
+                        f"The {job.report_type.value} report has been generated "
+                        "and is available for download."
+                    ),
+                    resource_type="report_job",
+                    resource_id=job.id,
+                )
+
             await session.commit()
             return {"status": "completed", "job_id": job_id, "path": filepath}
 

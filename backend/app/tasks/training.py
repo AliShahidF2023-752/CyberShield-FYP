@@ -44,6 +44,22 @@ async def send_training_reminders() -> dict:
             is_overdue = assignment.due_at is not None and assignment.due_at < now
             if is_overdue:
                 overdue += 1
+                # In-app notification for overdue training (UC-24).
+                from app.services.notifications import create_notification
+
+                await create_notification(
+                    session,
+                    user_id=assignment.employee_id,
+                    company_id=assignment.company_id,
+                    notification_type="overdue_training",
+                    title="Training overdue",
+                    body=(
+                        "You have a training assignment that is past its due "
+                        "date. Please complete it soon."
+                    ),
+                    resource_type="training_assignment",
+                    resource_id=assignment.id,
+                )
 
             await send_training_reminder(session, assignment, overdue=is_overdue)
             sent += 1
