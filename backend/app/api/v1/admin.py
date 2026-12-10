@@ -30,6 +30,39 @@ from app.services.org import OrgService
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+async def _audit(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    action: str,
+    resource_type: str,
+    resource_id: uuid.UUID | None = None,
+    detail: dict | None = None,
+) -> None:
+    """Append an audit entry for a sensitive admin action (best-effort)."""
+    try:
+        from datetime import UTC, datetime
+
+        from app.models.audit_log import ActorType, AuditLog
+
+        session.add(
+            AuditLog(
+                company_id=company_id,
+                actor_id=actor_id,
+                actor_type=ActorType.USER_ACCOUNT,
+                action=action,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                detail_json=detail,
+                occurred_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+    except Exception:  # pragma: no cover - audit must never break the action
+        pass
+
+
 @router.get("/departments", response_model=list[DepartmentResponse])
 async def list_departments(
     session: AsyncSession = Depends(get_session),
@@ -298,6 +331,16 @@ async def deactivate_employee(
         ua.active = False
         await session.commit()
 
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="employee.deactivated",
+        resource_type="employee",
+        resource_id=employee_id,
+        detail={"email": emp.email},
+    )
+
     return {"deactivated": True, "employee_id": employee_id}
 
 
@@ -334,6 +377,16 @@ async def reactivate_employee(
     if ua:
         ua.active = True
         await session.commit()
+
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="employee.reactivated",
+        resource_type="employee",
+        resource_id=employee_id,
+        detail={"email": emp.email},
+    )
 
     return {"reactivated": True, "employee_id": employee_id}
 
@@ -384,6 +437,16 @@ async def admin_reset_employee_password(
 
     ua.password_hash = hash_password(temp_password)
     await session.commit()
+
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="employee.password_reset",
+        resource_type="employee",
+        resource_id=employee_id,
+        detail={"email": emp.email, "by": "admin"},
+    )
 
     return {
         "reset": True,
