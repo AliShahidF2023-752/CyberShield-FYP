@@ -445,6 +445,12 @@ async def report_phishing(
     session.add(event)
     await session.commit()
 
+    # Trigger risk recalculation — reporting phishing is positive behaviour
+    # that must update the employee's score (same hook as the event pipeline).
+    from app.services.risk_hook import on_event
+
+    on_event(event)
+
     return ReportResponse(
         recorded=True,
         message="Report recorded. Thank you — reporting builds your awareness score.",
