@@ -89,6 +89,11 @@ export default function MyDashboardPage() {
   const [extTokenMsg, setExtTokenMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNew, setPwNew] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwMsg, setPwMsg] = useState<string | null>(null);
+  const [pwBusy, setPwBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -139,6 +144,33 @@ export default function MyDashboardPage() {
       setExtTokenMsg(r.data.message);
     } catch {
       setExtTokenMsg("Could not issue a token. Please try again.");
+    }
+  }
+
+  async function changePassword() {
+    setPwMsg(null);
+    if (pwNew !== pwConfirm) {
+      setPwMsg("New passwords do not match.");
+      return;
+    }
+    if (pwNew.length < 8) {
+      setPwMsg("New password must be at least 8 characters.");
+      return;
+    }
+    setPwBusy(true);
+    try {
+      await api.post("/me/password", {
+        current_password: pwCurrent,
+        new_password: pwNew,
+      });
+      setPwMsg("Password changed successfully.");
+      setPwCurrent("");
+      setPwNew("");
+      setPwConfirm("");
+    } catch {
+      setPwMsg("Could not change password. Check your current password.");
+    } finally {
+      setPwBusy(false);
     }
   }
 
@@ -389,6 +421,55 @@ export default function MyDashboardPage() {
           </a>{" "}
           to check it before clicking.
         </p>
+      </div>
+
+      {/* Account security — change password */}
+      <div className="bg-white rounded-xl border border-slate-200 p-6">
+        <h2 className="text-sm font-semibold text-slate-700 mb-2">Change password</h2>
+        <p className="text-xs text-slate-500 mb-4">
+          Use a unique password of at least 8 characters. You will stay signed in on
+          other devices.
+        </p>
+        <div className="space-y-3 max-w-md">
+          <input
+            type="password"
+            value={pwCurrent}
+            onChange={(e) => setPwCurrent(e.target.value)}
+            placeholder="Current password"
+            autoComplete="current-password"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+          />
+          <input
+            type="password"
+            value={pwNew}
+            onChange={(e) => setPwNew(e.target.value)}
+            placeholder="New password"
+            autoComplete="new-password"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+          />
+          <input
+            type="password"
+            value={pwConfirm}
+            onChange={(e) => setPwConfirm(e.target.value)}
+            placeholder="Confirm new password"
+            autoComplete="new-password"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+          />
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => void changePassword()}
+              disabled={pwBusy || !pwCurrent || !pwNew || !pwConfirm}
+              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
+            >
+              {pwBusy ? "Changing…" : "Change password"}
+            </button>
+            {pwMsg && (
+              <span className={`text-sm ${pwMsg.includes("success") ? "text-green-600" : "text-red-600"}`}>
+                {pwMsg}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

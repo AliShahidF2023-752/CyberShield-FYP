@@ -35,6 +35,8 @@ export default function EmployeesPage() {
   const [deptFilter, setDeptFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,6 +59,28 @@ export default function EmployeesPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function runAction(
+    id: string,
+    action: "deactivate" | "reactivate" | "reset-password",
+    label: string,
+  ) {
+    setBusyId(id);
+    setActionMsg(null);
+    try {
+      const res = await api.post(`/admin/employees/${id}/${action}`);
+      if (action === "reset-password" && res.data?.temporary_password) {
+        setActionMsg(`Temporary password for ${label}: ${res.data.temporary_password} — share securely.`);
+      } else {
+        setActionMsg(`${label} ${action === "deactivate" ? "deactivated" : "reactivated"}.`);
+      }
+      void load();
+    } catch {
+      setActionMsg(`Failed to ${action} ${label}.`);
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   function deptName(id: string | null): string {
     if (!id) return "—";
@@ -97,6 +121,12 @@ export default function EmployeesPage() {
           Import CSV
         </Link>
       </div>
+
+      {actionMsg && (
+        <div className="rounded-card border border-border bg-canvas px-4 py-3 text-sm text-on-surface">
+          {actionMsg}
+        </div>
+      )}
 
       {/* Department filter */}
       <div className="flex flex-wrap gap-2">
@@ -142,6 +172,12 @@ export default function EmployeesPage() {
               <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-on-surface-variant">
                 Consent
               </th>
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-on-surface-variant">
+                Status
+              </th>
+              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-on-surface-variant">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -163,6 +199,48 @@ export default function EmployeesPage() {
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.className}`}>
                       {badge.label}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        employee.active
+                          ? "bg-risk-low-container text-risk-low"
+                          : "bg-error-container text-on-error-container"
+                      }`}
+                    >
+                      {employee.active ? "Active" : "Deactivated"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      {employee.active ? (
+                        <button
+                          onClick={() => void runAction(employee.id, "deactivate", employee.name)}
+                          disabled={busyId === employee.id}
+                          className="rounded-card px-2 py-1 text-xs font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50"
+                          title="Deactivate"
+                        >
+                          Deactivate
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => void runAction(employee.id, "reactivate", employee.name)}
+                          disabled={busyId === employee.id}
+                          className="rounded-card px-2 py-1 text-xs font-medium text-primary hover:bg-canvas disabled:opacity-50"
+                          title="Reactivate"
+                        >
+                          Reactivate
+                        </button>
+                      )}
+                      <button
+                        onClick={() => void runAction(employee.id, "reset-password", employee.name)}
+                        disabled={busyId === employee.id}
+                        className="rounded-card px-2 py-1 text-xs font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50"
+                        title="Reset password"
+                      >
+                        Reset password
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
