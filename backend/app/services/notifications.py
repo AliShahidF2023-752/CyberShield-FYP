@@ -346,6 +346,32 @@ async def send_training_assignment_notice(
             employee.email,
             len(assignment_links),
         )
+        # In-app notification centre (UC-33): mirror the email so the
+        # employee sees it on their Notifications page too. The raw token
+        # links are single-purpose and shown once; the in-app copy points
+        # to the dashboard instead of re-emitting tokens (spec rule 6).
+        user_result = await session.execute(
+            select(UserAccount).where(
+                UserAccount.email == employee.email,
+                UserAccount.company_id == employee.company_id,
+            )
+        )
+        user = user_result.scalar_one_or_none()
+        if user is not None:
+            await create_notification(
+                session,
+                user_id=user.id,
+                company_id=employee.company_id,
+                notification_type="training_assigned",
+                title="New training assigned",
+                body=(
+                    f"{len(assignment_links)} training module(s) were assigned "
+                    "based on recent simulation activity. Check your email for "
+                    "the one-time completion links, or view the assignments on "
+                    "your dashboard."
+                ),
+                resource_type="training_assignment",
+            )
     return sent
 
 

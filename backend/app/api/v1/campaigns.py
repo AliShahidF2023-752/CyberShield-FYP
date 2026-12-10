@@ -17,6 +17,7 @@ from app.api.deps import get_current_user, require_admin
 from app.core.db import get_session
 from app.models.user_account import UserAccount, UserRole
 from app.services.campaign import CampaignService, CampaignServiceError
+from app.services.notifications import create_notification
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
@@ -192,6 +193,18 @@ async def approve_campaign(
             approver_role=user.role.value,
             approver_department_id=user.department_id or uuid.UUID(int=0),
         )
+        # UC-33: notify the campaign's manager (creator) in-app.
+        if campaign.manager_id and campaign.manager_id != user.id:
+            await create_notification(
+                session,
+                user_id=campaign.manager_id,
+                company_id=company_id,
+                notification_type="campaign_approved",
+                title=f"Campaign approved: {campaign.name}",
+                body="Your campaign has been approved and is ready to launch.",
+                resource_type="campaign",
+                resource_id=campaign.id,
+            )
         await session.commit()
     except CampaignServiceError as e:
         raise HTTPException(status_code=403, detail=str(e)) from e
@@ -216,6 +229,21 @@ async def reject_campaign(
             approver_id=user.id,
             reason=body.get("reason", ""),
         )
+        # UC-33: notify the campaign's manager (creator) in-app.
+        if campaign.manager_id and campaign.manager_id != user.id:
+            await create_notification(
+                session,
+                user_id=campaign.manager_id,
+                company_id=company_id,
+                notification_type="campaign_rejected",
+                title=f"Campaign rejected: {campaign.name}",
+                body=(
+                    "Your campaign was sent back to draft."
+                    + (f" Reason: {body.get('reason')}" if body.get("reason") else "")
+                ),
+                resource_type="campaign",
+                resource_id=campaign.id,
+            )
         await session.commit()
     except CampaignServiceError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e

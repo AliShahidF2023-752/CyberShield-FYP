@@ -83,6 +83,45 @@ async def _recalculate(employee_id: uuid.UUID) -> dict:
         if assignment_links:
             await send_training_assignment_notice(session, employee_id, assignment_links)
 
+        # UC-33: in-app notification for flagged employees (high_risk_employee)
+        if result.flagged:
+            from sqlalchemy import select
+
+            from app.models.employee import Employee
+            from app.models.user_account import UserAccount
+            from app.services.notifications import create_notification
+
+            emp_result = await session.execute(
+                select(Employee).where(Employee.id == employee_id)
+            )
+            emp = emp_result.scalar_one_or_none()
+            if emp is not None:
+                user_result = await session.execute(
+                    select(UserAccount).where(
+                        UserAccount.email == emp.email,
+                        UserAccount.company_id == emp.company_id,
+                    )
+                )
+                emp_user = user_result.scalar_one_or_none()
+                if emp_user is not None:
+                    await create_notification(
+                        session,
+                        user_id=emp_user.id,
+                        company_id=emp.company_id,
+                        notification_type="high_risk_employee",
+                        title=f"Your awareness score is {result.overall_score}/100",
+                        body=(
+                            f"Your score is in the {result.tier} tier. "
+                            + (result.flag_reason or "Review your recent activity.")
+                        ),
+                        resource_type="risk_profile",
+                    )
+
+        # Persist any in-app notifications created above (create_notification
+        # only flushes; the earlier commit at the top of this function ran
+        # before these blocks).
+        await session.commit()
+
         logger.info(
             "Risk recalc complete for %s: score=%d tier=%s flagged=%s training_links=%d",
             employee_id,
