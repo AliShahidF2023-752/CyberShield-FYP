@@ -6,7 +6,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.mailer import MailSender, get_mail_sender
-from app.core.security import hash_password
+from app.core.security import hash_password, hash_token
 from app.models.department import Department
 from app.models.employee import ConsentStatus, Employee
 from app.models.user_account import UserAccount, UserRole
@@ -68,6 +68,10 @@ class OrgService:
 
         Returns (user_account, invitation_token).
         """
+        from datetime import UTC, datetime, timedelta
+
+        from app.models.password_reset import PasswordResetToken
+
         # Check email uniqueness
         existing = await self.user_repo.get_by_email(email)
         if existing:
@@ -86,12 +90,27 @@ class OrgService:
         )
         await self.user_repo.add(user)
 
-        # Generate invitation token (24h expiry)
+        # Generate invitation token (24h expiry), stored hashed — reuses the
+        # single-use PasswordResetToken table so the existing password-reset
+        # confirm endpoint (/auth/password-reset/confirm) can complete setup.
         invitation_token = secrets.token_urlsafe(32)
-        # TODO: Store token hash in invitation_tokens table (migration 0002)
+        token_hash = hash_token(invitation_token)
+        session_token = PasswordResetToken(
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=datetime.now(UTC) + timedelta(hours=24),
+            used=False,
+        )
+        self.session.add(session_token)
+        await self.session.flush()
 
-        # Send invitation email
-        invitation_url = f"/set-password?token={invitation_token}"
+        # Send invitation email with a set-password link
+        from urllib.parse import quote
+
+        from app.core.config import get_settings
+
+        settings = get_settings()
+        invitation_url = f"{settings.frontend_url}/reset-password?token={quote(invitation_token)}"
         body = (
             f"Hello {name},\n\n"
             f"You have been invited to join CyberShield as a {role.value.replace('_', ' ')}.\n\n"
