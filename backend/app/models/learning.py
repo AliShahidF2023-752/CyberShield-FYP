@@ -228,7 +228,7 @@ class Enrollment(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "enrollments"
 
     owner_user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("user_accounts.id"), nullable=False, index=True
     )
     course_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("courses.id"), index=True
@@ -253,7 +253,7 @@ class LessonProgress(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
 
     owner_user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("user_accounts.id"), nullable=False, index=True
     )
     lesson_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=False, index=True
@@ -274,7 +274,7 @@ class CourseProgress(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
 
     owner_user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("user_accounts.id"), nullable=False, index=True
     )
     course_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("courses.id"), nullable=False, index=True

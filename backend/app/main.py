@@ -20,6 +20,7 @@ from app.api.v1.browser import router as browser_router
 from app.api.v1.campaigns import router as campaigns_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.identity import router as identity_router
+from app.api.v1.learning import router as learning_router
 from app.api.v1.me import router as me_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.platform import router as platform_router
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
     app.include_router(assistant_router, prefix=settings.api_v1_prefix)
     app.include_router(me_router, prefix=settings.api_v1_prefix)
     app.include_router(platform_router, prefix=settings.api_v1_prefix)
+    app.include_router(learning_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:

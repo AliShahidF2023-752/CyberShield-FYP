@@ -28,5 +28,10 @@ from app.main import create_app
 async def client():
     """Async HTTP client for testing (bound to the isolated test database)."""
     app = create_app()
+    # Reset the slowapi limiter so each test starts with a clean rate-limit
+    # state (prevents cross-test limiter pollution causing hangs/429s).
+    from app.api.v1.auth import limiter
+
+    limiter.reset()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac

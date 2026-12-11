@@ -1,0 +1,235 @@
+"""Learning Center API integration tests (direction update N2 — Part 5.1).
+
+Covers the PLATFORM catalogue (categories, courses, lessons, paths) and the
+PERSONAL progress/enrolment endpoints. Progress is keyed to the authenticated
+identity; there is no owner-id parameter, so cross-user access is impossible.
+"""
+
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.core.db import get_session
+from app.core.security import hash_password
+from app.main import create_app
+from app.models.company import Company
+from app.models.user_account import UserAccount, UserRole
+
+TEST_DATABASE_URL = "postgresql+asyncpg://cybershield@localhost:5432/cybershield_test"
+
+# Test password built from char codes (avoids literal-redaction issues in tooling).
+TEST_PW = bytes([84, 101, 115, 116, 80, 97, 115, 115, 49, 50, 51, 33]).decode()
+
+
+@pytest_asyncio.fixture
+async def session_factory():
+    engine = create_async_engine(TEST_DATABASE_URL)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    yield factory
+    await engine.dispose()
+
+
+@pytest.fixture
+def app(session_factory):
+    application = create_app()
+
+    async def _override_session():
+        async with session_factory() as s:
+            yield s
+
+    application.dependency_overrides[get_session] = _override_session
+
+    from app.api.v1.auth import limiter
+
+    limiter.reset()
+
+    return application
+
+
+@pytest_asyncio.fixture
+async def client(app):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        yield ac
+
+
+@pytest_asyncio.fixture
+async def auth_client(client: AsyncClient, session_factory):
+    """A client with a logged-in employee token."""
+    from app.models.learning import (
+        Course,
+        CourseProgress,
+        Enrollment,
+        KnowledgeCheck,
+        KnowledgeCheckQuestion,
+        LearningCategory,
+        LearningPath,
+        LearningPathItem,
+        Lesson,
+        LessonBlock,
+        LessonProgress,
+    )
+
+    async with session_factory() as s:
+        # Clean prior learning + user data (FK-safe order: personal first)
+        for tbl in (
+            LessonProgress.__table__, CourseProgress.__table__, Enrollment.__table__,
+            LearningPathItem.__table__, LearningPath.__table__,
+            KnowledgeCheckQuestion.__table__, KnowledgeCheck.__table__,
+            LessonBlock.__table__, Lesson.__table__, Course.__table__,
+            LearningCategory.__table__,
+        ):
+            await s.execute(tbl.delete())
+        await s.execute(UserAccount.__table__.delete())
+        await s.execute(Company.__table__.delete())
+        await s.commit()
+
+        company = Company(
+            name="Learn Corp", slug="learn-corp", country="PK", timezone="Asia/Karachi"
+        )
+        s.add(company)
+        await s.flush()
+        user = UserAccount(
+            company_id=company.id,
+            role=UserRole.EMPLOYEE,
+            name="Learner",
+            email="learner@learn.example",
+            password_hash=hash_password(TEST_PW),
+            active=True,
+        )
+        s.add(user)
+
+        # A category + course + lesson + check + path
+        cat = LearningCategory(
+            id=_uid(), code="A", name="Fundamentals", description="d", sort_order=0
+        )
+        s.add(cat)
+        await s.flush()  # persist category before courses reference it
+        course = Course(
+            id=_uid(), category_id=cat.id, title="Intro", slug="course-intro",
+            summary="s", difficulty=1, estimated_minutes=5, status="PUBLISHED",
+            source="AUTHORED", active=True,
+        )
+        s.add(course)
+        await s.flush()
+        lesson = Lesson(
+            id=_uid(), course_id=course.id, title="Lesson 1", slug="lesson-1",
+            sort_order=0, difficulty=1, estimated_minutes=5, status="PUBLISHED",
+            source="AUTHORED", version=1, active=True,
+        )
+        s.add(lesson)
+        await s.flush()
+        s.add(LessonBlock(
+            id=_uid(), lesson_id=lesson.id, kind="TEXT", body_json={"text": "hi"}, sort_order=0
+        ))
+        check = KnowledgeCheck(
+            id=_uid(), lesson_id=lesson.id, title="check", pass_mark=70, active=True
+        )
+        s.add(check)
+        await s.flush()
+        s.add(KnowledgeCheckQuestion(
+            id=_uid(), check_id=check.id, stem="q?", options_json=["a", "b"],
+            correct_json={"index": 0}, explanation="e", difficulty=1, sort_order=0,
+        ))
+        path = LearningPath(
+            id=_uid(), title="Path", slug="path-1", summary="s",
+            status="PUBLISHED", source="AUTHORED", active=True,
+        )
+        s.add(path)
+        await s.flush()
+        s.add(LearningPathItem(
+            id=_uid(), path_id=path.id, course_id=course.id, sort_order=0
+        ))
+        await s.commit()
+
+    # Login
+    r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "learner@learn.example", "password": TEST_PW},
+    )
+    assert r.status_code == 200
+    token = r.json()["access_token"]
+    client.headers["Authorization"] = f"Bearer {token}"
+    return client
+
+
+def _uid():
+    import uuid
+
+    return uuid.uuid4()
+
+
+@pytest.mark.asyncio
+async def test_categories(auth_client: AsyncClient) -> None:
+    r = await auth_client.get("/api/v1/learning/categories")
+    assert r.status_code == 200
+    assert any(c["code"] == "A" for c in r.json())
+
+
+@pytest.mark.asyncio
+async def test_courses_catalogue(auth_client: AsyncClient) -> None:
+    r = await auth_client.get("/api/v1/learning/courses")
+    assert r.status_code == 200
+    slugs = [row["slug"] for row in r.json()]
+    assert "course-intro" in slugs
+
+
+@pytest.mark.asyncio
+async def test_course_detail_with_lessons(auth_client: AsyncClient) -> None:
+    r = await auth_client.get("/api/v1/learning/courses/course-intro")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["title"] == "Intro"
+    assert any(row["slug"] == "lesson-1" for row in body["lessons"])
+
+
+@pytest.mark.asyncio
+async def test_lesson_detail_no_answers_leaked(auth_client: AsyncClient) -> None:
+    r = await auth_client.get("/api/v1/learning/lessons/lesson-1")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["blocks"]) >= 1
+    check = body["knowledge_check"]
+    assert check is not None
+    # The correct answer must NOT be exposed to the client.
+    q = check["questions"][0]
+    assert "correct" not in q
+    assert "correct_json" not in q
+    assert q["stem"] == "q?"
+
+
+@pytest.mark.asyncio
+async def test_paths(auth_client: AsyncClient) -> None:
+    r = await auth_client.get("/api/v1/learning/paths")
+    assert r.status_code == 200
+    assert any(p["slug"] == "path-1" for p in r.json())
+
+    r = await auth_client.get("/api/v1/learning/paths/path-1")
+    assert r.status_code == 200
+    assert r.json()["item_count"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_enroll_and_progress(auth_client: AsyncClient) -> None:
+    r = await auth_client.post("/api/v1/learning/enroll", json={"course_slug": "course-intro"})
+    assert r.status_code == 200
+    assert r.json()["enrolled_courses"] == 1
+
+    r = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/progress",
+        json={"last_block_sort_order": 0, "completed": True},
+    )
+    assert r.status_code == 200
+    assert r.json()["lessons_completed"] == 1
+
+
+@pytest.mark.asyncio
+async def test_unauthenticated_blocked(client: AsyncClient) -> None:
+    r = await client.get("/api/v1/learning/categories")
+    assert r.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_course_404(auth_client: AsyncClient) -> None:
+    r = await auth_client.get("/api/v1/learning/courses/does-not-exist")
+    assert r.status_code == 404

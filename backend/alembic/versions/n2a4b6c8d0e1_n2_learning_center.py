@@ -175,7 +175,7 @@ def upgrade() -> None:
     op.create_table(
         "enrollments",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False, index=True),
+        sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("user_accounts.id"), nullable=False, index=True),
         sa.Column("course_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("courses.id"), index=True),
         sa.Column("path_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("learning_paths.id"), index=True),
         sa.Column("status", enrollment_status, nullable=False, server_default="ENROLLED"),
@@ -189,7 +189,7 @@ def upgrade() -> None:
     op.create_table(
         "lesson_progress",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False, index=True),
+        sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("user_accounts.id"), nullable=False, index=True),
         sa.Column("lesson_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("lessons.id"), nullable=False, index=True),
         sa.Column("started_version", sa.Integer, nullable=False, server_default="1"),
         sa.Column("last_block_sort_order", sa.SmallInteger, nullable=False, server_default="0"),
@@ -204,7 +204,7 @@ def upgrade() -> None:
     op.create_table(
         "course_progress",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False, index=True),
+        sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("user_accounts.id"), nullable=False, index=True),
         sa.Column("course_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("courses.id"), nullable=False, index=True),
         sa.Column("lessons_completed", sa.SmallInteger, nullable=False, server_default="0"),
         sa.Column("lessons_total", sa.SmallInteger, nullable=False, server_default="0"),
