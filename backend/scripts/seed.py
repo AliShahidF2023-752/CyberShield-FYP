@@ -278,9 +278,14 @@ async def seed() -> None:
 
         await session.flush()
 
-        # 12 training modules + 5 questions each
+        # 12 training modules + curated questions each
+        from scripts.training_content import lesson_for, questions_for
+
         topics = list(ModuleTopic)
         for i, topic in enumerate(topics):
+            lesson_md = lesson_for(topic) or (
+                f"# {topic.value.replace('_', ' ').title()}\n\nTraining content."
+            )
             module = TrainingModule(
                 company_id=company.id,
                 title=f"Module {i+1}: {topic.value.replace('_', ' ').title()}",
@@ -289,7 +294,7 @@ async def seed() -> None:
                 difficulty=(i % 5) + 1,
                 estimated_minutes=10,
                 learning_objectives_json=["Understand the topic", "Recognise risks"],
-                content_md=f"# {topic.value.replace('_', ' ').title()}\n\nTraining content.",
+                content_md=lesson_md,
                 interactive_scenario_json=None,
                 passing_score=80,
                 active=True,
@@ -298,17 +303,22 @@ async def seed() -> None:
             session.add(module)
             await session.flush()
 
-            # 5 questions per module
-            for q in range(5):
+            # Curated questions per module (fall back to a sensible default
+            # only if a topic has no curated content).
+            curated = questions_for(topic)
+            for q_idx, q in enumerate(curated):
                 question = TrainingQuestion(
                     company_id=company.id,
                     module_id=module.id,
                     question_type=QuestionType.MULTIPLE_CHOICE,
-                    prompt=f"Question {q+1} about {topic.value}?",
-                    options_json=["Option A", "Option B", "Option C", "Option D"],
-                    correct_answer_json={"answer": "Option A"},
-                    explanation=f"Explanation for question {q+1}.",
-                    difficulty=(q % 5) + 1,
+                    prompt=q["prompt"],
+                    options_json=q["options"],
+                    correct_answer_json={
+                        "index": q["correct"],
+                        "answer": q["options"][q["correct"]],
+                    },
+                    explanation=q["explanation"],
+                    difficulty=(q_idx % 5) + 1,
                 )
                 session.add(question)
 
