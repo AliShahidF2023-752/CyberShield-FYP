@@ -323,7 +323,9 @@ class CampaignService:
         campaign = await self._get_campaign(campaign_id)
 
         campaign.approval_status = ApprovalStatus.DRAFT
-        # TODO: Send notification to team manager (M8)
+        # NOTE: the campaign_rejected notification is sent by the API layer
+        # (campaigns.py reject_campaign), not here — the service only handles
+        # the status transition.
         await self.session.flush()
         return campaign
 
