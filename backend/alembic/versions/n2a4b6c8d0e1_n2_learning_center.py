@@ -22,21 +22,21 @@ depends_on = None
 def upgrade() -> None:
     # --- enum types ---
     course_status = postgresql.ENUM(
-        "draft", "in_review", "published", "archived", name="course_status"
+        "DRAFT", "IN_REVIEW", "PUBLISHED", "ARCHIVED", name="course_status"
     )
     lesson_status = postgresql.ENUM(
-        "draft", "in_review", "published", "archived", name="lesson_status"
+        "DRAFT", "IN_REVIEW", "PUBLISHED", "ARCHIVED", name="lesson_status"
     )
     path_status = postgresql.ENUM(
-        "draft", "in_review", "published", "archived", name="path_status"
+        "DRAFT", "IN_REVIEW", "PUBLISHED", "ARCHIVED", name="path_status"
     )
-    content_source = postgresql.ENUM("authored", "ai_drafted_reviewed", name="content_source")
-    audience = postgresql.ENUM("individual", "organisation", "both", name="content_audience")
+    content_source = postgresql.ENUM("AUTHORED", "AI_DRAFTED_REVIEWED", name="content_source")
+    audience = postgresql.ENUM("INDIVIDUAL", "ORGANISATION", "BOTH", name="content_audience")
     block_kind = postgresql.ENUM(
-        "text", "image", "interactive_example", "video_link", "callout", name="lesson_block_kind"
+        "TEXT", "IMAGE", "INTERACTIVE_EXAMPLE", "VIDEO_LINK", "CALLOUT", name="lesson_block_kind"
     )
     enrollment_status = postgresql.ENUM(
-        "enrolled", "in_progress", "completed", name="learning_enrollment_status"
+        "ENROLLED", "IN_PROGRESS", "COMPLETED", name="learning_enrollment_status"
     )
     # NOTE: types are created automatically by op.create_table below (SQLAlchemy emits
     # CREATE TYPE for each Enum column exactly once). We do NOT pre-create them here,
@@ -67,10 +67,10 @@ def upgrade() -> None:
         sa.Column("subject_tags_json", postgresql.JSONB, nullable=False, server_default="[]"),
         sa.Column("twin_dimensions_json", postgresql.JSONB, nullable=False, server_default="[]"),
         sa.Column("estimated_minutes", sa.Integer, nullable=False, server_default="15"),
-        sa.Column("audience", audience, nullable=False, server_default="both"),
+        sa.Column("audience", audience, nullable=False, server_default="BOTH"),
         sa.Column("language", sa.String(8), nullable=False, server_default="en"),
-        sa.Column("status", course_status, nullable=False, server_default="draft"),
-        sa.Column("source", content_source, nullable=False, server_default="authored"),
+        sa.Column("status", course_status, nullable=False, server_default="DRAFT"),
+        sa.Column("source", content_source, nullable=False, server_default="AUTHORED"),
         sa.Column("author", sa.String(120)),
         sa.Column("reviewer", sa.String(120)),
         sa.Column("active", sa.Boolean, nullable=False, server_default=sa.true()),
@@ -90,10 +90,10 @@ def upgrade() -> None:
         sa.Column("subject_tags_json", postgresql.JSONB, nullable=False, server_default="[]"),
         sa.Column("twin_dimensions_json", postgresql.JSONB, nullable=False, server_default="[]"),
         sa.Column("estimated_minutes", sa.Integer, nullable=False, server_default="8"),
-        sa.Column("audience", audience, nullable=False, server_default="both"),
+        sa.Column("audience", audience, nullable=False, server_default="BOTH"),
         sa.Column("language", sa.String(8), nullable=False, server_default="en"),
-        sa.Column("status", lesson_status, nullable=False, server_default="draft"),
-        sa.Column("source", content_source, nullable=False, server_default="authored"),
+        sa.Column("status", lesson_status, nullable=False, server_default="DRAFT"),
+        sa.Column("source", content_source, nullable=False, server_default="AUTHORED"),
         sa.Column("author", sa.String(120)),
         sa.Column("reviewer", sa.String(120)),
         sa.Column("version", sa.Integer, nullable=False, server_default="1"),
@@ -148,9 +148,9 @@ def upgrade() -> None:
         sa.Column("title", sa.String(160), nullable=False),
         sa.Column("slug", sa.String(160), nullable=False, unique=True),
         sa.Column("summary", sa.Text, nullable=False, server_default=""),
-        sa.Column("audience", audience, nullable=False, server_default="both"),
-        sa.Column("status", path_status, nullable=False, server_default="draft"),
-        sa.Column("source", content_source, nullable=False, server_default="authored"),
+        sa.Column("audience", audience, nullable=False, server_default="BOTH"),
+        sa.Column("status", path_status, nullable=False, server_default="DRAFT"),
+        sa.Column("source", content_source, nullable=False, server_default="AUTHORED"),
         sa.Column("author", sa.String(120)),
         sa.Column("reviewer", sa.String(120)),
         sa.Column("active", sa.Boolean, nullable=False, server_default=sa.true()),
@@ -178,7 +178,7 @@ def upgrade() -> None:
         sa.Column("owner_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False, index=True),
         sa.Column("course_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("courses.id"), index=True),
         sa.Column("path_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("learning_paths.id"), index=True),
-        sa.Column("status", enrollment_status, nullable=False, server_default="enrolled"),
+        sa.Column("status", enrollment_status, nullable=False, server_default="ENROLLED"),
         sa.Column("started_at", sa.DateTime(timezone=True)),
         sa.Column("completed_at", sa.DateTime(timezone=True)),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
