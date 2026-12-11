@@ -129,7 +129,7 @@ export default function TemplatesModulesPage() {
                   <span className="truncate">{t.subject}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px]">signal_complexity</span>
+                  <span className="material-symbols-outlined text-[16px]">signal_cellular_alt</span>
                   Difficulty {t.difficulty}/5
                 </div>
                 {t.llm_generated && (
