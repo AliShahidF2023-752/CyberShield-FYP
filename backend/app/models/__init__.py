@@ -81,10 +81,18 @@ from app.models.training import (
     TrainingModule,
     TrainingQuestion,
 )
+from app.models.twin import (
+    TWIN_DIMENSIONS,
+    EvidenceKind,
+    EvidenceSource,
+    TwinEvidence,
+    TwinSnapshot,
+)
 from app.models.url_scan import ScanStatus, SubmittedByType, URLScan, URLVerdict
 from app.models.user_account import UserAccount, UserRole
 
 __all__ = [
+    "TWIN_DIMENSIONS",
     "ApprovalStatus",
     "AssessmentAttempt",
     "AssessmentDefinition",
@@ -120,6 +128,8 @@ __all__ = [
     "EnrollmentStatus",
     "EventSource",
     "EventType",
+    "EvidenceKind",
+    "EvidenceSource",
     "KnowledgeCheck",
     "KnowledgeCheckQuestion",
     "LLMCallLog",
@@ -166,6 +176,8 @@ __all__ = [
     "TrainingAttempt",
     "TrainingModule",
     "TrainingQuestion",
+    "TwinEvidence",
+    "TwinSnapshot",
     "URLScan",
     "URLVerdict",
     "User",
