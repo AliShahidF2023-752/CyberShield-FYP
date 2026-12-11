@@ -60,16 +60,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-canvas">
-      {/* Sidebar */}
-      <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r border-border bg-surface">
-        <div className="flex h-16 items-center border-b border-border px-6">
+      {/* Sidebar — flex column: header, scrollable nav, pinned footer.
+          Using flex (not absolute positioning) so the footer never overlaps
+          the nav regardless of how many items are visible. */}
+      <aside className="fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-border bg-surface">
+        <div className="flex h-16 shrink-0 items-center border-b border-border px-6">
           <Link to="/" className="flex items-center gap-2">
             <span className="material-symbols-outlined text-navy">shield</span>
             <span className="text-lg font-semibold text-navy">CyberShield</span>
           </Link>
         </div>
 
-        <nav className="flex flex-col gap-1 p-4">
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4">
           {visibleItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
@@ -89,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 border-t border-border p-4">
+        <div className="shrink-0 border-t border-border p-4">
           <div className="mb-3 flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-container">
               <span className="material-symbols-outlined text-[18px] text-on-primary-container">person</span>

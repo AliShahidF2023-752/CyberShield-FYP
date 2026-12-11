@@ -5,7 +5,10 @@ Seed: 1 company, 3 departments, 12 managers, 40 employees, 15 templates, 12 modu
 """
 
 import asyncio
+import random
 import sys
+import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 # Add backend to path
@@ -24,12 +27,198 @@ from app.models import (
 )
 from app.models.campaign_template import ApprovalStatus, CampaignTemplate, ScenarioType
 from app.models.employee import ConsentStatus
+from app.models.risk import (
+    ConfidenceLevel,
+    RiskDimension,
+    RiskDimensionScore,
+    RiskProfile,
+    RiskScoreHistory,
+    RiskTier,
+)
+from app.models.security_event import EventSource, EventType, SecurityEvent
 from app.models.training import ModuleTopic, QuestionType
 from app.models.user_account import UserRole
+from app.risk.constants import DIMENSIONS, tier_for_score
 
 settings = get_settings()
 engine = create_async_engine(settings.database_url)
 session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+# Map a 0-100 score to its RiskTier enum value.
+_SCORE_TO_TIER = {
+    "Critical": RiskTier.CRITICAL,
+    "High Risk": RiskTier.HIGH_RISK,
+    "At Risk": RiskTier.AT_RISK,
+    "Developing": RiskTier.DEVELOPING,
+    "Aware": RiskTier.AWARE,
+}
+
+
+def _dimension_scores_for_profile(overall: int, rng: random.Random) -> dict[str, int]:
+    """Derive plausible per-dimension scores around the overall score.
+
+    Each dimension is the overall score +/- a small deterministic jitter,
+    clamped to 0-100, so the dimension averages track the overall but vary.
+    """
+    out: dict[str, int] = {}
+    for dim in DIMENSIONS:
+        jitter = rng.randint(-18, 12)  # skew slightly downward (some weak spots)
+        out[dim] = max(0, min(100, overall + jitter))
+    return out
+
+
+async def _seed_risk_data(
+    session: AsyncSession, company_id: uuid.UUID, employee_ids: list[uuid.UUID]
+) -> None:
+    """Create demo risk profiles, behaviour events and score history.
+
+    Distributes employees across risk tiers so tier distribution, dimension
+    averages and the score-trend chart all have meaningful data. Uses a fixed
+    seed for reproducibility.
+    """
+    rng = random.Random(20261211)  # deterministic demo data
+    now = datetime.now(UTC)
+
+    # Target tier distribution across scored employees (subset of 40).
+    # Only employees with GRANTED consent get scored realistically.
+    # Score bands chosen to hit each tier a few times.
+    scored_employees = employee_ids[:30]  # first 30 (the consent-granted ones)
+    # Overall scores spread across tiers: a few critical/high, rest mid/aware.
+    overall_scores = [
+        35, 42, 48, 55, 58,  # critical / high-risk band
+        62, 66, 70, 72, 74,  # at-risk band
+        76, 78, 80, 82, 84, 86, 88,  # developing band
+        90, 92, 94, 96, 98, 91, 93,  # aware band
+    ]
+    # Pad/truncate to the number of scored employees.
+    overall_scores = (overall_scores * 3)[: len(scored_employees)]
+
+    profiles_created = 0
+    for emp_id, overall in zip(scored_employees, overall_scores, strict=False):
+        tier_name = tier_for_score(overall)
+        tier = _SCORE_TO_TIER.get(tier_name, RiskTier.DEVELOPING)
+        flagged = overall < 60  # critical + high-risk are flagged
+
+        # Behaviour counters loosely tied to the score (worse score -> more risk).
+        risk_factor = (100 - overall) / 100.0
+        risky_clicks = int(risk_factor * rng.randint(3, 8))
+        credential_submissions = int(risk_factor * rng.randint(0, 3))
+        attachments_opened = int(risk_factor * rng.randint(0, 2))
+        warnings_ignored = int(risk_factor * rng.randint(0, 4))
+        threats_reported = int((1 - risk_factor) * rng.randint(1, 5))
+        safe_decisions = int((1 - risk_factor) * rng.randint(2, 8))
+        training_completed = rng.randint(0, 4)
+        quiz_average = rng.randint(55, 100) if training_completed else None
+
+        profile = RiskProfile(
+            company_id=company_id,
+            employee_id=emp_id,
+            overall_score=overall,
+            tier=tier,
+            confidence=ConfidenceLevel.MEDIUM if overall else ConfidenceLevel.LOW,
+            flagged=flagged,
+            flag_reason=("Low overall score — repeated risky interactions" if flagged else None),
+            campaigns_participated=rng.randint(1, 4),
+            risky_clicks=risky_clicks,
+            credential_submissions=credential_submissions,
+            attachments_opened=attachments_opened,
+            warnings_ignored=warnings_ignored,
+            threats_reported=threats_reported,
+            safe_decisions=safe_decisions,
+            training_completed=training_completed,
+            quiz_average=quiz_average,
+            last_event_at=now - timedelta(days=rng.randint(0, 9)),
+            last_calculated_at=now - timedelta(hours=rng.randint(1, 48)),
+        )
+        session.add(profile)
+        profiles_created += 1
+
+        # Per-dimension scores (9 per employee) — powers the org-wide
+        # "Dimension averages" analytics (read from risk_dimension_scores).
+        dim_scores = _dimension_scores_for_profile(overall, rng)
+        dim_enum_by_value = {d.value: d for d in RiskDimension}
+        for dim_key, dim_val in dim_scores.items():
+            dim_enum = dim_enum_by_value.get(dim_key)
+            if dim_enum is None:
+                continue
+            session.add(
+                RiskDimensionScore(
+                    company_id=company_id,
+                    employee_id=emp_id,
+                    dimension=dim_enum,
+                    score=dim_val,
+                    confidence=ConfidenceLevel.MEDIUM,
+                    evidence_count=rng.randint(1, 6),
+                    last_evidence_at=now - timedelta(days=rng.randint(0, 9)),
+                    explanation_json={"source": "seeded demo data"},
+                )
+            )
+
+        # A handful of behaviour events (drives event-based analytics + the
+        # extension/security-events views).
+        event_plan = (
+            [(EventType.SENT, 1)]
+            + [(EventType.OPENED, rng.randint(1, 3))]
+            + ([(EventType.CLICKED, risky_clicks)] if risky_clicks else [])
+            + (
+                [(EventType.CREDENTIAL_FORM_SUBMITTED, credential_submissions)]
+                if credential_submissions
+                else []
+            )
+            + (
+                [(EventType.ATTACHMENT_OPENED, attachments_opened)]
+                if attachments_opened
+                else []
+            )
+            + ([(EventType.WARNING_IGNORED, warnings_ignored)] if warnings_ignored else [])
+            + ([(EventType.THREAT_REPORTED, threats_reported)] if threats_reported else [])
+            + ([(EventType.SAFE_DECISION, safe_decisions)] if safe_decisions else [])
+        )
+        for event_type, count in event_plan:
+            for _ in range(count):
+                session.add(
+                    SecurityEvent(
+                        company_id=company_id,
+                        employee_id=emp_id,
+                        event_type=event_type,
+                        event_source=(
+                            EventSource.TRAINING_LINK
+                            if event_type in (EventType.TRAINING_COMPLETED, EventType.QUIZ_PASSED)
+                            else EventSource.SIMULATION_EMAIL
+                        ),
+                        occurred_at=now
+                        - timedelta(days=rng.randint(0, 9), hours=rng.randint(0, 23)),
+                        latency_ms=(
+                            rng.randint(2000, 60000)
+                            if event_type == EventType.CLICKED
+                            else None
+                        ),
+                    )
+                )
+
+        # Score history: a few points over the last ~10 days for the trend chart.
+        # (dim_scores already computed above for the dimension-score rows.)
+        history_points = rng.randint(3, 8)
+        for h in range(history_points):
+            days_ago = 9 - h  # oldest -> newest
+            # Trend: slightly lower in the past, converging to current overall.
+            past_score = max(0, min(100, overall - rng.randint(0, 12)))
+            session.add(
+                RiskScoreHistory(
+                    company_id=company_id,
+                    employee_id=emp_id,
+                    overall_score=past_score,
+                    tier=_SCORE_TO_TIER.get(tier_for_score(past_score), RiskTier.DEVELOPING),
+                    dimension_scores_json=dim_scores,
+                    reason="Seeded demo history",
+                    calculation_version="v1",
+                    recorded_at=now - timedelta(days=days_ago, hours=rng.randint(0, 12)),
+                )
+            )
+
+    await session.flush()
+    print(f"  Risk data: {profiles_created} profiles + events + score history.")
 
 
 async def seed() -> None:
@@ -39,7 +228,8 @@ async def seed() -> None:
         from sqlalchemy import func, select
 
         result = await session.execute(select(func.count()).select_from(Company))
-        if result.scalar() > 0:
+        company_count = result.scalar() or 0
+        if company_count > 0:
             print("Database already seeded. Skipping.")
             return
 
@@ -119,10 +309,12 @@ async def seed() -> None:
         consent_dist = (
             [ConsentStatus.GRANTED] * 30 + [ConsentStatus.PENDING] * 6 + [ConsentStatus.REVOKED] * 4
         )
+        employee_ids: list[uuid.UUID] = []
         for i in range(40):
             dept = depts[i % 3]
             mgr = team_managers[i % 8]
             emp = Employee(
+                id=uuid.uuid4(),  # explicit so the id is available before flush
                 company_id=company.id,
                 department_id=dept.id,
                 manager_id=mgr.id,
@@ -134,6 +326,7 @@ async def seed() -> None:
                 consent_status=consent_dist[i],
             )
             session.add(emp)
+            employee_ids.append(emp.id)
 
             # P2-1: employee login account (role EMPLOYEE) — first 5 get the
             # demo password so the portal is demoable; the rest exist for
@@ -322,8 +515,19 @@ async def seed() -> None:
                 )
                 session.add(question)
 
+        # --- Demo risk data -------------------------------------------------
+        # Generate realistic risk profiles + behaviour events + score history
+        # for a subset of employees so the analytics dashboards are meaningful
+        # on first login. Scores are distributed across tiers; dimension scores
+        # are derived consistently from the event mix. This is demo seed data,
+        # not produced by the live risk engine (which recomputes on real events).
+        await _seed_risk_data(session, company.id, employee_ids)
+
         await session.commit()
-        print("Seed complete: 1 company, 3 depts, 12 mgrs, 40 employees, 15 templates, 12 modules.")
+        print(
+            "Seed complete: 1 company, 3 depts, 12 mgrs, 40 employees, "
+            "15 templates, 12 modules, demo risk profiles."
+        )
 
 
 if __name__ == "__main__":

@@ -19,19 +19,21 @@ interface Template {
 }
 
 const SCENARIO_LABELS: Record<string, string> = {
-  password_expiry: "Password expiry",
-  mfa_bypass: "MFA bypass",
-  IT_helpdesk: "IT helpdesk",
-  payroll_update: "Payroll update",
-  benefits_enrollment: "Benefits enrollment",
-  security_alert: "Security alert",
+  credential_harvest: "Credential harvest",
+  malicious_link: "Malicious link",
+  inert_attachment: "Inert attachment",
+  qr_code: "QR code",
+  business_email_compromise: "Business email compromise",
+  banking_scam: "Banking scam",
+  otp_scam: "OTP scam",
+  social_media_scam: "Social media scam",
 };
 
 const APPROVAL_COLORS: Record<string, string> = {
-  draft: "bg-slate-100 text-slate-700",
+  draft: "bg-blue-100 text-blue-800",
   pending: "bg-amber-100 text-amber-800",
   approved: "bg-green-100 text-green-800",
-  archived: "bg-slate-100 text-slate-600",
+  archived: "bg-slate-200 text-slate-500 line-through",
 };
 
 const APPROVAL_LABELS: Record<string, string> = {

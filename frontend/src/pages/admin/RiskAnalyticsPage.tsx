@@ -99,21 +99,27 @@ export default function RiskAnalyticsPage() {
     );
   }
 
-  // Simple SVG trend chart
+  // Simple SVG trend chart — line + area, with a Y-axis scale and reference
+  // gridlines so the vertical position of each point is readable.
   const trendPoints = data.recent_trend;
   const chartWidth = 400;
   const chartHeight = 120;
   const maxScore = 100;
-  const minScore = Math.min(...trendPoints.map((p) => p.avg_score), 60);
+  const scores = trendPoints.map((p) => p.avg_score);
+  const minScore = Math.min(...scores, 60);
   const range = maxScore - minScore || 1;
 
+  const xFor = (i: number) => (i / Math.max(trendPoints.length - 1, 1)) * chartWidth;
+  const yFor = (s: number) => chartHeight - ((s - minScore) / range) * chartHeight;
+
   const pathD = trendPoints
-    .map((p, i) => {
-      const x = (i / Math.max(trendPoints.length - 1, 1)) * chartWidth;
-      const y = chartHeight - ((p.avg_score - minScore) / range) * chartHeight;
-      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
+    .map((p, i) => `${i === 0 ? "M" : "L"}${xFor(i).toFixed(1)},${yFor(p.avg_score).toFixed(1)}`)
     .join(" ");
+  // Closed area under the line for a filled trend look.
+  const areaD =
+    trendPoints.length > 0
+      ? `${pathD} L${xFor(trendPoints.length - 1).toFixed(1)},${chartHeight} L${xFor(0).toFixed(1)},${chartHeight} Z`
+      : "";
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
@@ -164,47 +170,106 @@ export default function RiskAnalyticsPage() {
         </div>
       </div>
 
-      {/* Dimension averages */}
+      {/* Dimension averages — sorted weakest-first, colour-coded so low
+          performers stand out (red < 60, amber 60–74, green ≥ 75). */}
       <div className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--card)] p-6">
         <h2 className="mb-3 text-sm font-semibold">Dimension averages</h2>
         <div className="space-y-2">
-          {data.dimension_averages.map((d) => (
-            <div key={d.dimension} className="flex items-center gap-3">
-              <span className="w-40 text-sm text-[var(--muted-foreground)]">
-                {DIM_LABELS[d.dimension] || d.dimension}
-              </span>
-              <div className="h-3 flex-1 rounded-full bg-[var(--border)]">
-                <div
-                  className="h-3 rounded-full bg-[var(--accent)]"
-                  style={{ width: `${d.average_score}%` }}
-                />
-              </div>
-              <span className="w-10 text-right text-sm font-medium">{d.average_score}</span>
-            </div>
-          ))}
+          {[...data.dimension_averages]
+            .sort((a, b) => a.average_score - b.average_score)
+            .map((d) => {
+              const score = d.average_score;
+              const barColor =
+                score < 60
+                  ? "bg-red-500"
+                  : score < 75
+                    ? "bg-amber-500"
+                    : "bg-emerald-500";
+              return (
+                <div key={d.dimension} className="flex items-center gap-3">
+                  <span className="w-40 text-sm text-[var(--muted-foreground)]">
+                    {DIM_LABELS[d.dimension] || d.dimension}
+                  </span>
+                  <div className="h-3 flex-1 rounded-full bg-[var(--border)]">
+                    <div
+                      className={`h-3 rounded-full ${barColor}`}
+                      style={{ width: `${Math.min(score, 100)}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`w-10 text-right text-sm font-medium tabular-nums ${
+                      score < 60 ? "text-red-600" : ""
+                    }`}
+                  >
+                    {score.toFixed(1)}
+                  </span>
+                </div>
+              );
+            })}
         </div>
       </div>
 
-      {/* Trend chart */}
-      {trendPoints.length > 1 && (
+      {/* Trend chart — only shown once there is at least one data point.
+          Includes Y-axis scale labels and reference gridlines. */}
+      {trendPoints.length > 0 ? (
         <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-6">
-          <h2 className="mb-3 text-sm font-semibold">Score trend (last {trendPoints.length} days)</h2>
+          <h2 className="mb-3 text-sm font-semibold">
+            Average risk score trend
+            <span className="ml-2 font-normal text-[var(--muted-foreground)]">
+              ({trendPoints.length} recording{trendPoints.length === 1 ? "" : "s"})
+            </span>
+          </h2>
           <svg
-            viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+            viewBox={`0 0 ${chartWidth + 30} ${chartHeight + 10}`}
             className="w-full"
-            style={{ maxHeight: 160 }}
+            style={{ maxHeight: 180 }}
+            role="img"
+            aria-label="Average risk score trend chart"
           >
-            <path d={pathD} fill="none" stroke="var(--accent)" strokeWidth="2" />
-            {trendPoints.map((p, i) => {
-              const x = (i / Math.max(trendPoints.length - 1, 1)) * chartWidth;
-              const y = chartHeight - ((p.avg_score - minScore) / range) * chartHeight;
-              return <circle key={i} cx={x} cy={y} r="3" fill="var(--accent)" />;
+            {/* Horizontal reference gridlines at 60 / 80 / 100 */}
+            {[60, 80, 100].map((v) => {
+              const y = yFor(v);
+              if (y < 0 || y > chartHeight) return null;
+              return (
+                <g key={v}>
+                  <line
+                    x1="30"
+                    y1={y}
+                    x2={chartWidth + 30}
+                    y2={y}
+                    stroke="var(--border)"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                  />
+                  <text x="26" y={y + 3} textAnchor="end" fontSize="9" fill="var(--muted-foreground)">
+                    {v}
+                  </text>
+                </g>
+              );
             })}
+            {/* Filled area + line */}
+            {areaD && <path d={areaD} fill="var(--accent)" opacity="0.12" />}
+            <path d={pathD} fill="none" stroke="var(--accent)" strokeWidth="2" />
+            {/* Data points */}
+            {trendPoints.map((p, i) => (
+              <circle key={i} cx={xFor(i) + 30} cy={yFor(p.avg_score)} r="3" fill="var(--accent)" />
+            ))}
           </svg>
           <div className="mt-1 flex justify-between text-xs text-[var(--muted-foreground)]">
             <span>{trendPoints[0]?.recorded_at.slice(0, 10)}</span>
             <span>{trendPoints[trendPoints.length - 1]?.recorded_at.slice(0, 10)}</span>
           </div>
+          {trendPoints.length < 3 && (
+            <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+              Trend will develop as more risk scores are recorded over time.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-6 text-center">
+          <p className="text-sm text-[var(--muted-foreground)]">
+            No risk-score history yet. The trend chart will appear once scores are recorded.
+          </p>
         </div>
       )}
     </div>
