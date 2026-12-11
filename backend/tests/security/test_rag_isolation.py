@@ -36,6 +36,15 @@ async def session():
 @pytest_asyncio.fixture
 async def isolated_companies(session: AsyncSession):
     """Two companies with IDENTICAL KB content — worst-case isolation test."""
+    # Clear N3 assessment personal rows first (FK to user_accounts).
+    from sqlalchemy import text
+
+    await session.execute(
+        text(
+            "TRUNCATE reassessment_schedules, assessment_results, "
+            "attempt_answers, assessment_attempts CASCADE"
+        )
+    )
     for model in (DocumentEmbedding, UserAccount, Employee, Department, Company):
         await session.execute(model.__table__.delete())
     await session.commit()

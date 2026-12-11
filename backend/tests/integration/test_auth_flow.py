@@ -30,8 +30,16 @@ async def session():
 async def test_user(session: AsyncSession):
     """Create a test user for auth tests."""
     # Clean previous test data (order matters: FK constraints)
+    from sqlalchemy import text
+
     from app.models.company import Company
 
+    await session.execute(
+        text(
+            "TRUNCATE reassessment_schedules, assessment_results, "
+            "attempt_answers, assessment_attempts CASCADE"
+        )
+    )
     await session.execute(RefreshSession.__table__.delete())
     await session.execute(UserAccount.__table__.delete())
     await session.execute(Company.__table__.delete())

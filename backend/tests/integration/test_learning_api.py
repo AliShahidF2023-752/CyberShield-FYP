@@ -72,6 +72,14 @@ async def auth_client(client: AsyncClient, session_factory):
 
     async with session_factory() as s:
         # Clean prior learning + user data (FK-safe order: personal first)
+        from sqlalchemy import text
+
+        await s.execute(
+            text(
+                "TRUNCATE reassessment_schedules, assessment_results, "
+                "attempt_answers, assessment_attempts CASCADE"
+            )
+        )
         for tbl in (
             LessonProgress.__table__, CourseProgress.__table__, Enrollment.__table__,
             LearningPathItem.__table__, LearningPath.__table__,

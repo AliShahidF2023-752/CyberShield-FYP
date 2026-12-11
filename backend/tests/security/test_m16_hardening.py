@@ -36,6 +36,15 @@ async def session():
 @pytest_asyncio.fixture
 async def two_orgs(session: AsyncSession):
     """Two companies with users for cross-tenant tests."""
+    # Clear N3 assessment personal rows first (FK to user_accounts).
+    from sqlalchemy import text
+
+    await session.execute(
+        text(
+            "TRUNCATE reassessment_schedules, assessment_results, "
+            "attempt_answers, assessment_attempts CASCADE"
+        )
+    )
     for model in (
         RiskProfile,
         AuditLog,
