@@ -4,10 +4,10 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-09T12:45:00+05:00
+2026-12-12T02:30:00+05:00
 
 ## Current milestone
-**M1 — Foundation** ✅ **COMPLETE**. All deliverables verified:
+**N1 — Identity and scopes** ✅ **COMPLETE** (commit 2e6e859). See handover below.
 - Git repo initialized with 3 commits
 - Backend skeleton (FastAPI app factory, config, logging, errors, health/ready endpoints) — 4 tests passing
 - Native setup scripts (setup.sh, dev.sh, check.sh) — syntax verified, setup.sh ran successfully
@@ -149,3 +149,41 @@ full privacy test suite. All old login/RBAC tests must still pass.
 **Open questions:** none blocking (safest options recorded in DECISIONS.md).
 
 **Commands:** backend uvicorn :8001; frontend npm run dev :5173; seed via scripts/seed.py.
+
+---
+
+## 2026-12-12 — Direction update N1 COMPLETE (identity + scopes)
+
+**Done (commit 2e6e859):**
+- Additive reversible migration `n1a3f5c7d9e2` (users, memberships, platform_roles,
+  legacy_user_map, share_grants; employees.user_id FK). Proven upgrade→downgrade→upgrade
+  on a DB copy (cybershield_migtest); applied to live DB (users/memberships/legacy_map = 52).
+- Global identity models in `app/models/identity.py` (User, Membership, PlatformRoleRow,
+  LegacyUserMap, ShareGrant). Old `user_accounts` kept, never dropped.
+- `app/services/identity.py`: register_individual, verify_email, register_organisation,
+  accept invitation, leave org, switch context, TOTP MFA (pyotp; encrypted secret, hashed
+  recovery codes).
+- `app/repositories/personal_scoped.py`: owner-scoped repo, 404-not-403 across users.
+- JWT `create_access_token` gained backward-compatible `ctx` + `membership_id` claims.
+- `app/api/v1/identity.py`: 9 rate-limited, non-enumerating endpoints registered in main.py.
+- Tests: 19 privacy (tests/security/test_identity_privacy.py) + 10 integration API
+  (tests/integration/test_identity_api.py).
+- requirements.txt updated (pyotp, pgvector, argon2-cffi, PyJWT, slowapi, email_validator);
+  docs/THIRD_PARTY.md records pyotp (MIT).
+
+**Baseline after N1:** pytest **367 passed / 2 skipped** (was 338 — never dropped);
+ruff clean; mypy 117 files clean; bandit clean (nosec on 3 low-severity false positives).
+
+**Decisions recorded in DECISIONS.md:** invitation acceptance auto-activates the account
+(the invite proved mailbox access) but defers membership creation to N2's token flow;
+ShareGrant is the sole org→personal path; PersonalScopedRepository returns 404 not 403.
+
+**Next:** N2 — Learning Center (Part 5.1): schema, migrate 12 modules/questions with
+legacy_training_map, authoring/review workflow, learner UI, progress, paths, seed content,
+preserve public token training links.
+
+**Open questions:** consent-on-join screen + "What my organisation can see" page are
+backend-ready (org-visibility endpoint) but the frontend pages land with N15 portals.
+
+**Commands:** backend `uvicorn app.main:app --host 127.0.0.1 --port 8001`; frontend
+`npm run dev` :5173; tests `pytest -p no:cacheprovider -q` (kill :8001 first to avoid DB hang).

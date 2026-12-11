@@ -84,3 +84,16 @@ Additional N0 calls:
 - Migration style: additive Alembic, reversible + data-preserving, tested on a DB copy
   (upgrade/downgrade/upgrade) before touching the demo DB.
 - Milestone order confirmed N0→N16; N1 (identity) first because every later feature scopes against it.
+
+## N1 decisions (2026-12-12)
+11. **Invitation acceptance auto-activates the account** (the invite link already proved mailbox
+    access) but deliberately does NOT create the membership — that belongs to N2's invitation-token
+    flow. Safest option per Part 0 rule 6. Alternatives considered: require re-verification (rejected:
+    redundant); create membership inline (rejected: no token plumbing yet).
+12. **ShareGrant is the sole org→personal-data path** (Part 2 N-1). PersonalScopedRepository returns
+    404 (not 403) across users so existence never leaks.
+13. **Global identity is additive**: `user_accounts` is retained and never dropped; `legacy_user_map`
+    preserves old→new ids; JWT gains `ctx`/`membership_id` claims with backward-compatible defaults so
+    every existing login/RBAC test keeps passing (baseline 338→367, never dropped).
+14. **Migration reversibility proven with `downgrade -1`** (not `base` — base reverts ALL migrations
+    including user_accounts, which is correct Alembic semantics but a misleading probe).

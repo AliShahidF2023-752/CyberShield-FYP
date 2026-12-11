@@ -2,6 +2,35 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N1] 2026-12-12 — Identity and scopes (direction update Part 3)
+
+### Added
+- **Global identity model** (`app/models/identity.py`): `User` (global, case-insensitive unique email),
+  `Membership` (User↔Company with role/department/consent), `PlatformRoleRow` (super_admin),
+  `LegacyUserMap`, `ShareGrant` (the ONLY org→personal-item path; per-item, revocable, audited).
+  `employees.user_id` nullable FK so a roster entry can be claimed by a real account.
+- **Additive reversible migration** `n1a3f5c7d9e2` — creates users/memberships/platform_roles/
+  legacy_user_map/share_grants + 4 enums + employees.user_id; backfills from user_accounts; leaves
+  user_accounts untouched. Proven upgrade→downgrade→upgrade on a DB copy; applied to live DB.
+- **Identity service** (`app/services/identity.py`): individual registration + email verification,
+  org registration, invitation acceptance, leaving an org, context switching, TOTP MFA (pyotp;
+  encrypted secret at rest, hashed recovery codes).
+- **PersonalScopedRepository** (`app/repositories/personal_scoped.py`): owner-scoped queries,
+  404-not-403 across users (no existence leak).
+- **Identity API** (`app/api/v1/identity.py`, 9 rate-limited non-enumerating endpoints): register,
+  register-organisation, accept-invitation, login, switch-context, mfa/setup, mfa/verify,
+  org-visibility (N-2 transparency), verify-email.
+- **JWT contexts**: `create_access_token` gained backward-compatible `ctx` + `membership_id` claims.
+- **Tests**: 19 privacy (tests/security/test_identity_privacy.py) + 10 integration API
+  (tests/integration/test_identity_api.py). Baseline 338→**367 passed / 2 skipped** (never dropped).
+- **Dependencies**: pyotp 2.12.5 (MIT) added to requirements.txt + docs/THIRD_PARTY.md; also pinned
+  pgvector, argon2-cffi, PyJWT, slowapi, email_validator that were installed but undeclared.
+
+### Changed
+- DECISIONS.md records N1 decisions 11–14; progress.md handover note added; requirements.txt synced.
+
+## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
+
 ### Added
 - **M16a** (commit `ad19523`): security hardening suite — 10-section test file covering password storage (Argon2id), tenant isolation, role escalation, security headers (CSP frame-ancestors 'none', script-src 'self'), rate limiting (login 5/15min, assistant 30/h, public landing 60/h, report 20/h), SSRF, XSS (bleach raises on forbidden tags), token security, audit immutability, secrets hygiene. 40 passed + 2 skipped.
 - **M16b** (commit `8e1b238`): Playwright E2E suite — full 10-minute demo flow (admin login → org → campaign → launch → Mailpit → tracking link → risk → report export+download → audit → notifications). Rate-limiter guard (test.skip on 429). Wired reports/notifications/audit/settings/assistant routers into main.py (were defined but never included). Fixed campaigns.py + ai.py dict-style user access → UserAccount attributes. Added GET /admin/departments. Vite /api proxy. Seed.py real Argon2id hash.
