@@ -11,6 +11,17 @@ from app.models.company_settings import CompanySettings
 from app.models.department import Department
 from app.models.document_embedding import DocumentEmbedding
 from app.models.employee import ConsentStatus, Employee, EnrollmentStatus
+from app.models.identity import (
+    LegacyUserMap,
+    Membership,
+    MembershipRole,
+    MembershipStatus,
+    PlatformRole,
+    PlatformRoleRow,
+    ShareGrant,
+    User,
+    UserStatus,
+)
 from app.models.llm_call_log import LLMCallLog
 from app.models.notification import Notification, NotificationType
 from app.models.password_reset import PasswordResetToken
@@ -61,10 +72,16 @@ __all__ = [
     "EventSource",
     "EventType",
     "LLMCallLog",
+    "LegacyUserMap",
+    "Membership",
+    "MembershipRole",
+    "MembershipStatus",
     "ModuleTopic",
     "Notification",
     "NotificationType",
     "PasswordResetToken",
+    "PlatformRole",
+    "PlatformRoleRow",
     "QuestionType",
     "RefreshSession",
     "ReportJob",
@@ -78,6 +95,7 @@ __all__ = [
     "ScanStatus",
     "ScenarioType",
     "SecurityEvent",
+    "ShareGrant",
     "SubmittedByType",
     "TemplateVersion",
     "TrainingAssignment",
@@ -86,6 +104,8 @@ __all__ = [
     "TrainingQuestion",
     "URLScan",
     "URLVerdict",
+    "User",
     "UserAccount",
     "UserRole",
+    "UserStatus",
 ]

@@ -22,6 +22,7 @@ Every dependency family used by CyberShield, its licence, and what it provides. 
 | celery | 5.4.0 | BSD-3 | Background tasks |
 | redis | 5.2.1 | MIT | Broker + rate-limit store |
 | slowapi | 0.1.9 | Apache-2.0 | Rate limiting |
+| pyotp | 2.12.5 | MIT | TOTP MFA (N1) |
 | jinja2 | 3.1.5 | BSD-3 | Server-rendered public pages |
 | structlog | 24.4.0 | Apache-2.0/MIT | Structured logging |
 | aiosmtplib | 3.0.2 | MIT | Async SMTP (Mailpit in dev) |

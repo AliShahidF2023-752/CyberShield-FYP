@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,3 +43,8 @@ class Employee(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin):
     )
     consent_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     consent_policy_version: Mapped[str | None] = mapped_column(String(120))
+    # N1: a roster entry can be claimed by a real global account via an
+    # invitation. Nullable — most roster rows have no login yet.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), index=True
+    )
