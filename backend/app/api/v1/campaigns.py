@@ -218,7 +218,7 @@ async def _audit_campaign(
             )
         )
         await session.commit()
-    except Exception:  # pragma: no cover - audit must never break the action
+    except Exception:  # nosec B110 - pragma: no cover - audit must never break the action
         pass
 
 

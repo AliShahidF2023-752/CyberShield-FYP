@@ -43,7 +43,10 @@ enrolBtn.addEventListener("click", async () => {
     const result = await enrol(token, instanceId, true, "1.0.0");
 
     if (result.status === "enrolled") {
-      // Store salt + enrolment state
+      // Store the enrolment token as the extension's API credential — the
+      // backend authenticates /browser/verdict, /events and /policy with it
+      // (the extension has no web-app JWT). Also store salt + state.
+      await chrome.storage.local.set({ access_token: token });
       const policy = await fetchPolicy();
       await setState({
         enrolled: true,

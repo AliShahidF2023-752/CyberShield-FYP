@@ -89,6 +89,57 @@ async def require_manager_or_above(
     return user
 
 
+class BrowserExtensionContext:
+    """Authenticated browser-extension context (enrollment-token based).
+
+    The extension authenticates with its enrolment token (not a user JWT),
+    because it runs in a separate browser context with no web-app session.
+    """
+
+    __slots__ = ("company_id", "employee_id", "enrollment")
+
+    def __init__(self, enrollment: Any) -> None:
+        self.enrollment = enrollment
+        self.employee_id = enrollment.employee_id
+        self.company_id = enrollment.company_id
+
+
+async def get_browser_extension(
+    token: str = Depends(oauth2_scheme),
+    session: AsyncSession = Depends(get_session),
+) -> BrowserExtensionContext:
+    """Dependency: authenticate the browser extension via its enrolment token.
+
+    The Bearer token is the raw enrolment token the user pasted into the
+    extension popup. We hash it and look up the enabled, consented
+    BrowserEnrollment row. Raises 401 if the token is unknown/disabled.
+    """
+    from sqlalchemy import or_
+
+    from app.models.browser import BrowserEnrollment
+    from app.services.browser import hash_enrollment_token
+
+    token_hash = hash_enrollment_token(token)
+    result = await session.execute(
+        select(BrowserEnrollment).where(
+            or_(
+                BrowserEnrollment.enrollment_token_hash == token_hash,
+                BrowserEnrollment.issued_token_hash == token_hash,
+            ),
+            BrowserEnrollment.enabled.is_(True),
+            BrowserEnrollment.consent_confirmed.is_(True),
+        )
+    )
+    enrollment = result.scalar_one_or_none()
+    if enrollment is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or disabled enrolment token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return BrowserExtensionContext(enrollment)
+
+
 def parse_uuid(value: str, name: str = "id") -> uuid.UUID:
     """Parse a UUID path parameter, raising 422 (not 500) on malformed input."""
     try:

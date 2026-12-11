@@ -59,7 +59,7 @@ async def _audit(
             )
         )
         await session.commit()
-    except Exception:  # pragma: no cover - audit must never break the action
+    except Exception:  # nosec B110 - pragma: no cover - audit must never break the action
         pass
 
 
@@ -218,7 +218,7 @@ async def create_employee(
         status_code = 409 if "already exists" in error else 400
         raise HTTPException(status_code=status_code, detail=error)
 
-    assert employee is not None  # error is None ⇒ employee is set
+    assert employee is not None  # nosec B101 - error is None ⇒ employee is set
     await session.commit()  # Persist the employee before best-effort audit
     await _audit(
         session,
