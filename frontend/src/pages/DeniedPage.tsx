@@ -11,7 +11,9 @@ export default function DeniedPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-canvas">
       <div className="max-w-md text-center p-8">
-        <div className="text-5xl mb-4">🔒</div>
+        <div className="mb-4 flex justify-center">
+          <span className="material-symbols-outlined text-5xl text-slate-400">lock</span>
+        </div>
         <h1 className="text-2xl font-bold text-slate-800 mb-2">Access denied</h1>
         <p className="text-slate-500 mb-6">
           You don&apos;t have permission to view this page.

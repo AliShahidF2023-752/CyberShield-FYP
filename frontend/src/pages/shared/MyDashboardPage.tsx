@@ -227,8 +227,9 @@ export default function MyDashboardPage() {
         </div>
 
         {summary.flagged && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-            ⚠️ Flagged for extra training{summary.flag_reason ? `: ${summary.flag_reason}` : ""}
+          <div className="mt-4 flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+            <span className="material-symbols-outlined text-[18px] shrink-0">warning</span>
+            <span>Flagged for extra training{summary.flag_reason ? `: ${summary.flag_reason}` : ""}</span>
           </div>
         )}
 
