@@ -12,6 +12,7 @@ from app.api.public import router as public_router
 from app.api.public_training import router as public_training_router
 from app.api.v1.admin import router as admin_router
 from app.api.v1.ai import router as ai_router
+from app.api.v1.assessments import router as assessments_router
 from app.api.v1.assistant import router as assistant_router
 from app.api.v1.audit import router as audit_router
 from app.api.v1.auth import limiter
@@ -113,6 +114,7 @@ def create_app() -> FastAPI:
     app.include_router(me_router, prefix=settings.api_v1_prefix)
     app.include_router(platform_router, prefix=settings.api_v1_prefix)
     app.include_router(learning_router, prefix=settings.api_v1_prefix)
+    app.include_router(assessments_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:
