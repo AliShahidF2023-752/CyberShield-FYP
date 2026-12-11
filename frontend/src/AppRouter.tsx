@@ -11,6 +11,7 @@ import LoginPage from "./pages/LoginPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SessionExpiredPage from "./pages/SessionExpiredPage";
 import DeniedPage from "./pages/DeniedPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import ManagerDashboardPage from "./pages/ManagerDashboardPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import CampaignResultsPage from "./pages/admin/CampaignResultsPage";
@@ -51,6 +52,10 @@ const router = createBrowserRouter([
   { path: "/session-expired", element: <SessionExpiredPage /> },
   { path: "/denied", element: <DeniedPage /> },
   { path: "/", element: <RootRedirect /> },
+
+  // Catch-all 404 — any unmatched route shows a branded page instead of
+  // React Router's raw developer error boundary.
+  { path: "*", element: <NotFoundPage /> },
 
   // Authenticated routes
   {
