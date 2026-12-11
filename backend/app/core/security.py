@@ -64,8 +64,16 @@ def create_access_token(
     company_id: uuid.UUID,
     department_id: uuid.UUID | None = None,
     team_scope: bool = False,
+    ctx: str = "org",
+    membership_id: uuid.UUID | None = None,
 ) -> str:
-    """Create a signed JWT access token with tenant + role claims (spec §6, M3 contract)."""
+    """Create a signed JWT access token with tenant + role claims (spec §6, M3 contract).
+
+    N1 adds context claims: ``ctx`` ("personal" | "org"), ``company_id`` is
+    null/zero-uuid in personal context, and ``membership_id`` ties the token to
+    a specific membership. Defaults keep the old org-context behaviour so
+    existing callers and tests are unaffected.
+    """
     s = get_settings()
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
@@ -74,6 +82,8 @@ def create_access_token(
         "company_id": str(company_id),
         "department_id": str(department_id) if department_id else None,
         "team_scope": team_scope,
+        "ctx": ctx,
+        "membership_id": str(membership_id) if membership_id else None,
         "iat": now,
         "exp": now + timedelta(minutes=s.access_token_expire_minutes),
         "jti": str(uuid.uuid4()),

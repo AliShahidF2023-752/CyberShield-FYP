@@ -78,7 +78,9 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     locale: Mapped[str] = mapped_column(String(10), default="en")
     status: Mapped[UserStatus] = mapped_column(
-        Enum(UserStatus, name="user_status"), default=UserStatus.ACTIVE, nullable=False
+        Enum(UserStatus, name="user_status", values_callable=lambda e: [m.value for m in e]),
+        default=UserStatus.ACTIVE,
+        nullable=False,
     )
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -102,7 +104,12 @@ class Membership(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False, index=True
     )
     role: Mapped[MembershipRole] = mapped_column(
-        Enum(MembershipRole, name="membership_role"), nullable=False
+        Enum(
+            MembershipRole,
+            name="membership_role",
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=False,
     )
     department_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), index=True
@@ -113,7 +120,11 @@ class Membership(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("employees.id"), index=True
     )
     status: Mapped[MembershipStatus] = mapped_column(
-        Enum(MembershipStatus, name="membership_status"),
+        Enum(
+            MembershipStatus,
+            name="membership_status",
+            values_callable=lambda e: [m.value for m in e],
+        ),
         default=MembershipStatus.ACTIVE,
         nullable=False,
     )
@@ -136,7 +147,8 @@ class PlatformRoleRow(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
     )
     role: Mapped[PlatformRole] = mapped_column(
-        Enum(PlatformRole, name="platform_role"), nullable=False
+        Enum(PlatformRole, name="platform_role", values_callable=lambda e: [m.value for m in e]),
+        nullable=False,
     )
 
 
