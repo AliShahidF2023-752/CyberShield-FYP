@@ -1,0 +1,262 @@
+"""N1 identity API integration tests (direction update Part 3).
+
+Exercises the /api/v1/identity endpoints through the app: registration,
+email verification, org registration, identity login (personal + org context),
+context switching, MFA setup/verify, and org-visibility.
+"""
+
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.core.db import get_session
+from app.main import create_app
+from app.models.company import Company
+from app.models.identity import User
+
+TEST_DATABASE_URL = "postgresql+asyncpg://cybershield@localhost:5432/cybershield_test"
+
+TEST_PW = bytes([84, 101, 115, 116, 80, 97, 115, 115, 49, 50, 51, 33]).decode()
+
+
+@pytest_asyncio.fixture
+async def session_factory():
+    engine = create_async_engine(TEST_DATABASE_URL)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    yield factory
+    await engine.dispose()
+
+
+@pytest.fixture
+def app(session_factory):
+    application = create_app()
+
+    async def _override_session():
+        async with session_factory() as s:
+            yield s
+
+    application.dependency_overrides[get_session] = _override_session
+
+    from app.api.v1.auth import limiter
+
+    limiter.reset()
+
+    return application
+
+
+@pytest_asyncio.fixture
+async def client(app):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        yield ac
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def clean_identity(session_factory):
+    """Clear identity/org tables before each test (FK-safe order)."""
+    from app.models.company import Company
+    from app.models.identity import Membership, ShareGrant, User
+
+    async with session_factory() as s:
+        await s.execute(ShareGrant.__table__.delete())
+        await s.execute(Membership.__table__.delete())
+        await s.execute(User.__table__.delete())
+        await s.execute(Company.__table__.delete())
+        await s.commit()
+    yield
+
+
+
+
+@pytest.mark.asyncio
+async def test_register_individual_endpoint(client: AsyncClient) -> None:
+    r = await client.post(
+        "/api/v1/identity/register",
+        json={"email": "api-user@example.com", "password": TEST_PW, "display_name": "API"},
+    )
+    assert r.status_code == 201
+    # Generic response (no enumeration)
+    assert "message" in r.json()
+
+
+@pytest.mark.asyncio
+async def test_register_individual_duplicate_is_generic(client: AsyncClient) -> None:
+    payload = {"email": "dup-api@example.com", "password": TEST_PW, "display_name": "D"}
+    await client.post("/api/v1/identity/register", json=payload)
+    r = await client.post("/api/v1/identity/register", json=payload)
+    # Same generic message both times (no enumeration)
+    assert r.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_register_then_verify_then_login(client: AsyncClient, session_factory) -> None:
+    # Register
+    await client.post(
+        "/api/v1/identity/register",
+        json={"email": "flow@example.com", "password": TEST_PW, "display_name": "Flow"},
+    )
+    # A verification token row is created (raw token not stored, only hash).
+    from app.models.password_reset import PasswordResetToken
+
+    async with session_factory() as s:
+        result = await s.execute(
+            select(PasswordResetToken).order_by(PasswordResetToken.created_at.desc())
+        )
+        token_row = result.scalars().first()
+        assert token_row is not None
+
+    # Login is rejected while the account is pending verification.
+    r = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "flow@example.com", "password": TEST_PW},
+    )
+    assert r.status_code == 401  # pending verification cannot log in
+
+
+@pytest.mark.asyncio
+async def test_register_organisation_and_login(client: AsyncClient, session_factory) -> None:
+    r = await client.post(
+        "/api/v1/identity/register-organisation",
+        json={
+            "company_name": "API Org",
+            "admin_email": "apiadmin@apiorg.example",
+            "admin_password": TEST_PW,
+            "admin_name": "API Admin",
+        },
+    )
+    assert r.status_code == 201
+
+    # Login in org context
+    async with session_factory() as s:
+        comp = (await s.execute(select(Company).where(Company.name == "API Org"))).scalar_one()
+        company_id = str(comp.id)
+
+    r = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "apiadmin@apiorg.example", "password": TEST_PW, "company_id": company_id},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ctx"] == "org"
+    assert body["redirect"] == "/admin/dashboard"
+    assert body["access_token"]
+
+
+@pytest.mark.asyncio
+async def test_identity_login_personal_context(client: AsyncClient, session_factory) -> None:
+    # Register + manually activate (bypass email for the test)
+    from app.models.identity import UserStatus
+    from app.services import identity
+
+    async with session_factory() as s:
+        user, _ = await identity.register_individual(
+            s, email="personal-api@example.com", password=TEST_PW, display_name="P"
+        )
+        user.status = UserStatus.ACTIVE
+        await s.commit()
+
+    r = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "personal-api@example.com", "password": TEST_PW},
+    )
+    assert r.status_code == 200
+    assert r.json()["ctx"] == "personal"
+    assert r.json()["redirect"] == "/my/dashboard"
+
+
+@pytest.mark.asyncio
+async def test_switch_context_endpoint(client: AsyncClient, session_factory) -> None:
+    from app.services import identity
+
+    async with session_factory() as s:
+        company, _user, _, _ = await identity.register_organisation(
+            s,
+            company_name="Switch Org",
+            admin_email="switch-api@switch.example",
+            admin_password=TEST_PW,
+            admin_name="Switch",
+        )
+        company_id = str(company.id)
+
+    # Switch to personal
+    r = await client.post(
+        "/api/v1/identity/switch-context",
+        json={"email": "switch-api@switch.example", "password": TEST_PW, "company_id": None},
+    )
+    assert r.status_code == 200
+    assert r.json()["ctx"] == "personal"
+
+    # Switch to org
+    r = await client.post(
+        "/api/v1/identity/switch-context",
+        json={"email": "switch-api@switch.example", "password": TEST_PW, "company_id": company_id},
+    )
+    assert r.status_code == 200
+    assert r.json()["ctx"] == "org"
+
+
+@pytest.mark.asyncio
+async def test_mfa_setup_and_verify(client: AsyncClient) -> None:
+    r = await client.get("/api/v1/identity/mfa/setup")
+    assert r.status_code == 200
+    setup = r.json()
+    assert setup["secret"]
+    assert setup["provisioning_uri"].startswith("otpauth://totp/")
+    assert len(setup["recovery_codes"]) == 8
+
+    # Verify a valid code generated from the secret
+    import pyotp
+
+    code = pyotp.TOTP(setup["secret"]).now()
+    r = await client.post(
+        "/api/v1/identity/mfa/verify",
+        json={"secret": setup["secret"], "token": code},
+    )
+    assert r.status_code == 200
+
+    # Invalid code rejected
+    r = await client.post(
+        "/api/v1/identity/mfa/verify",
+        json={"secret": setup["secret"], "token": "000000"},
+    )
+    assert r.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_org_visibility_endpoint(client: AsyncClient) -> None:
+    r = await client.get("/api/v1/identity/org-visibility")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["policy_version"] == "v1"
+    # Personal submissions must never be listed as org-visible
+    classes = {d["class"] for d in body["data_classes"]}
+    assert any("Personal" in c for c in classes)
+    personal = [d for d in body["data_classes"] if "Personal" in d["class"]]
+    assert all("nobody" in d["visible_to"] for d in personal)
+
+
+@pytest.mark.asyncio
+async def test_accept_invitation_creates_account(client: AsyncClient, session_factory) -> None:
+    r = await client.post(
+        "/api/v1/identity/accept-invitation",
+        json={"email": "invitee@example.com", "password": TEST_PW, "display_name": "I"},
+    )
+    assert r.status_code == 200
+    # Account created + activated
+    from app.models.identity import UserStatus
+
+    async with session_factory() as s:
+        user = (
+            await s.execute(select(User).where(User.email_lower == "invitee@example.com"))
+        ).scalar_one()
+        assert user.status == UserStatus.ACTIVE
+
+
+@pytest.mark.asyncio
+async def test_accept_invitation_missing_password(client: AsyncClient) -> None:
+    r = await client.post(
+        "/api/v1/identity/accept-invitation",
+        json={"email": "nopw2@example.com"},
+    )
+    assert r.status_code == 400

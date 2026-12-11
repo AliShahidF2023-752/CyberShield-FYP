@@ -23,7 +23,6 @@ from app.models.identity import (
     Membership,
     MembershipRole,
     MembershipStatus,
-    PlatformRole,
     PlatformRoleRow,
     ShareGrant,
     User,
@@ -32,8 +31,8 @@ from app.models.identity import (
 from app.repositories.personal_scoped import PersonalScopedRepository
 from app.services import identity
 from app.services.identity import (
-    IdentityError,
     EmailAlreadyRegisteredError,
+    IdentityError,
     generate_mfa_secret,
     generate_recovery_codes,
     mfa_provisioning_uri,
@@ -426,5 +425,5 @@ async def test_personal_repo_rejects_foreign_owner(clean: AsyncSession) -> None:
     foreign = ShareGrant(
         owner_user_id=uuid.uuid4(), item_type="case", item_id=uuid.uuid4(), company_id=None
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="owner"):
         await repo.add(foreign)

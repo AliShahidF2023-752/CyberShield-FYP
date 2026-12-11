@@ -19,6 +19,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.browser import router as browser_router
 from app.api.v1.campaigns import router as campaigns_router
 from app.api.v1.dashboard import router as dashboard_router
+from app.api.v1.identity import router as identity_router
 from app.api.v1.me import router as me_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.platform import router as platform_router
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
 
     # Auth routes
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
+    app.include_router(identity_router, prefix=settings.api_v1_prefix)
 
     # Admin routes (org management)
     app.include_router(admin_router, prefix=settings.api_v1_prefix)

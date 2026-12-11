@@ -1,0 +1,71 @@
+"""Identity API schemas (N1 — registration, invitations, MFA, context)."""
+
+import uuid
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+class RegisterIndividualRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    display_name: str = Field(..., min_length=1, max_length=120)
+
+
+class RegisterOrganisationRequest(BaseModel):
+    company_name: str = Field(..., min_length=1, max_length=120)
+    admin_email: EmailStr
+    admin_password: str = Field(..., min_length=8, max_length=128)
+    admin_name: str = Field(..., min_length=1, max_length=120)
+
+
+class AcceptInvitationRequest(BaseModel):
+    email: EmailStr
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+    display_name: str | None = Field(default=None, max_length=120)
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(..., min_length=32, max_length=128)
+
+
+class IdentityLoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    # Optional: target a specific organisation context. None = personal.
+    company_id: uuid.UUID | None = None
+
+
+class IdentityLoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    redirect: str
+    ctx: str
+    user: dict[str, str | uuid.UUID | None]
+
+
+class SwitchContextRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    company_id: uuid.UUID | None = None
+
+
+class MfaSetupResponse(BaseModel):
+    secret: str
+    provisioning_uri: str
+    recovery_codes: list[str]
+
+
+class MfaVerifyRequest(BaseModel):
+    secret: str = Field(..., min_length=16, max_length=128)
+    token: str = Field(..., min_length=6, max_length=6)
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
+class OrgVisibilityResponse(BaseModel):
+    """What my organisation can see (direction rule N-2)."""
+
+    policy_version: str
+    data_classes: list[dict[str, str]]
