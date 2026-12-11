@@ -1,5 +1,20 @@
 """Database models — all Part G entities."""
 
+from app.models.assessment import (
+    AssessmentAttempt,
+    AssessmentDefinition,
+    AssessmentResult,
+    AssessmentType,
+    AttemptAnswer,
+    QuestionBank,
+    QuestionForm,
+    QuestionSource,
+    QuestionStatus,
+    ReassessmentSchedule,
+)
+from app.models.assessment import (
+    QuestionType as BankQuestionType,
+)
 from app.models.audit_log import AuditLog
 from app.models.browser import BrowserEnrollment, BrowserSecurityEvent
 from app.models.campaign import Campaign, CampaignStatus, DeliveryChannel
@@ -71,9 +86,15 @@ from app.models.user_account import UserAccount, UserRole
 
 __all__ = [
     "ApprovalStatus",
+    "AssessmentAttempt",
+    "AssessmentDefinition",
+    "AssessmentResult",
+    "AssessmentType",
     "AssignmentStatus",
+    "AttemptAnswer",
     "Audience",
     "AuditLog",
+    "BankQuestionType",
     "Base",
     "BlockKind",
     "BrowserEnrollment",
@@ -120,7 +141,12 @@ __all__ = [
     "PasswordResetToken",
     "PlatformRole",
     "PlatformRoleRow",
+    "QuestionBank",
+    "QuestionForm",
+    "QuestionSource",
+    "QuestionStatus",
     "QuestionType",
+    "ReassessmentSchedule",
     "RefreshSession",
     "ReportJob",
     "ReportJobStatus",
