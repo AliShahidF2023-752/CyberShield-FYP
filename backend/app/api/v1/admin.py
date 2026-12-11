@@ -101,6 +101,7 @@ async def create_department(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
 
+    await session.commit()  # Persist the department before best-effort audit
     await _audit(
         session,
         company_id=user.company_id,
@@ -127,6 +128,7 @@ async def deactivate_department(
     if not success:
         raise HTTPException(status_code=409, detail=error)
 
+    await session.commit()  # Persist the deactivation before best-effort audit
     await _audit(
         session,
         company_id=user.company_id,
@@ -168,6 +170,7 @@ async def invite_manager(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
 
+    await session.commit()  # Persist the invited manager account
     return ManagerResponse.model_validate(user_account)
 
 
@@ -184,6 +187,7 @@ async def deactivate_manager(
     if not success:
         raise HTTPException(status_code=409, detail=error)
 
+    await session.commit()  # Persist the deactivation before best-effort audit
     return {"message": "Manager deactivated"}
 
 
@@ -215,6 +219,7 @@ async def create_employee(
         raise HTTPException(status_code=status_code, detail=error)
 
     assert employee is not None  # error is None ⇒ employee is set
+    await session.commit()  # Persist the employee before best-effort audit
     await _audit(
         session,
         company_id=user.company_id,
@@ -274,6 +279,7 @@ async def set_consent(
     if error or employee is None:
         raise HTTPException(status_code=404, detail=error or "Employee not found")
 
+    await session.commit()  # Persist the consent update before best-effort audit
     await _audit(
         session,
         company_id=user.company_id,
