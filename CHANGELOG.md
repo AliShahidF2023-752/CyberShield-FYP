@@ -2,6 +2,34 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N3] 2026-12-12 — Assessments (direction update Part 5.2)
+
+### Added
+- **Assessment schema** (`app/models/assessment.py` + migration `n3b5c7d9e2f4`, 6 tables):
+  question_bank (parallel forms A/B, item statistics), assessment_definitions, assessment_attempts
+  (append-only), attempt_answers (append-only), assessment_results, reassessment_schedules. Additive +
+  reversible (proven upgrade/downgrade/upgrade on a DB copy). Uses DO-block enum guards.
+- **Seed content** (`scripts/seed_assessments.py`, additive + idempotent): 130 original questions
+  across all 13 twin dimensions (10 per dimension, ≥8 required), alternating forms A/B, with
+  explanations and difficulty ratings; a baseline "Starting snapshot" definition (2 per dimension,
+  pass_mark 0, labelled non-comprehensive). Original/authored content.
+- **Assessment service + API** (`app/services/assessment.py`, `app/api/v1/assessments.py`, 6 routes):
+  list/get definitions, start attempt (frozen question set, NO answer key in the response), submit
+  (server-side scoring, per-dimension breakdown, item statistics, best-result marking, reassessment
+  scheduling), personal results, platform item statistics. Ownership boundary: a user cannot read or
+  submit another user's attempt (404, existence never leaks).
+- **Tests** (`tests/integration/test_assessment_api.py`, 9 tests): catalogue, detail, start with
+  no-answer-leak assertion, submit + score, results, double-submit 409, statistics aggregates-only,
+  unknown 404, and a cross-user privacy-boundary test.
+
+### Changed
+- Test fixtures that delete `user_accounts` now clear the assessment personal tables first
+  (FK order-independence).
+
+### Baseline
+- Test suite: 384 passed / 2 skipped (was 375 / 2 after N2). ruff clean, mypy 122 files clean,
+  bandit clean.
+
 ## [N2] 2026-12-12 — Learning Center (direction update Part 5.1)
 
 ### Added

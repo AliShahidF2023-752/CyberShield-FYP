@@ -116,3 +116,26 @@ Additional N0 calls:
     (spec Part 5.1 minimum). Content is original/authored.
 19. **slowapi limiter is reset per test** in `tests/conftest.py` — cross-test limiter pollution was
     causing the rate-limiting test to hang when integration tests ran first. Test isolation fix.
+
+## N3 decisions (2026-12-12)
+20. **Question bank stores the answer key server-side only** (`correct_json`); the assessment start
+    endpoint returns stems/options/difficulty and never the key. Scoring happens in `submit_attempt`
+    (Part 5.2 "client never receives the key"). A test asserts no answer field leaks in the response.
+21. **Baseline assessment is labelled a "Starting snapshot"** and is NOT pass/fail (pass_mark 0). Its
+    description states it is not a comprehensive evaluation and confidence is Low until more evidence
+    exists (Part 5.2 baseline labelling rules). Selection: 2 questions per twin dimension.
+22. **Parallel forms A/B** are assigned by alternating index within each dimension so study mode (N14)
+    can serve a different form on retest. The baseline starts attempts with `form=NONE` (accepts any
+    form); the selector prefers the requested form, then NONE, then A, then B, never repeating a id.
+23. **Assessment personal tables (attempts/answers/results/schedules) FK to `user_accounts.id`** and are
+    append-only by convention; results mark the latest as `is_best` and keep prior results. Item
+    statistics (`times_used`/`times_correct`) are updated per attempt and exposed only as platform
+    aggregates (no personal data) via `/assessments/statistics`.
+24. **Periodic reassessment** is scheduled on first submit: a `reassessment_schedules` row with a 90-day
+    default interval and a `due_at` (Part 5.2 "every N days, default 90"). A Beat reminder hook is a
+    later-milestone concern; the schedule row is the data hook.
+25. **Cross-test FK cleanup**: the new assessment personal tables FK to `user_accounts`, so test
+    fixtures that delete users now TRUNCATE the assessment personal tables first (rag_isolation,
+    m16_hardening, auth_flow, learning_api). This keeps every test's user cleanup order-independent.
+26. **Route ordering**: `/assessments/statistics` and `/assessments/me/results` are declared BEFORE
+    `/assessments/{slug}` so FastAPI does not capture the literal segments as a slug parameter.

@@ -4,10 +4,53 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T03:30:00+05:00
+2026-12-12T04:45:00+05:00
 
 ## Current milestone
-**N2 — Learning Center** ✅ **COMPLETE** (commits 0783373, 71da2a3, dc30ac2). See handover below.
+**N3 — Assessments** ✅ **COMPLETE** (commits 0f38795, 5e0e1a9, 0c4bbb4, 5d85a5a). See handover below.
+
+### N3 handover (2026-12-12)
+**Done:**
+- Assessment schema: `app/models/assessment.py` + migration `n3b5c7d9e2f4` (6 tables: question_bank
+  with forms A/B + item statistics, assessment_definitions, assessment_attempts, attempt_answers,
+  assessment_results, reassessment_schedules). Reversibility proven upgrade/downgrade/upgrade on a
+  DB copy; applied to live `cybershield` and `cybershield_test`.
+- Seed: `scripts/seed_assessments.py` — 130 original questions across all 13 twin dimensions
+  (10/dimension, ≥8 required), alternating forms A/B, explanations + difficulty; baseline
+  "Starting snapshot" definition (2/dimension, pass_mark 0, labelled non-comprehensive). Idempotent.
+- Service + API: `app/services/assessment.py` + `app/api/v1/assessments.py` (6 routes). Server-side
+  scoring only — the answer key never leaves the server (asserted by test). Ownership boundary:
+  cross-user attempt access returns 404.
+- Tests: `tests/integration/test_assessment_api.py` (9 tests incl. cross-user privacy boundary).
+  Test fixtures that delete users now clear assessment personal tables first (FK order-independence).
+
+**Baseline:** 384 passed / 2 skipped (N2 was 375 / 2). ruff clean, mypy 122 source files clean,
+bandit clean.
+
+**Decisions:** DECISIONS.md #20-26 (answer-key server-side, baseline labelling, forms A/B, FK +
+append-only, reassessment 90d, cross-test FK cleanup, route ordering).
+
+**Next milestone:** N4 — Personal Cybersecurity Twin + Recommendations (Part 4): twin_evidence +
+twin_snapshots append-only tables, deterministic scoring engine with property tests (Hypothesis),
+legacy_risk_adapter backfill (idempotent), recommendation engine, personal dashboard + Twin detail,
+evidence export.
+
+**Open questions:**
+- Learner-facing assessment UI (player + results page) is N15 frontend work; N3 delivers the API.
+- Topic exams / post_training / certification assessment types exist in the enum but only the
+  baseline definition is seeded; other definitions are authored as needed.
+- The "3 mini practical scenario items" in the baseline are deferred to N5 (Simulation Lab) which
+  owns scenario content; the baseline currently selects 2 questions per dimension.
+
+**Commands to run:**
+```
+cd backend
+env -u PYTHONPATH .venv/bin/python -m scripts.seed_assessments   # idempotent
+env -u PYTHONPATH .venv/bin/python -m pytest -q                   # 384 passed / 2 skipped
+env -u PYTHONPATH .venv/bin/python -m ruff check app scripts tests
+env -u PYTHONPATH .venv/bin/python -m mypy app
+# backend on :8001, frontend Vite on :5173 (see N2 handover for startup)
+```
 - Git repo initialized with 3 commits
 - Backend skeleton (FastAPI app factory, config, logging, errors, health/ready endpoints) — 4 tests passing
 - Native setup scripts (setup.sh, dev.sh, check.sh) — syntax verified, setup.sh ran successfully

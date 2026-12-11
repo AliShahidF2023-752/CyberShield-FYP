@@ -262,3 +262,21 @@
 - pytest: 334+2 skipped, ruff clean, mypy 109 files, bandit 0
 
 **All milestones M1–M16 + P2-1/2/3 COMPLETE.**
+
+---
+
+## Direction update — N3 Assessments (2026-12-12)
+
+### Added
+- Assessment schema: question_bank (forms A/B + item statistics), assessment_definitions,
+  assessment_attempts, attempt_answers, assessment_results, reassessment_schedules (migration
+  `n3b5c7d9e2f4`, reversible, DO-block enum guards).
+- Seed: 130 original questions across 13 twin dimensions (forms A/B, explanations, difficulty) +
+  baseline "Starting snapshot" definition (idempotent, `scripts/seed_assessments.py`).
+- Service + API (`app/services/assessment.py`, `app/api/v1/assessments.py`): 6 routes; server-side
+  scoring only (answer key never leaves the server); ownership boundary (cross-user 404); platform
+  item statistics (aggregates only); reassessment scheduling (90-day default).
+
+### Quality gates
+- pytest: 384 passed + 2 skipped (baseline never dropped; N2 was 375), ruff clean, mypy 122 files,
+  bandit 0.
