@@ -128,3 +128,24 @@
 2. W-01..W-34 numbering (Stitch Changes v2); old Stitch_Prompts.md is stale.
 3. Fresh native repo in PROJECT/; old repo = reference only, no Docker anywhere.
 4. Postgres 16 keg-only: setup script exports `/opt/homebrew/opt/postgresql@16/bin`; data dir under `PROJECT/.pgdata`.
+
+---
+
+## 2026-12-11 — Direction update N0 COMPLETE (audit)
+
+**Done:** docs/MIGRATION_AUDIT.md written (structure, 28 tables, 86 API ops, 25 screens,
+test baseline 338p/2s, gap analysis vs Parts 3-6, milestone confirmation). Ten design
+decisions recorded in DECISIONS.md (Part 8). Docs only — no app code, per N0 rule.
+
+**Baseline to protect:** pytest 338 passed / 2 skipped; ruff clean; mypy 112 files clean;
+bandit 0 issues; frontend tsc+build clean. HEAD before N0: d2d14b8.
+
+**Next:** N1 — Identity and scopes (Part 3): users/memberships/platform_roles migration
+with legacy map, JWT contexts + switching, individual registration + email verification,
+org registration, invitation acceptance, leaving an org, TOTP MFA, consent-on-join,
+"What my organisation can see" page, PersonalScopedRepository, share_grants, DATA_SCOPES.md,
+full privacy test suite. All old login/RBAC tests must still pass.
+
+**Open questions:** none blocking (safest options recorded in DECISIONS.md).
+
+**Commands:** backend uvicorn :8001; frontend npm run dev :5173; seed via scripts/seed.py.

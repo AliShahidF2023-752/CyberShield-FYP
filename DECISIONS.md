@@ -48,3 +48,39 @@
 **Rationale:** Async matches FastAPI natively; avoids thread-pool sync calls in request path.
 
 **Alternatives considered:** Keep sync psycopg (rejected: older pattern, more friction with Celery/httpx async code).
+
+## 2026-12-11 — Direction update: design decisions adopted at N0
+
+Adopting the ten proposed decisions from the direction-update prompt (Part 8), each with the
+safest option chosen (Part 0.6). Full reasoning per item:
+
+1. **Database**: stay on PostgreSQL 16 + pgvector only. The vision mentions SQLite for local
+   prototyping; NOT adopted — pgvector and several constraints require PostgreSQL. Deviation recorded.
+2. **Identity**: `users` (global, email unique case-insensitive) + `memberships` (user×company×role)
+   + `platform_roles` (super_admin). `legacy_user_map` preserves old user_accounts ids.
+3. **Readiness wording** replaces risk wording in the UI (0-39 Needs focus, 40-59 Building,
+   60-74 Developing, 75-89 Strong, 90-100 Resilient). DB enums and old reports unchanged;
+   a presentation mapping layer is added.
+4. **Twin formula** as specified in Part 4.4 with `calc_version="twin-v1"`; legacy adapter mapping
+   per Part 4.3. Any formula change bumps calc_version and keeps old snapshots.
+5. **k-anonymity default = 5** (configurable 3–10).
+6. **Org visibility policy**: privacy-preserving default. Individuals always see their own full
+   Twin. Orgs see aggregate readiness + training outcomes by default (k-protected). Individual-level
+   org training/simulation progress visible to managers/admins only where org policy enables it and
+   the member was shown it at join. `members_visibility` in {aggregate_only (new orgs),
+   manager_individual, admin_individual}. Migrated/seeded demo org keeps current behaviour
+   (manager_individual) so existing flows/tests keep working; disclosure added at next sign-in.
+   Personal-context data is NEVER visible regardless of this setting.
+7. **AI-generated content** (lessons, scenarios, explainers) is always draft or labelled until a
+   human reviews it.
+8. **External threat-intel / breach / WHOIS lookups OFF by default**, per-org and per-user switchable,
+   minimum data only (domain or hash, never message content), explicit disclosure before running.
+9. **Local model providers**: OpenAI-compatible AND Ollama, both optional at runtime; demos use
+   synthetic samples only — never real employee/user message content on the LAN endpoint.
+10. **Voice/deepfake content** is transcript/description based only; no real voice cloning or likeness.
+
+Additional N0 calls:
+- Test baseline recorded: pytest 338 passed / 2 skipped; ruff/mypy/bandit clean. Never let it drop.
+- Migration style: additive Alembic, reversible + data-preserving, tested on a DB copy
+  (upgrade/downgrade/upgrade) before touching the demo DB.
+- Milestone order confirmed N0→N16; N1 (identity) first because every later feature scopes against it.
