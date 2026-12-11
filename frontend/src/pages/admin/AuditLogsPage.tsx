@@ -62,7 +62,7 @@ export default function AuditLogsPage() {
     <div className="mx-auto max-w-5xl px-6 py-8">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">📜 Audit Log</h1>
+          <h1 className="text-2xl font-semibold text-navy">Audit Log</h1>
           <p className="text-sm text-[var(--muted-foreground)]">
             Append-only trail — entries cannot be edited or deleted
           </p>

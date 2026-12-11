@@ -19,15 +19,16 @@ interface Notification {
   created_at: string;
 }
 
+// Material Symbols ligatures (self-hosted) — consistent with the rest of the app.
 const TYPE_ICONS: Record<string, string> = {
-  campaign_completed: "✅",
-  high_risk_employee: "⚠️",
-  overdue_training: "⏰",
-  report_ready: "📄",
-  policy_changed: "📋",
-  training_assigned: "📚",
-  campaign_approved: "👍",
-  campaign_rejected: "👎",
+  campaign_completed: "check_circle",
+  high_risk_employee: "warning",
+  overdue_training: "schedule",
+  report_ready: "description",
+  policy_changed: "policy",
+  training_assigned: "school",
+  campaign_approved: "thumb_up",
+  campaign_rejected: "thumb_down",
 };
 
 export default function NotificationsPage() {
@@ -67,7 +68,7 @@ export default function NotificationsPage() {
     <div className="mx-auto max-w-3xl px-6 py-8">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">🔔 Notifications</h1>
+          <h1 className="text-2xl font-semibold text-navy">Notifications</h1>
           <p className="text-sm text-[var(--muted-foreground)]">
             Campaign results, risk alerts, training reminders and policy changes
           </p>
@@ -107,8 +108,11 @@ export default function NotificationsPage() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-medium text-[var(--foreground)]">
-                    {TYPE_ICONS[n.notification_type] || "📌"} {n.title}
+                  <p className="text-sm font-medium text-[var(--foreground)] flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[18px] text-[var(--muted-foreground)]">
+                      {TYPE_ICONS[n.notification_type] || "pin_drop"}
+                    </span>
+                    {n.title}
                   </p>
                   {n.body && (
                     <p className="mt-1 text-sm text-[var(--muted-foreground)]">{n.body}</p>

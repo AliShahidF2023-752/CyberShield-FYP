@@ -86,7 +86,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-8">
-      <h1 className="text-xl font-semibold text-[var(--foreground)]">⚙️ Company Settings</h1>
+      <h1 className="text-2xl font-semibold text-navy">Company Settings</h1>
       <p className="mb-6 text-sm text-[var(--muted-foreground)]">
         Version {settings.version} — every change creates a new audited version
       </p>

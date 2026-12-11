@@ -30,7 +30,7 @@ export default function CampaignPolicyPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-8">
-      <h1 className="text-xl font-semibold text-[var(--foreground)]">📋 Campaign Policy</h1>
+      <h1 className="text-2xl font-semibold text-navy">Campaign Policy</h1>
       <p className="mb-6 text-sm text-[var(--muted-foreground)]">
         Frequency limits and approval requirements (settings version {settings?.version ?? "…"})
       </p>

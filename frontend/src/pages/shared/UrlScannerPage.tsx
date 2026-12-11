@@ -68,7 +68,7 @@ export default function UrlScannerPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-8">
-      <h1 className="text-xl font-semibold text-[var(--foreground)]">🔍 URL Scanner</h1>
+      <h1 className="text-2xl font-semibold text-navy">URL Scanner</h1>
       <p className="mb-6 text-sm text-[var(--muted-foreground)]">
         Check a link before clicking. Paste any URL and we&apos;ll analyse it for phishing indicators.
       </p>

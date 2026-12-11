@@ -80,8 +80,8 @@ export default function AssistantPage() {
     <div className="flex h-[calc(100vh-4rem)] flex-col">
       {/* Header */}
       <div className="border-b border-[var(--border)] px-6 py-4">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">
-          🤖 Security Assistant
+        <h1 className="text-2xl font-semibold text-navy">
+          Security Assistant
         </h1>
         <p className="text-sm text-[var(--muted-foreground)]">
           AI-powered answers from your organisation's knowledge base — with citations

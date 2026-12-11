@@ -123,7 +123,7 @@ export default function RiskAnalyticsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
-      <h1 className="text-xl font-semibold text-[var(--foreground)]">📊 Risk Analytics</h1>
+      <h1 className="text-2xl font-semibold text-navy">Risk Analytics</h1>
       <p className="mb-6 text-sm text-[var(--muted-foreground)]">
         Organisation-wide risk posture — aggregates only, no personal data
       </p>

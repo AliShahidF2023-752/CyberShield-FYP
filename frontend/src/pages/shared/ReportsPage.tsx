@@ -79,7 +79,7 @@ export default function ReportsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
-      <h1 className="text-xl font-semibold text-[var(--foreground)]">📊 Reports</h1>
+      <h1 className="text-2xl font-semibold text-navy">Reports</h1>
       <p className="mb-6 text-sm text-[var(--muted-foreground)]">
         Generate and download awareness reports. Every export is audit-logged.
       </p>
