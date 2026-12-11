@@ -2,6 +2,30 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N2] 2026-12-12 — Learning Center (direction update Part 5.1)
+
+### Added
+- **Learning Center schema** (`app/models/learning.py` + migration `n2a4b6c8d0e1`, 13 tables):
+  learning_categories, courses, lessons, lesson_blocks, knowledge_checks, knowledge_check_questions,
+  learning_paths, learning_path_items, enrollments, lesson_progress, course_progress, content_versions,
+  legacy_training_map. Additive + reversible (proven upgrade/downgrade/upgrade on a DB copy).
+  Existing training_modules/questions untouched; legacy_training_map preserves old public token links.
+- **Seed content** (`scripts/seed_learning.py`, additive + idempotent): 9 categories (A-I), 21 lessons
+  (12 migrated modules + 9 original so every category has ≥2), 21 knowledge checks (63 questions),
+  4 learning paths, legacy maps. Original/authored content.
+- **Learning Center API** (`app/api/v1/learning.py`, 9 endpoints): categories, courses (filterable),
+  course/lesson/path detail, lesson progress, enrol, my progress. PLATFORM catalogue readable by any
+  authenticated user; PERSONAL progress keyed to identity (no owner-id param → no cross-user access).
+  Knowledge-check answers stay server-side.
+- **Tests**: tests/integration/test_learning_api.py (8 tests: catalogue, no-answer-leak, enrol,
+  progress, 401/404). Baseline 367→**375 passed / 2 skipped** (never dropped).
+- **Test isolation fix**: conftest resets the slowapi limiter per test (cross-test pollution was
+  hanging the rate-limiting test).
+
+### Changed
+- DECISIONS.md records N2 decisions 15–19 (uppercase enum convention, personal-tables FK to
+  user_accounts.id, server-side answer scoring, additive seed, limiter reset).
+
 ## [N1] 2026-12-12 — Identity and scopes (direction update Part 3)
 
 ### Added

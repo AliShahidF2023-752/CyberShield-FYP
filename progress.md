@@ -4,10 +4,10 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T02:30:00+05:00
+2026-12-12T03:30:00+05:00
 
 ## Current milestone
-**N1 — Identity and scopes** ✅ **COMPLETE** (commit 2e6e859). See handover below.
+**N2 — Learning Center** ✅ **COMPLETE** (commits 0783373, 71da2a3, dc30ac2). See handover below.
 - Git repo initialized with 3 commits
 - Backend skeleton (FastAPI app factory, config, logging, errors, health/ready endpoints) — 4 tests passing
 - Native setup scripts (setup.sh, dev.sh, check.sh) — syntax verified, setup.sh ran successfully
@@ -187,3 +187,39 @@ backend-ready (org-visibility endpoint) but the frontend pages land with N15 por
 
 **Commands:** backend `uvicorn app.main:app --host 127.0.0.1 --port 8001`; frontend
 `npm run dev` :5173; tests `pytest -p no:cacheprovider -q` (kill :8001 first to avoid DB hang).
+
+---
+
+## 2026-12-12 — Direction update N2 COMPLETE (Learning Center)
+
+**Done (commits 0783373 schema, 71da2a3 seed content, dc30ac2 API + tests):**
+- Additive reversible migration `n2a4b6c8d0e1` (13 tables: categories, courses, lessons,
+  blocks, knowledge checks + questions, paths + items, enrollments, lesson/course progress,
+  content_versions, legacy_training_map). Proven upgrade→downgrade→upgrade on a DB copy.
+- `app/models/learning.py` — PLATFORM content tables + PERSONAL progress tables.
+- `scripts/seed_learning.py` — additive + idempotent seed: 9 categories, 21 lessons
+  (12 migrated + 9 original so every category has ≥2), 21 knowledge checks (63 questions),
+  4 learning paths, legacy maps. Original/authored content.
+- `app/api/v1/learning.py` — 9 endpoints (catalogue, detail, progress, enrol, my progress).
+  PLATFORM catalogue readable by any authed user; PERSONAL progress keyed to identity.
+  Knowledge-check answers stay server-side (no answer leakage).
+- `tests/integration/test_learning_api.py` — 8 tests.
+- conftest: slowapi limiter reset per test (fixed a cross-test limiter-pollution hang).
+
+**Baseline after N2:** pytest **375 passed / 2 skipped** (was 367 — never dropped);
+ruff clean; mypy 119 files clean; bandit clean.
+
+**Decisions recorded in DECISIONS.md (15–19):** uppercase enum convention; personal tables
+FK to user_accounts.id (legacy_user_map bridges to users.id later); server-side answer
+scoring; additive idempotent seed; per-test limiter reset.
+
+**Next:** N3 — Assessments (Part 5.2): question_bank (120+ seed questions, forms A/B),
+baseline assessment + onboarding flow, topic exams, periodic reassessment schedule,
+results page, item statistics.
+
+**Open questions:** learner UI (course/lesson player, progress bars) is frontend work that
+lands with N15 portals; the API + data are ready now. Authoring/review workflow UI likewise.
+
+**Commands:** backend `uvicorn app.main:app --host 127.0.0.1 --port 8001`; frontend
+`npm run dev` :5173; seed learning `python -m scripts.seed_learning`; tests
+`pytest -p no:cacheprovider -q` (kill :8001 first).

@@ -97,3 +97,22 @@ Additional N0 calls:
     every existing login/RBAC test keeps passing (baseline 338→367, never dropped).
 14. **Migration reversibility proven with `downgrade -1`** (not `base` — base reverts ALL migrations
     including user_accounts, which is correct Alembic semantics but a misleading probe).
+
+## N2 decisions (2026-12-12)
+15. **Enum values stored UPPERCASE** (the Python enum `.name`) to match the existing codebase
+    convention (e.g. `module_topic` stores `PHISHING_LINK_RECOGNITION`). The Learning Center DB enums
+    were created with uppercase labels accordingly. Alternatives considered: `values_callable` to store
+    lowercase values (rejected: inconsistent with every existing enum and would break autogenerate).
+16. **Personal-scope tables (enrollments, lesson_progress, course_progress) FK to `user_accounts.id`**,
+    not `users.id`, because the current auth dependency (`get_current_user`) returns a `UserAccount`.
+    `legacy_user_map` bridges old→new ids, so when the identity cutover completes these can be re-keyed
+    to `users.id` with a data-preserving migration. Reason: N2 must work with the existing auth now;
+    the identity cutover is a later milestone.
+17. **Knowledge-check answers never leave the server**: the lesson endpoint returns question stems and
+    options only; correct answers stay server-side for scoring (Part 5.2 "client never receives the key").
+18. **Learning Center seed is additive and idempotent** (`scripts/seed_learning.py`): it never truncates;
+    it skips if categories exist and skips supplementary lessons whose course slug is already present.
+    21 lessons total (12 migrated modules + 9 original) so every one of the 9 categories has ≥2 lessons
+    (spec Part 5.1 minimum). Content is original/authored.
+19. **slowapi limiter is reset per test** in `tests/conftest.py` — cross-test limiter pollution was
+    causing the rate-limiting test to hang when integration tests ran first. Test isolation fix.
