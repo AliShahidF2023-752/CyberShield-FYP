@@ -12,6 +12,27 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 3 — BUG FOUND + FIXED (counter reset to 1): share_grants were write-only.** The N-1
+  privacy boundary said "the ONLY way an org sees a personal item is an explicit share_grant", and
+  `POST /incidents/{id}/share` created a grant — but NOTHING ever read it: no list-my-shares, no
+  revoke (despite the response promising "you can revoke this any time"), and no org-side query
+  consumed the grant, so sharing was a no-op. Also the share endpoint never set `company_id`, so a
+  grant couldn't be matched to an org. Fixed additively:
+  - `GET /incidents/shares` (my active grants), `DELETE /incidents/shares/{id}` (owner-only revoke,
+    marks `revoked_at`, never deletes — kept for audit), `GET /incidents/org/shared` (org-admin view:
+    only non-revoked grants whose `company_id` == caller's org; `require_admin` → non-admin 403).
+  - Share endpoint now sets `company_id = user.company_id`. Route order fixed (`/shares`,
+    `/org/shared` registered before `/{report_id}` so they aren't swallowed by the UUID path param).
+  - Browser-verified end-to-end: started an incident → "Share with org security (opt-in)" → grant
+    created → org admin (admin@acme.example) saw exactly that incident → revoked → org view empty.
+    Non-admin employee got 403 on the org view. N-1 boundary holds: unshared personal incidents are
+    never visible to the org.
+  - **FK-leak fix (the known identity-test gotcha):** 12 integration fixtures deleted `companies`
+    without clearing `share_grants` first → `share_grants_company_id_fkey` violations cascaded into
+    ~94 setup errors once share rows existed. Added `share_grants` to every TRUNCATE/cleanup list
+    (and the `launched_setup` model tuple). New `test_share_grant_lifecycle` covers share → org view
+    → revoke → hidden + 403. **Baseline 630 passed / 2 skipped** (was 629/2; +1). E2E 6/6. Commit
+    689bee5. **Counter reset to 1 per the directive.**
 - **Iteration 2 — BUG FOUND + FIXED (counter reset to 1): MFA was a stateless stub.** The N-9
   "Set up MFA" button generated a TOTP secret + recovery codes and a `/mfa/verify` endpoint proved
   the verification contract, but NOTHING was persisted and login never asked for a second factor —
