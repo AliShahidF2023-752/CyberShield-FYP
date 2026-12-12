@@ -18,7 +18,11 @@
   Browser-verified.
 - **Empty/loading/error states audit**: audited every screen; fixed NotificationsPage silent error
   swallow (now a role=alert banner). AssistantPage already surfaces errors as a chat message.
-- tsc + vite build clean; all pages browser-verified (registration + full onboarding 26/26 succeed).
+- **Context switcher** (personal ↔ org): `GET /identity/memberships` backend endpoint + `ContextSwitcher`
+  UI in the AppShell sidebar footer (lists org memberships, password-confirmed switch via
+  /identity/switch-context). Fixed a bug: identity /login and /switch-context user dicts lacked the
+  role, causing /denied after a switch — now both return `role`. Browser-verified end-to-end.
+- tsc + vite build clean; all pages browser-verified (registration + full onboarding 26/26 + context switch).
 
 ### Decisions
 - Context switcher (personal ↔ org) DEFERRED to a dedicated auth-migration pass — recorded in
