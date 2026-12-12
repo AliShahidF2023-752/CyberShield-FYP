@@ -63,12 +63,47 @@ interface ConsentInfo {
   show_notice: boolean;
 }
 
+// New-direction (W-41) Twin profile + adaptive recommendation shapes.
+interface TwinProfile {
+  overall_index: number | null;
+  assessed_dimensions: number;
+  total_dimensions: number;
+  dimensions?: { dimension: string; score: number | null }[];
+}
+interface Recommendation {
+  dimension?: string;
+  title?: string;
+  reason?: string;
+  action?: string;
+  href?: string;
+}
+
+/** Readiness level per spec 1.4 (never "Critical/High Risk/At Risk"). */
+function readinessLabel(score: number | null): string {
+  if (score === null || score === undefined) return "Not assessed";
+  if (score < 40) return "Needs focus";
+  if (score < 60) return "Building";
+  if (score < 75) return "Developing";
+  if (score < 90) return "Strong";
+  return "Resilient";
+}
+
 const TIER_COLORS: Record<string, string> = {
   critical: "#dc2626",
   high_risk: "#ea580c",
   at_risk: "#d97706",
   developing: "#65a30d",
   aware: "#16a34a",
+};
+
+// Spec 1.4 presentation layer: map the legacy DB tier enum to readiness
+// language. The DB enum values are unchanged; only the user-facing label differs.
+const TIER_READINESS: Record<string, string> = {
+  critical: "Needs focus",
+  high_risk: "Needs focus",
+  at_risk: "Building",
+  developing: "Developing",
+  aware: "Strong",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -83,6 +118,9 @@ export default function MyDashboardPage() {
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [training, setTraining] = useState<TrainingItem[]>([]);
   const [consent, setConsent] = useState<ConsentInfo | null>(null);
+  // New-direction (W-41) Twin + recommendations.
+  const [twin, setTwin] = useState<TwinProfile | null>(null);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [reportText, setReportText] = useState("");
   const [reportMsg, setReportMsg] = useState<string | null>(null);
   const [extToken, setExtToken] = useState<string | null>(null);
@@ -99,16 +137,26 @@ export default function MyDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [s, h, t, c] = await Promise.all([
+      const [s, h, t, c, tw, rec] = await Promise.all([
         api.get<MySummary>("/me/summary"),
         api.get<HistoryPoint[]>("/me/history", { params: { limit: 30 } }),
         api.get<TrainingItem[]>("/me/training"),
         api.get<ConsentInfo>("/me/consent"),
+        // New-direction (W-41): Twin profile + adaptive recommendations. Best-effort —
+        // the old awareness dashboard still works if these are unavailable.
+        api
+          .get<TwinProfile>("/twin")
+          .catch(() => ({ data: null as unknown as TwinProfile })),
+        api
+          .get<Recommendation[]>("/twin/recommendations")
+          .catch(() => ({ data: [] as Recommendation[] })),
       ]);
       setSummary(s.data);
       setHistory(h.data);
       setTraining(t.data);
       setConsent(c.data);
+      setTwin(tw.data);
+      setRecommendations(rec.data ?? []);
     } catch {
       setError("Could not load your dashboard. Please try again.");
     } finally {
@@ -196,6 +244,78 @@ export default function MyDashboardPage() {
         />
       )}
 
+      {/* ── New-direction (W-41): primary action + continue-journey + Twin ── */}
+      <div className="bg-white rounded-xl border border-slate-200 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">My Cyber Resilience</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              {summary.name}
+              {summary.department ? ` · ${summary.department}` : ""}
+            </p>
+          </div>
+          <a
+            href="/my/journey"
+            className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          >
+            Check something suspicious
+          </a>
+        </div>
+
+        {twin && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-lg border border-slate-200 p-4">
+              <div className="text-3xl font-bold text-navy">
+                {twin.overall_index ?? "—"}
+              </div>
+              <div className="mt-1 text-sm font-medium text-slate-600">
+                {readinessLabel(twin.overall_index)}
+              </div>
+              <div className="mt-1 text-xs text-slate-400">
+                {twin.assessed_dimensions} of {twin.total_dimensions} dimensions assessed
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-4 sm:col-span-2">
+              <a
+                href="/my/twin"
+                className="text-sm font-medium text-navy underline"
+              >
+                View your Cybersecurity Twin →
+              </a>
+              <p className="mt-2 text-xs text-slate-400">
+                Illustrative readiness index based on your training and practice. It is not a
+                verified security rating.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {recommendations.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-2 text-sm font-semibold text-slate-700">
+              Recommended next actions
+            </div>
+            <ul className="space-y-2">
+              {recommendations.slice(0, 3).map((r, i) => (
+                <li
+                  key={i}
+                  className="rounded-lg border border-slate-200 p-3 text-sm"
+                >
+                  <span className="font-medium text-slate-800">
+                    {r.title ?? r.dimension ?? "Recommended action"}
+                  </span>
+                  {r.reason && (
+                    <span className="mt-1 block text-xs text-slate-500">
+                      Why: {r.reason}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
       {/* Score card */}
       <div className="bg-white rounded-xl border border-slate-200 p-6">
         <div className="flex items-start justify-between flex-wrap gap-4">
@@ -215,10 +335,10 @@ export default function MyDashboardPage() {
               {summary.score}
             </div>
             <div
-              className="text-sm font-medium mt-1 capitalize"
+              className="text-sm font-medium mt-1"
               style={{ color: tierColor }}
             >
-              {summary.tier.replace(/_/g, " ")}
+              {TIER_READINESS[summary.tier] ?? readinessLabel(summary.score)}
             </div>
             <div className="text-xs text-slate-400 mt-1">
               confidence: {summary.confidence}
