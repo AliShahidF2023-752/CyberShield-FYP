@@ -84,6 +84,15 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Assessment result page crashed + test DB URL (2 bugs, counter reset to 1):** (1) taking the
+  baseline assessment and submitting crashed the player with "Objects are not valid as a React child
+  (found: object with keys {correct, total})" — the server's `per_dimension` breakdown is
+  `{correct,total}` objects but the page rendered them as numbers. Fixed the render + type. Verified:
+  result now shows "26 of 26 correct · Passed · best attempt" + per-dimension "2 of 2" rows.
+  (2) `tests/unit/test_tenant_repositories.py` used a DB URL with no user → asyncpg defaulted to OS
+  user `alishahid` → 7 setup errors ("role does not exist"). Fixed the fallback to include the
+  `cybershield` user (and `.env`/`.env.example` `DATABASE_URL_TEST`). Suite back to **627/2**.
+  **Counter reset to 1.**
 - **Journey error messages were raw axios text (counter reset to 1):** the Resilience Journey's
   submit / stage-advance / complete handlers showed "Request failed with status code 409" instead of
   the server's friendly detail. Switched all three to the `apiErrorMessage` helper. Verified the full
