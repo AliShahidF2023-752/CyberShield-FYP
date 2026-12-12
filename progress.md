@@ -84,6 +84,13 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Spec 1.2a reachability gap — BUG FOUND + FIXED (counter reset to 1):** spec 1.2a requires
+  "every analyser/tool result page contains a working 'Start a Resilience Journey' action", but the
+  URL scanner result + the toolkit analyser `VerdictBlock` had no such CTA. Added "Start a Resilience
+  Journey" links to both (URL scanner passes the scanned link via `?url=`), and made `JourneyPage`
+  prefill the submit box from `?url=` / `?text=` so the journey starts with the submitted threat.
+  Browser-verified: scanner result → CTA → `/my/journey?url=…` → textarea prefilled with the link.
+  Baseline held 627/2. **Counter reset to 1.**
 - **Legacy risk labels in 3 screens — BUG FOUND + FIXED (counter reset to 1):** spec 1.4 / Part 9
   require readiness language (never "Critical/High Risk/At Risk", never "Safe"). Three screens still
   showed the old labels: `UrlScannerPage` (W-22 verdicts "Safe"/"Low Risk"/"High Risk"/"Malicious"),
