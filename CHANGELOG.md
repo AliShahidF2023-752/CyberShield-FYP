@@ -16,6 +16,8 @@
 - **WCAG 2.1 AA fixes**: RegisterPage label↔input association (htmlFor/id + aria-describedby);
   OnboardingPage fieldset/legend + role=progressbar + aria-live + aria-pressed on options.
   Browser-verified.
+- **Empty/loading/error states audit**: audited every screen; fixed NotificationsPage silent error
+  swallow (now a role=alert banner). AssistantPage already surfaces errors as a chat message.
 - tsc + vite build clean; all pages browser-verified (registration + full onboarding 26/26 succeed).
 
 ### Decisions
