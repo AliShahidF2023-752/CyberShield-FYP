@@ -4,10 +4,47 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T05:30:00+05:00
+2026-12-12T06:30:00+05:00
 
 ## Current milestone
-**N4 — Personal Cybersecurity Twin + Recommendations** ✅ **COMPLETE** (commits 1ed5e4b, df8ccbc, b03d393). See handover below.
+**N5 — Simulation Laboratory** ✅ **COMPLETE** (commits 2bbef8c, 83d2597, e365a77). See handover below.
+
+### N5 handover (2026-12-12)
+**Done:**
+- Scenario schema: `app/models/scenario.py` + migration `n5d8e2f6a4b2` (scenario_definitions PLATFORM,
+  scenario_sessions + scenario_decisions PERSONAL append-only). Reversible; applied to live + test DBs.
+- Seed: `scripts/seed_scenarios.py` — 26 authored scenarios (13 categories x 2), difficulty 1-4,
+  fictional organisations, sandbox mocks. Idempotent.
+- Service + API (`app/services/scenario.py`, `app/api/v1/scenarios.py`, 8 routes): deterministic
+  adaptive selector, engine loop (start -> decision -> complete -> debrief), practice twin evidence
+  via EvidenceService, personal sessions, ownership boundary.
+- Tests: `test_scenario_api.py` (8 incl. cross-user privacy boundary).
+
+**Baseline:** 406 passed / 2 skipped (N4 was 398 / 2). ruff clean, mypy 130 source files clean,
+bandit clean.
+
+**Decisions:** DECISIONS.md #32-36 (sandbox-only, deterministic adaptive selector, append-only
+decisions + twin evidence, idempotent seed, LLM drafts stay DRAFT until reviewed).
+
+**Next milestone:** N6 — Analysers + Assistant Upgrade (Part 6.2, 6.3, 6.6): email + SMS analysers
+with the shared output schema, URL analyser wired in, Ollama provider, prompt-injection suite
+(>= 15 injection strings), local-processing badges, assistant modes + org policy ingestion.
+
+**Open questions:**
+- Scenario player UI + debrief UI are N15 frontend work; N5 delivers the schema + engine API.
+- LLM-generated draft scenario pipeline (Pydantic-constrained JSON) is wired for a later milestone;
+  N5 seeds only reviewed authored content.
+- Org assignment of scenario sets reuses the existing assignment machinery (context="org:<id>").
+
+**Commands to run:**
+```
+cd backend
+env -u PYTHONPATH .venv/bin/python -m scripts.seed_scenarios   # idempotent
+env -u PYTHONPATH .venv/bin/python -m pytest -q                # 406 passed / 2 skipped
+env -u PYTHONPATH .venv/bin/python -m ruff check app scripts tests
+env -u PYTHONPATH .venv/bin/python -m mypy app
+# backend on :8001, frontend Vite on :5173
+```
 
 ### N4 handover (2026-12-12)
 **Done:**

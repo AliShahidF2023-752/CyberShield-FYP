@@ -2,6 +2,25 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N5] 2026-12-12 — Simulation Laboratory (direction update Part 5.3)
+
+### Added
+- **Scenario schema** (`app/models/scenario.py` + migration `n5d8e2f6a4b2`, 3 tables):
+  scenario_definitions (PLATFORM; 13 categories, 8 channels, difficulty 1-5, steps/indicators JSON),
+  scenario_sessions (PERSONAL), scenario_decisions (PERSONAL, append-only, latency). Reversible.
+- **Seed** (`scripts/seed_scenarios.py`, additive + idempotent): 26 authored scenarios (13 categories
+  x 2), difficulty levels 1-4, original content, fictional organisations only, sandbox mocks.
+- **Service + API** (`app/services/scenario.py`, `app/api/v1/scenarios.py`, 8 routes): categories,
+  list, deterministic adaptive selector (lowest twin dimension -> base difficulty, no repeat within
+  14 days), detail, start, record decision, complete (evaluate + write practice twin evidence +
+  debrief), personal sessions. Ownership boundary enforced (cross-user 404).
+- **Tests**: `tests/integration/test_scenario_api.py` (8 tests: catalogue, adaptive selector, engine
+  loop writing twin evidence, double-complete 409, unknown 404, cross-user privacy boundary).
+
+### Baseline
+- Test suite: 406 passed / 2 skipped (was 398 / 2 after N4). ruff clean, mypy 130 files clean,
+  bandit clean.
+
 ## [N4] 2026-12-12 — Personal Cybersecurity Twin + Recommendations (direction update Part 4)
 
 ### Added

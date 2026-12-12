@@ -300,3 +300,20 @@
 ### Quality gates
 - pytest: 398 passed + 2 skipped (baseline never dropped; N3 was 384), ruff clean, mypy 127 files,
   bandit 0. Includes a contract test enforcing the single-write-path rule.
+
+---
+
+## Direction update — N5 Simulation Laboratory (2026-12-12)
+
+### Added
+- Scenario schema: scenario_definitions (PLATFORM), scenario_sessions + scenario_decisions
+  (PERSONAL, append-only) — migration `n5d8e2f6a4b2`, reversible.
+- Seed: 26 authored scenarios (13 categories x 2), difficulty 1-4, fictional organisations,
+  sandbox mocks (idempotent).
+- Service + API (8 routes): deterministic adaptive selector, engine loop (start -> decision ->
+  complete -> debrief), practice twin evidence via EvidenceService, personal sessions, ownership
+  boundary.
+
+### Quality gates
+- pytest: 406 passed + 2 skipped (baseline never dropped; N4 was 398), ruff clean, mypy 130 files,
+  bandit 0.

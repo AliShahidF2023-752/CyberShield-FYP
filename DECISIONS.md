@@ -164,3 +164,21 @@ Additional N0 calls:
 31. **Twin API is personal-scope with no owner-id parameter** — cross-user access is structurally
     impossible. Every score response carries the Part 1.4 disclaimer "Illustrative readiness index...
     not a verified security rating."
+
+## N5 decisions (2026-12-12)
+32. **Scenario content is sandbox-only** (Part 5.3): everything is a rendered mock inside CyberShield;
+    nothing is sent outside, no real brands, fictional organisations only. Voice/deepfake scenarios use
+    transcripts and described audio cues only (no synthesised voices, no real likeness).
+33. **Adaptive selector is deterministic** (Part 5.3): picks the category targeting the user's lowest
+    assessed twin dimension; base difficulty from that dimension's score (<40=1, 40-54=2, 55-69=3,
+    70-84=4, 85+=5, unassessed=2); never repeats a scenario within 14 days; ties broken by closest
+    difficulty then lowest id.
+34. **scenario_decisions is append-only** with latency_ms (Part 5.3 engine loop). Completing a session
+    writes practice-kind twin_evidence (source scenario_decision) for each targeted dimension via
+    EvidenceService — the single write path (Part 1.2a). Evidence value = 100 * safe_count / decisions.
+35. **Scenario seed is additive + idempotent** (`scripts/seed_scenarios.py`): 26 authored scenarios
+    (13 categories x 2), difficulty levels 1-4, original content, fictional organisations. Skips if
+    scenarios already exist.
+36. **LLM-generated draft scenarios** are stored as DRAFT with source=llm_generated_reviewed and are
+    NOT served to learners until a human reviews them (status -> PUBLISHED). The N5 seed only authors
+    reviewed content; the LLM-draft pipeline is wired for a later milestone with Pydantic validation.
