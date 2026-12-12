@@ -12,6 +12,17 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 33–34: consecutive clean passes (counter 16→19).** Iteration 33 Study mode (N14)
+  via the platform UI: page loads with the N14 disclaimer (pseudonymous participants, no direct
+  identifiers, `analyze_study.py` refuses <2/arm and synthetic studies); 4 protocols listed (real
+  seeds 42/7/99 + clearly-labelled synthetic seed 2026 marked "DEMO ONLY / UI only — NOT real
+  data"); ethics note; "New synthetic demo" creates a protocol via the UI. StudyPage is list-only
+  by design (participant/consent/arm detail views are API-level, verified earlier). Test protocol
+  cleaned up. Iteration 34 Organisation registration (UI): /register → Organisation tab → Company
+  name / Admin name / email / password → "Organisation registered. The admin can now sign in.";
+  DB verified company + admin (active) + company_admin membership; admin login 200. Invitation
+  endpoint requires name + department_id + role; org registration does not seed departments (admin
+  creates them). Test org cleaned up. **Baseline 631/2 + E2E 6/6 held.**
 - **Iterations 30–31: consecutive clean passes (counter 14→16).** Iteration 30 Reports page: 9
   report types (Campaign Results, Employee Risk, Team Awareness, Department, Organisation, CSR
   Digital Safety, Estimated Cost Saving, Executive Summary, Individual Readiness V2, Organisation
