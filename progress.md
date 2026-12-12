@@ -9,7 +9,17 @@
 ## Current milestone
 **MIGRATION N0–N16 COMPLETE.** All 17 milestones done; final acceptance (Part 11) verified — all 7
 criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; `scripts/check.sh`
-green. Next phase: the 900 full browser-test iterations (counter resets on any bug found).
+green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
+
+### Browser iteration log
+- **Iteration 1 — BUG FOUND + FIXED (counter reset to 1):** the new-direction frontend pages were
+  missing (Twin, Resilience Journey, Learning Center, Simulation Lab, Assessments had backend APIs
+  but no React pages/routes). Built `TwinPage.tsx`, `JourneyPage.tsx`, `LearningPage.tsx`,
+  `ScenariosPage.tsx`, `AssessmentsPage.tsx`, wired `/my/twin|journey|learning|scenarios|assessments`
+  routes + employee sidebar nav. Also fixed a `TwinPage` runtime bug (`kind_scores` is a dict
+  `{kind: score}`, not an array — `.find` crashed the page). All 5 pages browser-verified rendering
+  (Twin shows readiness index 62 + the exact illustrative disclaimer + 7/13 assessed). Commit cf52d02.
+  Baseline held 627/2. **Counter reset to 1 per the directive.**
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
