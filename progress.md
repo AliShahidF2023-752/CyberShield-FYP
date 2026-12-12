@@ -84,6 +84,15 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Full individual lifecycle verified for a freshly-registered user (clean pass):** registered
+  iter-lifecycle-api@example.com via the UI → verification email captured from Mailpit (To field uses
+  "Address") → `POST /identity/verify-email` → login (`/my/dashboard`) → created a suspicious-SMS
+  case → `POST /cases/{id}/analyse` (deterministic: verdict "suspicious", confidence "low", bank
+  impersonation indicator) → advanced teach/practise/defend → `POST /cases/{id}/improve` wrote 2
+  twin-evidence rows, snapshotted, closed the case, and the Twin updated **0 → 60** (2/13
+  dimensions, 2 evidence). Confirmed the correct flow: the `/analyse` endpoint (not manual stage
+  advancing) is what runs the analyser, and `/improve` is what writes twin evidence + closes.
+  Baseline held 627/2. Counter stays at 1.
 - **E2E suite failed with 429 (counter reset to 1):** the full Playwright run (6 tests across
   cybershield.spec.ts + n16-journeys.spec.ts) exceeded the 5/15-min login rate limiter — the 6th
   login 429'd and the awareness-loop + content-review tests failed. This is a **test-harness** issue
