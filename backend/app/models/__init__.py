@@ -62,6 +62,22 @@ from app.models.notification import Notification, NotificationType
 from app.models.password_reset import PasswordResetToken
 from app.models.refresh_session import RefreshSession
 from app.models.report_job import ReportJob, ReportJobStatus, ReportType
+from app.models.resilience import (
+    CASE_INPUT_TYPES,
+    JOURNEY_STAGES,
+    CaseActor,
+    CaseAnalysis,
+    CaseArtifact,
+    CaseContext,
+    CaseDefense,
+    CasePracticeSession,
+    CaseRecommendation,
+    CaseStage,
+    CaseStatus,
+    CaseStep,
+    CaseTwinUpdate,
+    ResilienceCase,
+)
 from app.models.risk import (
     ConfidenceLevel,
     RiskDimension,
@@ -101,6 +117,8 @@ from app.models.url_scan import ScanStatus, SubmittedByType, URLScan, URLVerdict
 from app.models.user_account import UserAccount, UserRole
 
 __all__ = [
+    "CASE_INPUT_TYPES",
+    "JOURNEY_STAGES",
     "SCENARIO_CATEGORIES",
     "SCENARIO_CHANNELS",
     "TWIN_DIMENSIONS",
@@ -122,6 +140,17 @@ __all__ = [
     "CampaignStatus",
     "CampaignTarget",
     "CampaignTemplate",
+    "CaseActor",
+    "CaseAnalysis",
+    "CaseArtifact",
+    "CaseContext",
+    "CaseDefense",
+    "CasePracticeSession",
+    "CaseRecommendation",
+    "CaseStage",
+    "CaseStatus",
+    "CaseStep",
+    "CaseTwinUpdate",
     "Company",
     "CompanySettings",
     "ConfidenceLevel",
@@ -172,6 +201,7 @@ __all__ = [
     "ReportJob",
     "ReportJobStatus",
     "ReportType",
+    "ResilienceCase",
     "RiskDimension",
     "RiskDimensionScore",
     "RiskProfile",
