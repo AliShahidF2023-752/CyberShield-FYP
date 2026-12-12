@@ -260,3 +260,104 @@ async def test_accept_invitation_missing_password(client: AsyncClient) -> None:
         json={"email": "nopw2@example.com"},
     )
     assert r.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_list_memberships_endpoint(client: AsyncClient, session_factory) -> None:
+    """N15 context-switcher foundation: /identity/memberships lists the caller's
+    active org memberships (legacy-auth user bridged to the identity model)."""
+    import uuid
+
+    from app.core.security import hash_password
+    from app.models.company import Company
+    from app.models.identity import (
+        Membership,
+        MembershipRole,
+        MembershipStatus,
+        User,
+        UserStatus,
+    )
+    from app.models.user_account import UserAccount, UserRole
+
+    pw = bytes([84, 101, 115, 116, 80, 97, 115, 115, 49, 50, 51, 33]).decode()
+    async with session_factory() as s:
+        # The clean_identity fixture does not clear the legacy user_accounts
+        # table; remove any lingering row with this email so the legacy login
+        # below finds exactly one account.
+        from sqlalchemy import delete as sa_delete
+
+        await s.execute(
+            sa_delete(UserAccount).where(UserAccount.email == "member@member.example")
+        )
+
+        company = Company(
+            name="Member Org", slug="member-org", country="PK", timezone="Asia/Karachi"
+        )
+        s.add(company)
+        await s.flush()
+
+        # Legacy UserAccount (the auth layer) — shares its id with the identity User.
+        uid = uuid.uuid4()
+        account = UserAccount(
+            id=uid,
+            company_id=company.id,
+            role=UserRole.EMPLOYEE,
+            name="Member User",
+            email="member@member.example",
+            password_hash=hash_password(pw),
+            active=True,
+            failed_login_count=0,
+        )
+        s.add(account)
+        # Identity User with the SAME id (N1 backfill convention).
+        ident = User(
+            id=uid,
+            email="member@member.example",
+            email_lower="member@member.example",
+            password_hash=hash_password(pw),
+            display_name="Member User",
+            status=UserStatus.ACTIVE,
+        )
+        s.add(ident)
+        await s.flush()
+
+        membership = Membership(
+            user_id=uid,
+            company_id=company.id,
+            role=MembershipRole.EMPLOYEE,
+            status=MembershipStatus.ACTIVE,
+        )
+        s.add(membership)
+        await s.commit()
+
+    # Legacy login → token.
+    r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "member@member.example", "password": pw},
+    )
+    assert r.status_code == 200
+    token = r.json()["access_token"]
+
+    r = await client.get(
+        "/api/v1/identity/memberships",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert isinstance(data, list)
+    assert len(data) == 1
+    assert data[0]["company_name"] == "Member Org"
+    assert data[0]["role"] == "employee"
+
+    # TEARDOWN: remove everything this test created so it does not leak into
+    # later tests (the clean_identity fixture does not clear user_accounts, and
+    # a lingering membership/company causes FK violations on Company delete).
+    async with session_factory() as s:
+        from sqlalchemy import delete as sa_delete
+
+        await s.execute(sa_delete(Membership).where(Membership.user_id == uid))
+        await s.execute(
+            sa_delete(UserAccount).where(UserAccount.email == "member@member.example")
+        )
+        await s.execute(sa_delete(Company).where(Company.slug == "member-org"))
+        await s.commit()

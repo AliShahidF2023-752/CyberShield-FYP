@@ -14,8 +14,11 @@ from slowapi.util import get_remote_address
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_user
 from app.core.db import get_session
-from app.models.identity import User, UserStatus
+from app.models.company import Company
+from app.models.identity import Membership, MembershipStatus, User, UserStatus
+from app.models.user_account import UserAccount
 from app.schemas.identity import (
     AcceptInvitationRequest,
     IdentityLoginRequest,
@@ -310,3 +313,34 @@ async def org_visibility() -> OrgVisibilityResponse:
             },
         ],
     )
+
+
+@router.get("/memberships")
+async def list_memberships(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> list[dict[str, object]]:
+    """List the caller's ACTIVE organisation memberships (N15 context switcher).
+
+    Returns one entry per org the user belongs to, with the company id/name,
+    role and membership id, so a client can offer a personal <-> org context
+    switcher. Personal context is implicit (company_id null) and not listed.
+    """
+    result = await session.execute(
+        select(Membership, Company)
+        .join(Company, Company.id == Membership.company_id)
+        .where(
+            Membership.user_id == user.id,
+            Membership.status == MembershipStatus.ACTIVE,
+        )
+        .order_by(Company.name)
+    )
+    return [
+        {
+            "membership_id": str(membership.id),
+            "company_id": str(company.id),
+            "company_name": company.name,
+            "role": membership.role.value,
+        }
+        for membership, company in result.all()
+    ]

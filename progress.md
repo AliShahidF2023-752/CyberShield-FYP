@@ -33,6 +33,12 @@
   Onboarding) have appropriate states; AssistantPage already surfaces fetch errors as a chat message;
   fixed NotificationsPage which silently swallowed fetch errors (`catch { // ignore }`) — now shows a
   role=alert error banner. Browser-verified (notifications load cleanly, no false error).
+- **Context-switcher foundation** (N15): added `GET /identity/memberships` (backend) listing the
+  caller's ACTIVE org memberships (company id/name, role, membership id) — the data the context
+  switcher UI will consume. Browser-verified (employee1 → Acme Microfinance/employee). Integration
+  test added (test_list_memberships_endpoint) with full teardown (avoids the FK-leak that broke
+  later tests' fixture cleanup). The full switcher UI still requires the auth-migration pass
+  (DECISIONS.md), but the backend data foundation is now in place.
 - tsc + vite build clean.
 
 **Remaining N15 (next):** context switcher (personal ↔ org — deferred to auth-migration pass, see
