@@ -4,10 +4,26 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T11:30:00+05:00
+2026-12-12T12:15:00+05:00
 
 ## Current milestone
-**N16 — Hardening, Tests, Docs** 🔄 **IN PROGRESS** (quality gate green, E2E journeys, docs; security-suite extension + final acceptance next).
+**MIGRATION N0–N16 COMPLETE.** All 17 milestones done; final acceptance (Part 11) verified — all 7
+criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; `scripts/check.sh`
+green. Next phase: the 900 full browser-test iterations (counter resets on any bug found).
+
+### N16 completion (2026-12-12)
+- **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
+  `docs/DOC_UPDATE_NOTES.md` (which FYP-deliverable statements are out of date — agent does not edit
+  the team's FYP docs).
+- **Part 11 final acceptance:** `docs/FINAL_ACCEPTANCE.md` — all 7 criteria verified MET:
+  (1) offline banking-SMS journey (deterministic analyse, E2E passes); (2) org onboard/invite/k-suppression
+  + privacy boundary; (3) all old features work (additive migration, 627 tests incl. M1–M16);
+  (4) 13 Twin dims / 9 learning cats / 13 scenario cats / 26 scenarios / 11 playbooks / 10 tools
+  (verified vs live DB + registry); (5) AI fallbacks tested + local-processing badge on the Security
+  Assistant (N-5); (6) docs complete + honest; (7) study mode refuses <2/arm + synthetic data.
+- **Local-processing badge (N-5)** added to `AssistantPage.tsx` (the primary AI interface).
+- Remaining polish (not blockers): full badge sweep across AI-adjacent screens; coverage stretch
+  targets (twin 90 / scenario 85 / identity-api 90) documented honestly in TEST_REPORT.md §2b.
 
 ### N16 progress (2026-12-12)
 
