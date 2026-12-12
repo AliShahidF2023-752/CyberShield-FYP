@@ -13,7 +13,10 @@
 - **W-40 OnboardingPage** (`/onboarding`, all authenticated roles): guided first-run flow — welcome →
   baseline assessment player (26 questions, "starting snapshot", skippable but nudged) → results with the
   illustrative-index disclaimer → next steps. Wired into AppRouter under RequireAuth.
-- tsc + vite build clean; all three pages browser-verified (registration + full onboarding 26/26 succeed).
+- **WCAG 2.1 AA fixes**: RegisterPage label↔input association (htmlFor/id + aria-describedby);
+  OnboardingPage fieldset/legend + role=progressbar + aria-live + aria-pressed on options.
+  Browser-verified.
+- tsc + vite build clean; all pages browser-verified (registration + full onboarding 26/26 succeed).
 
 ### Decisions
 - Context switcher (personal ↔ org) DEFERRED to a dedicated auth-migration pass — recorded in
