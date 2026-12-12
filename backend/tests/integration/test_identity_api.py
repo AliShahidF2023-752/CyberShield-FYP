@@ -195,8 +195,28 @@ async def test_switch_context_endpoint(client: AsyncClient, session_factory) -> 
 
 
 @pytest.mark.asyncio
-async def test_mfa_setup_and_verify(client: AsyncClient) -> None:
-    r = await client.get("/api/v1/identity/mfa/setup")
+async def test_mfa_setup_and_verify(client: AsyncClient, session_factory) -> None:
+    # /mfa/setup is now user-scoped (N-9): register + activate a user, log in,
+    # then call setup with the bearer token.
+    from app.models.identity import UserStatus
+    from app.services import identity
+
+    async with session_factory() as s:
+        user, _ = await identity.register_individual(
+            s, email="mfa-setup@example.com", password=TEST_PW, display_name="M"
+        )
+        user.status = UserStatus.ACTIVE
+        await s.commit()
+
+    lr = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "mfa-setup@example.com", "password": TEST_PW},
+    )
+    assert lr.status_code == 200
+    token = lr.json()["access_token"]
+    auth = {"Authorization": f"Bearer {token}"}
+
+    r = await client.get("/api/v1/identity/mfa/setup", headers=auth)
     assert r.status_code == 200
     setup = r.json()
     assert setup["secret"]
@@ -219,6 +239,99 @@ async def test_mfa_setup_and_verify(client: AsyncClient) -> None:
         json={"secret": setup["secret"], "token": "000000"},
     )
     assert r.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_mfa_setup_requires_auth(client: AsyncClient) -> None:
+    # N-9: /mfa/setup is user-scoped — unauthenticated calls are rejected.
+    r = await client.get("/api/v1/identity/mfa/setup")
+    assert r.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_mfa_enable_then_challenge_login(client: AsyncClient, session_factory) -> None:
+    """N-9 end-to-end: enable MFA, then login must return mfa_required and a
+    valid TOTP/recovery code completes the challenge via /auth/mfa-challenge."""
+    import pyotp
+
+    from app.models.identity import UserStatus
+    from app.services import identity
+
+    async with session_factory() as s:
+        user, _ = await identity.register_individual(
+            s, email="mfa-e2e@example.com", password=TEST_PW, display_name="E2E"
+        )
+        user.status = UserStatus.ACTIVE
+        await s.commit()
+
+    lr = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "mfa-e2e@example.com", "password": TEST_PW},
+    )
+    assert lr.status_code == 200
+    token = lr.json()["access_token"]
+    auth = {"Authorization": f"Bearer {token}"}
+
+    # Setup -> enable with a valid code.
+    setup = (await client.get("/api/v1/identity/mfa/setup", headers=auth)).json()
+    secret = setup["secret"]
+    rec = setup["recovery_codes"]
+    code = pyotp.TOTP(secret).now()
+    r = await client.post(
+        "/api/v1/identity/mfa/enable",
+        json={"token": code, "recovery_codes": rec},
+        headers=auth,
+    )
+    assert r.status_code == 200
+
+    # Secret is stored encrypted, not plaintext.
+    async with session_factory() as s:
+        u = (
+            await s.execute(select(User).where(User.email == "mfa-e2e@example.com"))
+        ).scalar_one()
+        assert u.mfa_enabled is True
+        assert u.mfa_secret_enc is not None
+        assert u.mfa_secret_enc.decode("utf-8", "ignore") != secret  # encrypted
+
+    # Login now requires MFA (no token issued).
+    lr2 = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "mfa-e2e@example.com", "password": TEST_PW},
+    )
+    assert lr2.status_code == 200
+    assert lr2.json()["mfa_required"] is True
+    assert lr2.json()["access_token"] == ""
+
+    # Wrong code -> 401.
+    bad = await client.post(
+        "/api/v1/auth/mfa-challenge",
+        json={"email": "mfa-e2e@example.com", "password": TEST_PW, "token": "000000"},
+    )
+    assert bad.status_code == 401
+
+    # Valid TOTP completes the challenge.
+    ok = await client.post(
+        "/api/v1/auth/mfa-challenge",
+        json={
+            "email": "mfa-e2e@example.com",
+            "password": TEST_PW,
+            "token": pyotp.TOTP(secret).now(),
+        },
+    )
+    assert ok.status_code == 200
+    assert ok.json()["access_token"]
+
+    # A recovery code also works, and is single-use.
+    rc = await client.post(
+        "/api/v1/auth/mfa-challenge",
+        json={"email": "mfa-e2e@example.com", "password": TEST_PW, "token": rec[0]},
+    )
+    assert rc.status_code == 200
+    reuse = await client.post(
+        "/api/v1/auth/mfa-challenge",
+        json={"email": "mfa-e2e@example.com", "password": TEST_PW, "token": rec[0]},
+    )
+    assert reuse.status_code == 401
 
 
 @pytest.mark.asyncio

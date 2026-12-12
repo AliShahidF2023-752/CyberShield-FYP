@@ -9,6 +9,7 @@ Authenticated flows: identity login, context switching, MFA setup/verify,
 import uuid
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import select
@@ -25,6 +26,7 @@ from app.schemas.identity import (
     IdentityLoginRequest,
     IdentityLoginResponse,
     MessageResponse,
+    MfaDisableRequest,
     MfaSetupResponse,
     MfaVerifyRequest,
     OrgVisibilityResponse,
@@ -268,16 +270,34 @@ async def switch_context(
     )
 
 
+@router.get("/mfa/status")
+async def mfa_status(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> dict[str, bool]:
+    """Whether MFA is currently enabled for the caller (N-9). Lets the
+    settings page show the right state after a reload."""
+    global_user = await _load_identity_user(session, user.id)
+    return {"mfa_enabled": bool(global_user and global_user.mfa_enabled)}
+
+
 @router.get("/mfa/setup", response_model=MfaSetupResponse)
-async def mfa_setup() -> MfaSetupResponse:
-    """Generate a TOTP secret + provisioning URI + recovery codes. The secret
-    is returned once for QR enrollment; the client stores it and verifies codes
-    via /mfa/verify. Persisting the encrypted secret server-side lands with
-    user-scoped deps in N2."""
+async def mfa_setup(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> MfaSetupResponse:
+    """Generate a TOTP secret + provisioning URI + recovery codes for the
+    caller (N-9). The secret is returned ONCE for QR enrollment; enabling MFA
+    (POST /mfa/enable) persists it encrypted server-side after the client
+    proves possession with a valid code."""
     secret = generate_mfa_secret()
+    # Remember the pending secret for this user so /mfa/enable can persist it.
+    # Stored in-memory keyed by user id; a server restart simply forces a
+    # fresh setup (safe — MFA is opt-in).
+    _pending_mfa_secrets[user.id] = secret
     return MfaSetupResponse(
         secret=secret,
-        provisioning_uri=mfa_provisioning_uri(secret, "user@cybershield.local"),
+        provisioning_uri=mfa_provisioning_uri(secret, user.email),
         recovery_codes=generate_recovery_codes(8),
     )
 
@@ -288,12 +308,84 @@ async def mfa_verify(
     request: Request,  # noqa: ARG001 - required by slowapi
     body: MfaVerifyRequest = Body(),
 ) -> MessageResponse:
-    """Verify a TOTP code against a secret (stateless). Persisted-secret
-    verification (server stores the encrypted secret) lands with user-scoped
-    deps in N2; this proves the verification contract now."""
+    """Verify a TOTP code against a secret (stateless contract test)."""
     if not verify_mfa_token(body.secret, body.token):
         raise HTTPException(status_code=400, detail="Invalid verification code")
     return MessageResponse(message="Code verified.")
+
+
+class MfaEnableRequest(BaseModel):
+    token: str = Field(..., min_length=6, max_length=12)
+    recovery_codes: list[str] = Field(..., min_length=1)
+
+
+@router.post("/mfa/enable", response_model=MessageResponse)
+@limiter.limit("10/15minutes")
+async def mfa_enable(
+    request: Request,  # noqa: ARG001 - required by slowapi
+    body: MfaEnableRequest = Body(),
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> MessageResponse:
+    """Enable MFA for the caller (N-9).
+
+    Requires a valid TOTP code generated from the secret handed out by
+    /mfa/setup (proves the authenticator was actually enrolled), then
+    persists the secret AES-256-GCM encrypted and the recovery codes hashed.
+    """
+    global_user = await _load_identity_user(session, user.id)
+    if global_user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    secret = _pending_mfa_secrets.get(user.id)
+    if secret is None:
+        raise HTTPException(
+            status_code=400,
+            detail="No pending MFA setup. Call /mfa/setup first.",
+        )
+    if not verify_mfa_token(secret, body.token):
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+
+    await identity.enable_mfa(
+        session,
+        user=global_user,
+        secret=secret,
+        recovery_codes=body.recovery_codes,
+    )
+    # enable_mfa only flushes; commit so the encrypted secret + hashed recovery
+    # codes are actually persisted (the session dependency does not auto-commit).
+    await session.commit()
+    _pending_mfa_secrets.pop(user.id, None)
+    return MessageResponse(message="MFA enabled.")
+
+
+@router.post("/mfa/disable", response_model=MessageResponse)
+async def mfa_disable(
+    body: MfaDisableRequest = Body(),
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> MessageResponse:
+    """Disable MFA for the caller (requires a valid current code)."""
+    global_user = await _load_identity_user(session, user.id)
+    if global_user is None or not global_user.mfa_enabled:
+        raise HTTPException(status_code=400, detail="MFA is not enabled")
+    if not await identity.check_mfa_challenge(session, user=global_user, token=body.token):
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    await identity.disable_mfa(session, user=global_user)
+    await session.commit()
+    return MessageResponse(message="MFA disabled.")
+
+
+async def _load_identity_user(session: AsyncSession, user_id: uuid.UUID):
+    from app.models.identity import User
+
+    result = await session.execute(select(User).where(User.id == user_id))
+    return result.scalar_one_or_none()
+
+
+# In-memory pending MFA secrets, keyed by user id. Cleared on enable/disable
+# or server restart (a restart just forces a fresh setup — MFA is opt-in).
+_pending_mfa_secrets: dict[uuid.UUID, str] = {}
 
 
 @router.get("/org-visibility", response_model=OrgVisibilityResponse)

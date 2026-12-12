@@ -26,11 +26,17 @@ export default function SettingsPage() {
   const [mfa, setMfa] = useState<MfaSetup | null>(null);
   const [mfaBusy, setMfaBusy] = useState(false);
   const [mfaMsg, setMfaMsg] = useState<string | null>(null);
+  const [mfaToken, setMfaToken] = useState("");
+  const [mfaEnabled, setMfaEnabled] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
   useEffect(() => {
-    // Nothing to auto-load; MFA setup is on-demand.
+    // Load the current MFA state so the page shows "enabled" after a reload.
+    void api
+      .get<{ mfa_enabled: boolean }>("/identity/mfa/status")
+      .then((r) => setMfaEnabled(!!r.data.mfa_enabled))
+      .catch(() => setMfaEnabled(false));
   }, []);
 
   async function setupMfa() {
@@ -41,6 +47,43 @@ export default function SettingsPage() {
       setMfa(r.data);
     } catch (e) {
       setMfaMsg(e instanceof Error ? e.message : "Could not start MFA setup");
+    } finally {
+      setMfaBusy(false);
+    }
+  }
+
+  async function enableMfa() {
+    if (!mfa) return;
+    setMfaBusy(true);
+    setMfaMsg(null);
+    try {
+      await api.post("/identity/mfa/enable", {
+        token: mfaToken.trim(),
+        recovery_codes: mfa.recovery_codes,
+      });
+      setMfaEnabled(true);
+      setMfa(null);
+      setMfaToken("");
+      setMfaMsg("MFA enabled. You will be asked for a code at every login.");
+    } catch (e) {
+      setMfaMsg(
+        e instanceof Error ? e.message : "Invalid code — check your authenticator and try again"
+      );
+    } finally {
+      setMfaBusy(false);
+    }
+  }
+
+  async function disableMfa() {
+    setMfaBusy(true);
+    setMfaMsg(null);
+    try {
+      await api.post("/identity/mfa/disable", { token: mfaToken.trim() });
+      setMfaEnabled(false);
+      setMfaToken("");
+      setMfaMsg("MFA disabled.");
+    } catch (e) {
+      setMfaMsg(e instanceof Error ? e.message : "Could not disable MFA");
     } finally {
       setMfaBusy(false);
     }
@@ -99,7 +142,29 @@ export default function SettingsPage() {
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
           Add an authenticator app for an extra login step. Available to every account.
         </p>
-        {!mfa ? (
+        {mfaEnabled ? (
+          <div className="mt-3 space-y-3">
+            <p className="text-sm font-medium text-emerald-600">
+              MFA is enabled on this account.
+            </p>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={mfaToken}
+              onChange={(e) => setMfaToken(e.target.value)}
+              maxLength={12}
+              placeholder="Current code to disable"
+              className="rounded border border-border px-3 py-2 text-sm font-mono"
+            />
+            <button
+              disabled={mfaBusy || mfaToken.trim().length < 6}
+              onClick={() => void disableMfa()}
+              className="rounded border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-canvas disabled:opacity-50"
+            >
+              {mfaBusy ? "Working…" : "Disable MFA"}
+            </button>
+          </div>
+        ) : !mfa ? (
           <button
             disabled={mfaBusy}
             onClick={() => void setupMfa()}
@@ -125,6 +190,30 @@ export default function SettingsPage() {
                   </li>
                 ))}
               </ul>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="mfa-enable-token" className="block text-sm font-medium text-slate-700">
+                Enter a code from your authenticator to confirm:
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="mfa-enable-token"
+                  type="text"
+                  inputMode="numeric"
+                  value={mfaToken}
+                  onChange={(e) => setMfaToken(e.target.value)}
+                  maxLength={6}
+                  placeholder="123456"
+                  className="rounded border border-border px-3 py-2 text-sm font-mono tracking-widest"
+                />
+                <button
+                  disabled={mfaBusy || mfaToken.trim().length !== 6}
+                  onClick={() => void enableMfa()}
+                  className="rounded bg-navy px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {mfaBusy ? "Enabling…" : "Enable MFA"}
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -23,8 +23,8 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, LargeBinary, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSON, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.common import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -82,6 +82,11 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # N-9 MFA persistence (additive): the TOTP secret is stored AES-256-GCM
+    # encrypted (never plaintext); recovery codes are stored only as SHA-256
+    # hashes. Both NULL until the user completes MFA enablement.
+    mfa_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    mfa_recovery_hashes: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failed_login_count: Mapped[int] = mapped_column(default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

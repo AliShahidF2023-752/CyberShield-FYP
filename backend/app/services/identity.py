@@ -397,12 +397,16 @@ class IdentityAuthResult:
         user: User,
         membership: Membership | None,
         redirect: str,
+        mfa_required: bool = False,
     ) -> None:
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.user = user
         self.membership = membership
         self.redirect = redirect
+        # N-9: True when the password was correct but the account has MFA on —
+        # the caller must then collect a TOTP/recovery code before issuing tokens.
+        self.mfa_required = mfa_required
 
 
 async def authenticate_identity(
@@ -434,6 +438,18 @@ async def authenticate_identity(
         user.failed_login_count = (user.failed_login_count or 0) + 1
         await session.commit()
         raise IdentityError()
+
+    # N-9: password correct — if MFA is enabled, stop here and require a
+    # TOTP/recovery code before any tokens are issued.
+    if user.mfa_enabled and user.mfa_secret_enc:
+        return IdentityAuthResult(
+            access_token="",
+            refresh_token="",
+            user=user,
+            membership=None,
+            redirect="",
+            mfa_required=True,
+        )
 
     user.failed_login_count = 0
     user.locked_until = None
@@ -553,3 +569,82 @@ def verify_mfa_token(secret: str, token: str, *, valid_window: int = 1) -> bool:
 def generate_recovery_codes(count: int = 8) -> list[str]:
     """Generate single-use recovery codes (returned once, stored hashed)."""
     return [secrets.token_hex(5) for _ in range(count)]
+
+
+# ---------------------------------------------------------------------------
+# N-9 MFA persistence: enable / disable / login challenge
+# ---------------------------------------------------------------------------
+
+
+def _encrypt_mfa_secret(secret: str) -> bytes:
+    from app.core.crypto import encrypt_url
+
+    return encrypt_url(secret)
+
+
+def _decrypt_mfa_secret(encrypted: bytes) -> str:
+    from app.core.crypto import decrypt_url
+
+    return decrypt_url(encrypted)
+
+
+async def enable_mfa(
+    session: AsyncSession,
+    *,
+    user: User,
+    secret: str,
+    recovery_codes: list[str],
+) -> User:
+    """Persist the encrypted TOTP secret + hashed recovery codes and flip
+    ``mfa_enabled``. Called only after the client has proven possession of a
+    valid code (the enable endpoint verifies first)."""
+    from app.core.security import hash_token
+
+    user.mfa_secret_enc = _encrypt_mfa_secret(secret)
+    user.mfa_recovery_hashes = [hash_token(c) for c in recovery_codes]
+    user.mfa_enabled = True
+    await session.flush()
+    return user
+
+
+async def disable_mfa(session: AsyncSession, *, user: User) -> User:
+    """Turn MFA off and clear the stored secret + recovery hashes."""
+    user.mfa_enabled = False
+    user.mfa_secret_enc = None
+    user.mfa_recovery_hashes = None
+    await session.flush()
+    return user
+
+
+async def check_mfa_challenge(
+    session: AsyncSession,
+    *,
+    user: User,
+    token: str,
+) -> bool:
+    """Verify a login-time MFA token: a TOTP code against the stored secret,
+    or a single-use recovery code (consumed on success). Returns True when the
+    challenge is satisfied."""
+    from app.core.security import hash_token
+
+    if not user.mfa_enabled or not user.mfa_secret_enc:
+        return False
+
+    # 1) TOTP code.
+    try:
+        secret = _decrypt_mfa_secret(user.mfa_secret_enc)
+    except Exception:
+        return False
+    if verify_mfa_token(secret, token):
+        return True
+
+    # 2) Recovery code (single-use: remove the matching hash).
+    hashes = list(user.mfa_recovery_hashes or [])
+    token_hash = hash_token(token)
+    if token_hash in hashes:
+        hashes.remove(token_hash)
+        user.mfa_recovery_hashes = hashes or None
+        await session.flush()
+        return True
+
+    return False

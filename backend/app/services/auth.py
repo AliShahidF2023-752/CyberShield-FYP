@@ -44,12 +44,15 @@ class AuthResult:
         access_token: str,
         refresh_token: str,
         user: "UserAccount | _IdentityUserView",
-        redirect: str,
+        redirect: str = "",
+        mfa_required: bool = False,
     ) -> None:
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.user = user
         self.redirect = redirect
+        # N-9: True when the password was correct but the account has MFA on.
+        self.mfa_required = mfa_required
 
 
 class _IdentityUserView:
@@ -135,6 +138,25 @@ async def authenticate_user(
 
         await session.commit()
         raise AuthError()
+
+    # N-9: password correct. If this account has MFA enabled in the identity
+    # model (employee1-style seeded accounts map 1:1 to users.id via the
+    # legacy_user_map / shadow row), stop and require a second factor.
+    try:
+        from app.models.identity import User
+        from app.services.identity import check_mfa_challenge  # noqa: F401
+
+        id_result = await session.execute(select(User).where(User.id == user.id))
+        identity_user = id_result.scalar_one_or_none()
+        if identity_user is not None and identity_user.mfa_enabled and identity_user.mfa_secret_enc:
+            return AuthResult(
+                access_token="",
+                refresh_token="",
+                user=user,
+                mfa_required=True,
+            )
+    except Exception:  # pragma: no cover - never break legacy login on MFA lookup
+        pass
 
     # Successful login: reset failure counter
     user.failed_login_count = 0

@@ -24,6 +24,10 @@ export interface LoginResult {
   token_type: string;
   redirect: string;
   user: User;
+  /** N-9: True when the password was correct but the account has MFA on —
+   *  no token is issued yet; the client must collect a code and POST
+   *  /auth/mfa-challenge to complete the login. */
+  mfa_required?: boolean;
 }
 
 /** Role → dashboard home path (mirrors backend ROLE_HOME_MAP). */
@@ -37,6 +41,28 @@ export const ROLE_HOME: Record<UserRole, string> = {
 
 export async function login(email: string, password: string): Promise<LoginResult> {
   const response = await api.post<LoginResult>("/auth/login", { email, password });
+  const result = response.data;
+  // N-9: when MFA is required the backend returns no token; do NOT store an
+  // empty token (that would look authenticated). The caller handles the
+  // challenge step instead.
+  if (!result.mfa_required) {
+    localStorage.setItem("access_token", result.access_token);
+    localStorage.setItem("user", JSON.stringify(result.user));
+  }
+  return result;
+}
+
+/** Complete an MFA-enabled login with a TOTP or recovery code (N-9). */
+export async function mfaChallenge(
+  email: string,
+  password: string,
+  token: string
+): Promise<LoginResult> {
+  const response = await api.post<LoginResult>("/auth/mfa-challenge", {
+    email,
+    password,
+    token,
+  });
   const result = response.data;
   localStorage.setItem("access_token", result.access_token);
   localStorage.setItem("user", JSON.stringify(result.user));

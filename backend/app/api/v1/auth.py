@@ -20,6 +20,8 @@ from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
     MessageResponse,
+    MfaChallengeRequest,
+    MfaChallengeResponse,
     PasswordResetConfirm,
     PasswordResetRequest,
     TokenRefreshResponse,
@@ -151,6 +153,16 @@ async def login(
             client_ip=client_ip,
             user_agent=user_agent,
         )
+        # N-9: password correct but MFA is on — return a challenge signal
+        # instead of tokens; the client POSTs /auth/mfa-challenge next.
+        if identity_result.mfa_required:
+            return LoginResponse(
+                access_token="",
+                token_type="bearer",  # nosec B106 - OAuth2 token type, not a password
+                redirect="",
+                user={},
+                mfa_required=True,
+            )
         response.set_cookie(
             key="refresh_token",
             value=identity_result.refresh_token,
@@ -175,6 +187,17 @@ async def login(
                     else ""
                 ),
             },
+        )
+
+    # N-9: password correct but MFA is on (legacy user_accounts path) — return
+    # a challenge signal instead of tokens; the client POSTs /auth/mfa-challenge.
+    if getattr(result, "mfa_required", False):
+        return LoginResponse(
+            access_token="",
+            token_type="bearer",  # nosec B106 - OAuth2 token type, not a password
+            redirect="",
+            user={},
+            mfa_required=True,
         )
 
     # Audit the successful legacy login.
@@ -211,6 +234,143 @@ async def login(
             "company_id": str(result.user.company_id),
         },
     )
+
+
+@router.post("/mfa-challenge", response_model=MfaChallengeResponse)
+@limiter.limit("10/15minutes")
+async def mfa_challenge(
+    request: Request,
+    response: Response,
+    body: MfaChallengeRequest = Body(),
+    session: AsyncSession = Depends(get_session),
+) -> MfaChallengeResponse:
+    """Complete an MFA-enabled login with a TOTP or recovery code (N-9).
+
+    Re-verifies the password (so the challenge cannot be replayed with a
+    stolen token alone), then checks the second factor. On success issues
+    tokens exactly like a normal login and sets the refresh cookie.
+    """
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.refresh_session import RefreshSession
+    from app.services import identity as identity_service
+    from app.services.identity import IdentityError
+
+    s = get_settings()
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent", "")
+
+    try:
+        # Password must still be correct.
+        auth_result = await identity_service.authenticate_identity(
+            session, email=body.email, password=body.password
+        )
+        user = auth_result.user
+        if not (user.mfa_enabled and user.mfa_secret_enc):
+            raise IdentityError()
+        # Verify the second factor.
+        ok = await identity_service.check_mfa_challenge(
+            session, user=user, token=body.token
+        )
+        if not ok:
+            await _log_auth_event(
+                session,
+                company_id=None,
+                actor_id=user.id,
+                action="auth.mfa_failed",
+                email=body.email,
+                client_ip=client_ip,
+                user_agent=user_agent,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid authentication code",
+            )
+        # Second factor OK — record the login and issue tokens for the
+        # user's primary context (personal when no membership).
+        user.failed_login_count = 0
+        user.locked_until = None
+        user.last_login_at = datetime.now(UTC)
+        await session.commit()
+
+        from sqlalchemy import select
+
+        from app.models.identity import Membership, MembershipRole, MembershipStatus
+
+        m_res = await session.execute(
+            select(Membership)
+            .where(
+                Membership.user_id == user.id,
+                Membership.status == MembershipStatus.ACTIVE,
+            )
+            .order_by(Membership.created_at.asc())
+        )
+        membership = m_res.scalars().first()
+
+        from app.core.security import create_access_token
+
+        access_token = create_access_token(
+            user_id=user.id,
+            role=(membership.role.value if membership else "employee"),
+            company_id=(membership.company_id if membership else uuid.UUID(int=0)),
+            department_id=(membership.department_id if membership else None),
+            team_scope=(membership.role == MembershipRole.TEAM_MANAGER if membership else False),
+            ctx=("org" if membership else "personal"),
+            membership_id=(membership.id if membership else None),
+        )
+        refresh_raw = generate_refresh_token()
+        session.add(
+            RefreshSession(
+                company_id=(membership.company_id if membership else user.id),
+                user_id=user.id,
+                token_hash=hash_token(refresh_raw),
+                expires_at=datetime.now(UTC)
+                + timedelta(days=s.refresh_token_expire_days),
+            )
+        )
+        await session.commit()
+
+        await _log_auth_event(
+            session,
+            company_id=(membership.company_id if membership else None),
+            actor_id=user.id,
+            action="auth.login",
+            email=body.email,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+        response.set_cookie(
+            key="refresh_token",
+            value=refresh_raw,
+            httponly=True,
+            secure=not s.debug,
+            samesite="strict",
+            path="/api/v1/auth",
+            max_age=s.refresh_token_expire_days * 24 * 60 * 60,
+        )
+        redirect = "/my/dashboard" if membership is None else identity_service._home_for_role(membership.role)
+        return MfaChallengeResponse(
+            access_token=access_token,
+            token_type="bearer",  # nosec B106 - OAuth2 token type, not a password
+            redirect=redirect,
+            user={
+                "id": str(user.id),
+                "email": user.email,
+                "name": user.display_name,
+                "role": (membership.role.value if membership else "employee"),
+                "company_id": (str(membership.company_id) if membership else ""),
+            },
+        )
+    except HTTPException:
+        raise
+    except IdentityError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=e.message
+        ) from e
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication code"
+        ) from None
 
 
 @router.post("/logout", response_model=MessageResponse)

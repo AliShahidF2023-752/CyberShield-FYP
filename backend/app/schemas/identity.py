@@ -60,6 +60,13 @@ class MfaVerifyRequest(BaseModel):
     token: str = Field(..., min_length=6, max_length=6)
 
 
+class MfaDisableRequest(BaseModel):
+    """Disable MFA — only a valid current code is required (the stored secret
+    is checked server-side, so the client never has to resend it)."""
+
+    token: str = Field(..., min_length=6, max_length=12)
+
+
 class MessageResponse(BaseModel):
     message: str
 
