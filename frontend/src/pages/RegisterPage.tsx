@@ -159,16 +159,28 @@ function Field({
   type?: string;
   hint?: string;
 }) {
+  // WCAG 2.1 AA: associate the label with the input via htmlFor/id so screen
+  // readers announce the label, and link the hint via aria-describedby.
+  const id = `field-${label.toLowerCase().replace(/\s+/g, "-")}`;
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-slate-700">{label}</label>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        aria-describedby={hintId}
         className="w-full rounded-lg border border-[var(--border,#D5DAE2)] px-3 py-2 text-sm focus:border-[#1F4E79] focus:outline-none"
       />
-      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
+      {hint && (
+        <p id={hintId} className="mt-1 text-xs text-slate-400">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

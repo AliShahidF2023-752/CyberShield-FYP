@@ -147,19 +147,28 @@ export default function OnboardingPage() {
       {step === "assessment" && attempt && question && (
         <div className="rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-8">
           <div className="mb-2 flex items-center justify-between text-sm text-slate-500">
-            <span>
+            <span aria-live="polite">
               Question {qIndex + 1} of {attempt.questions.length}
             </span>
             <span>Starting snapshot</span>
           </div>
-          <div className="mb-6 h-1.5 w-full rounded-full bg-slate-100">
+          <div
+            className="mb-6 h-1.5 w-full rounded-full bg-slate-100"
+            role="progressbar"
+            aria-valuenow={qIndex + 1}
+            aria-valuemin={1}
+            aria-valuemax={attempt.questions.length}
+            aria-label="Assessment progress"
+          >
             <div
               className="h-1.5 rounded-full bg-[#1F4E79]"
               style={{ width: `${((qIndex + 1) / attempt.questions.length) * 100}%` }}
             />
           </div>
 
-          <h2 className="mb-5 text-lg font-medium text-slate-800">{question.stem}</h2>
+          {/* WCAG: fieldset/legend groups the question with its options. */}
+          <fieldset>
+            <legend className="mb-5 text-lg font-medium text-slate-800">{question.stem}</legend>
 
           <div className="space-y-2">
             {question.options.map((opt, i) => {
@@ -180,6 +189,7 @@ export default function OnboardingPage() {
                       return { ...prev, [question.id]: i };
                     });
                   }}
+                  aria-pressed={selected}
                   className={`w-full rounded-lg border px-4 py-3 text-left text-sm transition-colors ${
                     selected
                       ? "border-[#1F4E79] bg-blue-50 text-[#1F4E79]"
@@ -191,6 +201,7 @@ export default function OnboardingPage() {
               );
             })}
           </div>
+          </fieldset>
 
           <div className="mt-6 flex justify-between">
             <button

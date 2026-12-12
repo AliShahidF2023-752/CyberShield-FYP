@@ -22,6 +22,13 @@
   welcome → baseline assessment player (26 questions, "starting snapshot", skippable but nudged) →
   results with the illustrative-index disclaimer → next steps. Browser-verified end-to-end (answered
   26/26, results + disclaimer render). Wired into AppRouter under RequireAuth.
+- **WCAG 2.1 AA fixes** (N15): RegisterPage Field now associates label↔input via htmlFor/id +
+  aria-describedby (was unassociated — a 1.3.1/3.3.2 failure). OnboardingPage assessment player now
+  uses fieldset/legend (question grouped with options), role=progressbar with aria-valuenow/min/max,
+  aria-live on the question counter, and aria-pressed on option buttons. Browser-verified (3/3 labels
+  associated; fieldset+legend+progressbar+aria-live+4 aria-pressed buttons present).
+- **Responsive**: new pages use responsive Tailwind breakpoints (md:grid-cols, sm:flex-row) and
+  single-column max-width containers — mobile-friendly by design.
 - tsc + vite build clean.
 
 **Remaining N15 (next):** context switcher (personal ↔ org — deferred to auth-migration pass, see
