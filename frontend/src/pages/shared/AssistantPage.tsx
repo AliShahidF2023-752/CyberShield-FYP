@@ -125,6 +125,19 @@ export default function AssistantPage() {
                     </ul>
                   </div>
                 )}
+
+                {/* Spec 1.2a reachability: the assistant offers the journey on its
+                    answers (not on refusals — those are out-of-scope, not a threat). */}
+                {msg.role === "assistant" && !msg.refused && (
+                  <div className="mt-3 border-t border-[var(--border)] pt-2">
+                    <a
+                      href="/my/journey"
+                      className="text-xs font-medium text-[var(--accent)] underline"
+                    >
+                      Got something suspicious? Start a Resilience Journey →
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           ))}

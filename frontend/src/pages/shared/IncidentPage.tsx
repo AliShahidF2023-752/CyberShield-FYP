@@ -530,7 +530,25 @@ function StateGuidance({ state, playbook }: { state: string; playbook: Playbook 
       );
     case "educate":
       return (
-        <GuidanceList title="Prevention — learn for next time" items={playbook.prevention_lessons} />
+        <div>
+          <GuidanceList
+            title="Prevention — learn for next time"
+            items={playbook.prevention_lessons}
+          />
+          {/* Spec 1.2a reachability: the Incident Companion offers the journey on
+              its Educate (result) stage — turn this incident into a lesson. */}
+          <div className="mt-4 border-t border-[var(--border)] pt-3">
+            <a
+              href="/my/journey"
+              className="inline-block rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            >
+              Start a Resilience Journey from this incident →
+            </a>
+            <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+              A detection never ends with guidance — it starts an improvement journey.
+            </p>
+          </div>
+        </div>
       );
     default:
       return null;
