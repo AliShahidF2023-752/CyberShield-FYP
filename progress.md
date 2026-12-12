@@ -7,7 +7,55 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N8 — Incident Companion** ✅ **COMPLETE** (HEAD 784caa1). See handover below.
+**N9 — Personal Defense Toolkit** ✅ **COMPLETE** (HEAD see git log). See handover below.
+
+### N9 handover (2026-12-12)
+**Done:**
+- Toolkit registry (`app/data/toolkit/registry.py`): 10 tools (email analyser, URL analyser, domain
+  intelligence, browser-only password, account+mobile checklists, MFA guide, privacy assessment,
+  breach response, Digital Safety Checkup). `validate_registry()` enforces 10 tools + valid Twin
+  dimensions + the password tool is BROWSER_ONLY.
+- Static content (`app/data/toolkit/content.py`): account + mobile checklists, MFA guide (SMS vs
+  authenticator vs passkeys vs hardware keys), privacy questionnaire, breach decision tree. No item
+  requests credentials.
+- Schema (`app/models/toolkit.py` + migration `n8b2c6d9f3a7`, 2 tables, reversible — verified
+  upgrade->downgrade->upgrade on live DB; applied to live + test DBs): toolkit_runs (PERSONAL,
+  non-sensitive metadata only), checklist_progress (PERSONAL).
+- ToolkitService (`app/services/toolkit_service.py`): tool runs, checklists (completing an item writes
+  tool_use twin evidence weight 0.2 via EvidenceService — the single write path), domain intelligence
+  (SSRF-guarded safe fetch; every field shows source + "unavailable"), privacy scoring, Digital Safety
+  Checkup (Twin + checklists + runs).
+- API (`app/api/v1/toolkit.py`, 13 routes). The password tool NEVER receives the password — the server
+  only records that the tool was used.
+- Frontend `frontend/src/pages/shared/ToolkitPage.tsx` + `/my/toolkit` route + 'Defense toolkit' nav.
+  10-tool hub; zxcvbn (^4.4.2, MIT) browser-only password tool; checklists; MFA guide; privacy
+  questionnaire; breach tree; Digital Safety Checkup; recent runs.
+- zxcvbn recorded in docs/THIRD_PARTY.md (open-source-first rule).
+- **Tests**: test_toolkit.py (14 unit: registry + content) + test_toolkit_api.py (13 integration:
+  analysers, password no-leak, checklist evidence, privacy, checkup, runs).
+
+**Browser-verified** (employee1@acme.example via localhost:5173): all 10 tools render + work. The
+password tool is proven browser-only — typing a password made **0 network requests** (zxcvbn evaluated
+locally), and the server-side toolkit_runs stores only "password never sent" (the actual password is
+never persisted). Checklist toggles both ways and writes twin evidence. Digital Safety Checkup shows
+Twin index + checklists + disclaimer. Breach tree navigates. Email analyser returns a verdict.
+
+**Baseline after N9:** pytest **537 passed / 2 skipped** (was 510 after N8 — +27: 14 unit + 13
+integration; never dropped); ruff clean; mypy 149 files clean; bandit clean; tsc + vite build clean.
+
+**Decisions:** zxcvbn chosen for the browser-only password tool (spec says "zxcvbn or equivalent";
+MIT, runs client-side, no network). Domain registration/age is "unavailable" by default (no external
+WHOIS — follows N-5 privacy). The breach-service range check is disabled by default (N-5). Checklist
+evidence uses the existing TOOL_USE source (weight 0.2, value 60 — already the spec value). Toolkit
+runs store only non-sensitive metadata (outcome summary strings, never raw content).
+
+**Next:** N10 — Gamification and Certificates (Part 5.4, 5.5): ledger, badges, streaks, levels,
+challenges, optional leaderboards, certificates with public verification. Re-read
+`2_Build_Prompts/CyberShield_Direction_Update_Prompt.md` before starting.
+
+**Commands:** backend `uvicorn app.main:app --host 0.0.0.0 --port 8001`; frontend `npm run dev` :5173;
+**open the app at http://localhost:5173 (NOT 127.0.0.1:5173)** to match the CORS allowlist; tests
+`pytest -q` (kill :8001 first).
 
 ### N8 handover (2026-12-12)
 **Done:**

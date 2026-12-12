@@ -4,6 +4,26 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 03:40 +05:00 — N9 COMPLETE: Personal Defense Toolkit (direction update Part 6.5)
+
+- Toolkit registry (`app/data/toolkit/registry.py`): 10 tools + validate_registry() (10 tools, valid
+  dimensions, password tool BROWSER_ONLY). Static content (`app/data/toolkit/content.py`): checklists,
+  MFA guide, privacy questionnaire, breach tree.
+- Schema (`app/models/toolkit.py` + migration `n8b2c6d9f3a7`, 2 tables, reversible — verified
+  upgrade->downgrade->upgrade; applied live + test): toolkit_runs (PERSONAL, non-sensitive metadata),
+  checklist_progress (PERSONAL).
+- ToolkitService (`app/services/toolkit_service.py`): runs, checklists (item completion -> tool_use
+  twin evidence weight 0.2 via EvidenceService), domain intelligence (SSRF-guarded, source +
+  "unavailable"), privacy scoring, Digital Safety Checkup.
+- API (`app/api/v1/toolkit.py`, 13 routes). Password tool NEVER receives the password.
+- Frontend ToolkitPage (`/my/toolkit`) + nav. zxcvbn ^4.4.2 (MIT) browser-only password tool.
+- Tests: test_toolkit.py (14 unit) + test_toolkit_api.py (13 integration).
+- Baseline: pytest 537 passed / 2 skipped (was 510 after N8, +27; never dropped). ruff/mypy(149)/
+  bandit clean; tsc + vite build clean.
+- Browser-verified: password tool made 0 network requests while typing (zxcvbn local); server stores
+  only "password never sent" (actual password never persisted). All 10 tools work.
+- Next: N10 (Gamification + Certificates; re-read the direction-update prompt first).
+
 ## 2026-12-12 03:05 +05:00 — N8 COMPLETE: Incident Companion (direction update Part 6.4)
 
 - 11 authored incident playbooks (`app/data/playbooks/incident_playbooks_v1.py`) + idempotent seed

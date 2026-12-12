@@ -2,6 +2,35 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N9] 2026-12-12 — Personal Defense Toolkit (direction update Part 6.5)
+
+### Added
+- **Toolkit registry** (`app/data/toolkit/registry.py`): 10 tools — email phishing analyser, suspicious
+  URL analyser, domain intelligence checker, browser-only password strength, account security
+  checklist, MFA security guide, mobile security checklist, privacy assessment, data breach response,
+  Digital Safety Checkup. `validate_registry()` enforces 10 tools, valid Twin dimensions, and that the
+  password tool is BROWSER_ONLY.
+- **Static content** (`app/data/toolkit/content.py`): account + mobile checklists, MFA guide (SMS vs
+  authenticator vs passkeys vs hardware keys), privacy questionnaire, breach decision tree. No item
+  requests credentials.
+- **Schema** (`app/models/toolkit.py` + migration `n8b2c6d9f3a7`, 2 tables, reversible, applied to
+  live + test DBs): toolkit_runs (PERSONAL, non-sensitive metadata only), checklist_progress (PERSONAL).
+- **ToolkitService** (`app/services/toolkit_service.py`): tool runs, checklists (completing an item
+  writes tool_use twin evidence weight 0.2 via EvidenceService — the single write path), domain
+  intelligence (SSRF-guarded safe fetch; every field shows source + "unavailable"), privacy scoring,
+  Digital Safety Checkup (Twin + checklists + runs).
+- **Toolkit API** (`app/api/v1/toolkit.py`, 13 routes). The password tool NEVER receives the password.
+- **Frontend** `frontend/src/pages/shared/ToolkitPage.tsx` + `/my/toolkit` route + 'Defense toolkit'
+  nav: 10-tool hub, zxcvbn browser-only password tool, checklists, MFA guide, privacy questionnaire,
+  breach tree, Digital Safety Checkup, recent runs.
+- **zxcvbn ^4.4.2 (MIT)** recorded in docs/THIRD_PARTY.md (open-source-first rule).
+- **Tests**: `test_toolkit.py` (14 unit) + `test_toolkit_api.py` (13 integration).
+
+### Baseline
+pytest **537 passed / 2 skipped** (was 510 after N8 — +27; never dropped); ruff clean; mypy 149 files
+clean; bandit clean; tsc + vite build clean. Browser-verified: the password tool made **0 network
+requests** while typing (zxcvbn local) and the server never persists the password.
+
 ## [N8] 2026-12-12 — Incident Companion (direction update Part 6.4)
 
 ### Added
