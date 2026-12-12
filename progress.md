@@ -12,6 +12,21 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 4 — leave-organisation built + test-infra fixes (counter reset to 1).** Part 3.1d said
+  a member can leave an org; `leave_organisation` existed in the service but was exposed by NO
+  endpoint and had no UI. Added `DELETE /identity/memberships/{company_id}` (owner-only; marks the
+  ACTIVE membership LEFT, preserves the personal account + personal data, 404 when there is no
+  active membership). Tightened the service to only leave an ACTIVE membership (leaving twice is a
+  clean 404, not a silent re-mark). Browser-verified via API: employee1 left Acme → org dropped off
+  the memberships list → membership row LEFT (not deleted) → personal account intact (restored after).
+  New `test_leave_organisation`. While verifying, fixed three test-infra leaks the new share_grants
+  rows exposed: `test_auth_flow` deleted companies without clearing share_grants; `clean_identity`
+  did not clear the shadow `user_accounts` row (→ `uq_user_company_email` collision); and the
+  identity `app` fixture reset only the auth limiter, not the separate identity limiter (→ the MFA
+  E2E test 429'd on its first login when run after other identity tests). **Baseline 631 passed /
+  2 skipped** (was 630/2; +1). E2E 6/6 (note: Playwright `reuseExistingServer:true` reuses a
+  manually-started backend that has rate-limiting ON — kill the manual server before an E2E run so
+  Playwright spawns its own with `RATE_LIMIT_ENABLED=false`). Commit 07c91d4. **Counter reset to 1.**
 - **Iteration 3 — BUG FOUND + FIXED (counter reset to 1): share_grants were write-only.** The N-1
   privacy boundary said "the ONLY way an org sees a personal item is an explicit share_grant", and
   `POST /incidents/{id}/share` created a grant — but NOTHING ever read it: no list-my-shares, no
