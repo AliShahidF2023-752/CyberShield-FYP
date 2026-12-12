@@ -73,6 +73,25 @@ export default function TwinPage() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Spec 4.x: the user can export their Twin evidence. Pull the raw evidence
+  // rows and download them as JSON, entirely client-side.
+  async function exportEvidence() {
+    try {
+      const r = await api.get("/twin/evidence");
+      const blob = new Blob([JSON.stringify(r.data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cybershield-twin-evidence-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not export your Twin evidence");
+    }
+  }
+
   useEffect(() => {
     void (async () => {
       try {
@@ -110,6 +129,12 @@ export default function TwinPage() {
         {profile.assessed_dimensions} of {profile.total_dimensions} dimensions assessed ·{" "}
         {profile.evidence_count} evidence items
       </p>
+      <button
+        onClick={() => void exportEvidence()}
+        className="mt-3 rounded border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-canvas"
+      >
+        Export my Twin evidence (JSON)
+      </button>
 
       {/* Overall index + mandatory disclaimer */}
       <div className="mt-4 rounded-card border border-border bg-card p-5">
