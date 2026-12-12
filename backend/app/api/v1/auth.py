@@ -30,6 +30,27 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 limiter = Limiter(key_func=get_remote_address)
 
 
+async def _try_identity_login(
+    session: AsyncSession, email: str, password: str
+):
+    """Migration fallback: authenticate against the NEW global identity model.
+
+    Returns the :class:`IdentityAuthResult` on success, or ``None`` when the
+    credentials are invalid / the account is locked / unverified / suspended.
+    Used by the legacy ``/auth/login`` endpoint so individuals registered
+    through the new identity flow can sign in without changing the frontend.
+    """
+    from app.services import identity as identity_service
+    from app.services.identity import IdentityError
+
+    try:
+        return await identity_service.authenticate_identity(
+            session, email=email, password=password
+        )
+    except IdentityError:
+        return None
+
+
 async def _log_auth_event(
     session: AsyncSession,
     *,
@@ -94,24 +115,65 @@ async def login(
             lockout_window_minutes=s.lockout_window_minutes,
         )
     except AuthError as e:
-        # Audit the failed attempt (security forensics) — best-effort.
+        # Migration fallback: this email may belong to the NEW global identity
+        # model (users + memberships) rather than the legacy user_accounts table.
+        # Try the identity login; on success, set the refresh cookie and return
+        # the same LoginResponse shape so the frontend keeps working unchanged.
+        identity_result = await _try_identity_login(session, body.email, body.password)
+        if identity_result is None:
+            # Audit the failed attempt (security forensics) — best-effort.
+            await _log_auth_event(
+                session,
+                company_id=None,
+                actor_id=None,
+                action="auth.login_failed",
+                email=body.email,
+                client_ip=client_ip,
+                user_agent=user_agent,
+            )
+            # Generic error for both wrong creds and locked accounts (spec §6)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=e.message,
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from e
+        # Identity-model login succeeded — set the refresh cookie and respond.
         await _log_auth_event(
             session,
-            company_id=None,
-            actor_id=None,
-            action="auth.login_failed",
+            company_id=identity_result.membership.company_id if identity_result.membership else None,
+            actor_id=identity_result.user.id,
+            action="auth.login",
             email=body.email,
             client_ip=client_ip,
             user_agent=user_agent,
         )
-        # Generic error for both wrong creds and locked accounts (spec §6)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=e.message,
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from e
+        response.set_cookie(
+            key="refresh_token",
+            value=identity_result.refresh_token,
+            httponly=True,
+            secure=not s.debug,
+            samesite="strict",
+            path="/api/v1/auth",
+            max_age=s.refresh_token_expire_days * 24 * 60 * 60,
+        )
+        return LoginResponse(
+            access_token=identity_result.access_token,
+            token_type="bearer",  # nosec B106 - OAuth2 token type, not a password
+            redirect=identity_result.redirect,
+            user={
+                "id": str(identity_result.user.id),
+                "email": identity_result.user.email,
+                "name": identity_result.user.display_name,
+                "role": (identity_result.membership.role.value if identity_result.membership else "employee"),
+                "company_id": (
+                    str(identity_result.membership.company_id)
+                    if identity_result.membership
+                    else ""
+                ),
+            },
+        )
 
-    # Audit the successful login.
+    # Audit the successful legacy login.
     await _log_auth_event(
         session,
         company_id=result.user.company_id,

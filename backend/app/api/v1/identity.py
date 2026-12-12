@@ -191,7 +191,9 @@ async def identity_login(
             "name": result.user.display_name,
             "company_id": str(result.membership.company_id) if result.membership else None,
             # N15: include the role so the client can route/guard after login/switch.
-            "role": (result.membership.role.value if result.membership else None),
+            # Personal context (no membership) -> effective role "employee" (matches
+            # the JWT claim), so the client can route/guard like any other user.
+            "role": (result.membership.role.value if result.membership else "employee"),
         },
     )
 
@@ -255,7 +257,9 @@ async def switch_context(
             "name": result.user.display_name,
             "company_id": str(result.membership.company_id) if result.membership else None,
             # N15: include the role so the client can route/guard after login/switch.
-            "role": (result.membership.role.value if result.membership else None),
+            # Personal context (no membership) -> effective role "employee" (matches
+            # the JWT claim), so the client can route/guard like any other user.
+            "role": (result.membership.role.value if result.membership else "employee"),
         },
     )
 

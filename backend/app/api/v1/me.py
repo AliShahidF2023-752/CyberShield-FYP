@@ -350,11 +350,24 @@ async def my_consent(
 
     emp = await _get_employee_record(session, user)
     if emp is None:
+        # No roster entry. Fall back to the identity-model membership consent
+        # (users who joined an org via invitation carry consent on the membership).
+        membership_consent = await _get_membership_consent(session, user)
+        if membership_consent is not None:
+            status_value, recorded_at, policy_version = membership_consent
+            return ConsentInfo(
+                consent_status=status_value,
+                consent_recorded_at=recorded_at,
+                policy_version=policy_version,
+                show_notice=status_value == ConsentStatus.PENDING.value,
+            )
+        # Pure individual with no org context: there is no organisational
+        # training data to consent to, so no notice is shown.
         return ConsentInfo(
-            consent_status=ConsentStatus.PENDING.value,
+            consent_status=ConsentStatus.GRANTED.value,
             consent_recorded_at=None,
             policy_version=None,
-            show_notice=True,
+            show_notice=False,
         )
 
     return ConsentInfo(
@@ -364,6 +377,61 @@ async def my_consent(
         # First-login notice shown until consent is recorded (W-04 pattern)
         show_notice=emp.consent_status == ConsentStatus.PENDING,
     )
+
+
+async def _get_membership_consent(session: AsyncSession, user: UserAccount):
+    """Return (status, recorded_at, policy_version) from the user's active
+    membership consent, or None when the user has no org membership."""
+    from app.models.identity import Membership, MembershipStatus
+
+    if user.company_id is None:
+        return None
+    result = await session.execute(
+        select(Membership).where(
+            Membership.user_id == user.id,
+            Membership.company_id == user.company_id,
+            Membership.status == MembershipStatus.ACTIVE,
+        )
+    )
+    membership = result.scalar_one_or_none()
+    if membership is None:
+        return None
+    if membership.consent_recorded_at is not None:
+        return (ConsentStatus.GRANTED.value, membership.consent_recorded_at, membership.consent_policy_version)
+    return (ConsentStatus.PENDING.value, None, membership.consent_policy_version)
+
+
+async def _record_membership_consent(session: AsyncSession, user: UserAccount, accepted: bool):
+    """Record the privacy-notice decision on the user's active membership.
+
+    Returns (status, recorded_at, policy_version) on success, or None when the
+    user has no org membership (pure individual — nothing to consent to).
+    """
+    from app.models.identity import Membership, MembershipStatus
+
+    if user.company_id is None:
+        return None
+    result = await session.execute(
+        select(Membership).where(
+            Membership.user_id == user.id,
+            Membership.company_id == user.company_id,
+            Membership.status == MembershipStatus.ACTIVE,
+        )
+    )
+    membership = result.scalar_one_or_none()
+    if membership is None:
+        return None
+
+    now = datetime.now(UTC)
+    if accepted:
+        membership.consent_recorded_at = now
+        membership.consent_policy_version = "v1"
+        await session.commit()
+        return (ConsentStatus.GRANTED.value, now, "v1")
+    # Decline: record the timestamp but leave policy version unset (revoked).
+    membership.consent_recorded_at = now
+    await session.commit()
+    return (ConsentStatus.REVOKED.value, now, membership.consent_policy_version)
 
 
 class ConsentAcceptRequest(BaseModel):
@@ -387,9 +455,23 @@ async def record_consent(
 
     emp = await _get_employee_record(session, user)
     if emp is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Employee record not found",
+        # No roster entry. Record the decision on the identity-model membership
+        # (users who joined an org via invitation), or treat pure individuals as
+        # having nothing to consent to (no-op, return granted).
+        recorded = await _record_membership_consent(session, user, body.accepted)
+        if recorded is not None:
+            status_value, recorded_at, policy_version = recorded
+            return ConsentInfo(
+                consent_status=status_value,
+                consent_recorded_at=recorded_at,
+                policy_version=policy_version,
+                show_notice=False,
+            )
+        return ConsentInfo(
+            consent_status=ConsentStatus.GRANTED.value,
+            consent_recorded_at=None,
+            policy_version=None,
+            show_notice=False,
         )
 
     if body.accepted:

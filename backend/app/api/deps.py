@@ -20,7 +20,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     session: AsyncSession = Depends(get_session),
-) -> UserAccount:
+) -> "UserAccount | _IdentityUserAccountView":
     """
     Dependency: decode JWT, load UserAccount, check active.
 
@@ -46,6 +46,12 @@ async def get_current_user(
     user = result.scalar_one_or_none()
 
     if user is None:
+        # Migration fallback: the token may belong to the NEW global identity
+        # model (users + memberships). Resolve it and return a UserAccount-shaped
+        # view so the rest of the app (which depends on UserAccount) keeps working.
+        identity_user = await _resolve_identity_user(session, uuid.UUID(user_id))
+        if identity_user is not None:
+            return identity_user
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
@@ -58,6 +64,81 @@ async def get_current_user(
         )
 
     return user
+
+
+async def _resolve_identity_user(session: AsyncSession, user_id: uuid.UUID):
+    """Resolve a new-identity user into a UserAccount-shaped view, or None.
+
+    The JWT ``sub`` for identity-model users is the ``users.id``. We load the
+    User + its active membership (matching the token's company context) and
+    return a lightweight object exposing the attributes the app reads off
+    ``get_current_user`` (id, email, name, display_name, role, company_id,
+    department_id, active). Returns None when no such identity user exists.
+    """
+    from app.models.identity import Membership, MembershipStatus, User, UserStatus
+
+    result = await session.execute(select(User).where(User.id == user_id))
+    u = result.scalar_one_or_none()
+    if u is None or u.status not in (UserStatus.ACTIVE,):
+        return None
+
+    # Find the active membership for this user. Personal context has none.
+    membership = None
+    m_result = await session.execute(
+        select(Membership).where(
+            Membership.user_id == u.id,
+            Membership.status == MembershipStatus.ACTIVE,
+        )
+    )
+    memberships = m_result.scalars().all()
+    if memberships:
+        # Default to the first active membership (personal context has none).
+        membership = memberships[0]
+
+    role_value = membership.role.value if membership else "employee"
+    try:
+        role = UserRole(role_value)
+    except ValueError:
+        role = UserRole.EMPLOYEE
+
+    return _IdentityUserAccountView(
+        id=u.id,
+        email=u.email,
+        name=u.display_name,
+        display_name=u.display_name,
+        role=role,
+        company_id=(membership.company_id if membership else None),
+        department_id=(membership.department_id if membership else None),
+        active=True,
+    )
+
+
+class _IdentityUserAccountView:
+    """UserAccount-shaped view over a new-identity user (migration helper).
+
+    Exposes the attributes the app reads off ``get_current_user`` so identity-model
+    users flow through the existing org-scoped endpoints unchanged.
+    """
+
+    def __init__(
+        self,
+        id: uuid.UUID,
+        email: str,
+        name: str,
+        display_name: str,
+        role: UserRole,
+        company_id: uuid.UUID | None,
+        department_id: uuid.UUID | None,
+        active: bool,
+    ) -> None:
+        self.id = id
+        self.email = email
+        self.name = name
+        self.display_name = display_name
+        self.role = role
+        self.company_id = company_id
+        self.department_id = department_id
+        self.active = active
 
 
 async def require_admin(

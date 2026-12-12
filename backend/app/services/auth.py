@@ -5,6 +5,7 @@ UC-03: logout revokes refresh session server-side
 """
 
 from datetime import UTC, datetime, timedelta
+import uuid
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,13 +43,53 @@ class AuthResult:
         self,
         access_token: str,
         refresh_token: str,
-        user: UserAccount,
+        user: "UserAccount | _IdentityUserView",
         redirect: str,
     ) -> None:
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.user = user
         self.redirect = redirect
+
+
+class _IdentityUserView:
+    """Lightweight view over an identity-model user so the legacy refresh
+    endpoint can build its LoginResponse unchanged (id, email, name, role.value,
+    company_id). Migration helper — the new model has no ``user_accounts`` row.
+    """
+
+    def __init__(
+        self,
+        id: uuid.UUID,
+        email: str,
+        name: str,
+        role_value: str,
+        company_id: uuid.UUID | None,
+    ) -> None:
+        self.id = id
+        self.email = email
+        self.name = name
+        self.role = _RoleView(role_value)
+        self.company_id = company_id
+
+
+class _RoleView:
+    """Mimics an enum member with a ``.value`` for the legacy response shape."""
+
+    def __init__(self, value: str) -> None:
+        self.value = value
+
+
+def _identity_home_for_role(role) -> str:
+    """Map an identity MembershipRole to its dashboard home (mirrors identity.py)."""
+    from app.models.identity import MembershipRole
+
+    return {
+        MembershipRole.COMPANY_ADMIN: "/admin/dashboard",
+        MembershipRole.DEPARTMENT_MANAGER: "/department/dashboard",
+        MembershipRole.TEAM_MANAGER: "/team/dashboard",
+        MembershipRole.EMPLOYEE: "/my/dashboard",
+    }.get(role, "/my/dashboard")
 
 
 async def authenticate_user(
@@ -180,12 +221,70 @@ async def refresh_access_token(
     )
     session.add(new_session)
 
-    # Fetch user for access token
+    # Fetch user for access token. Migration fallback: the refresh session may
+    # belong to the NEW global identity model (users) rather than legacy
+    # user_accounts — look up the User model when no legacy account matches.
     user_result = await session.execute(
         select(UserAccount).where(UserAccount.id == refresh_session.user_id)
     )
     user_account = user_result.scalar_one_or_none()
-    if user_account is None or not user_account.active:
+
+    if user_account is None:
+        # Try the new identity model (users + memberships).
+        from app.models.identity import (
+            Membership as IdentityMembership,
+            MembershipRole,
+            MembershipStatus,
+            User,
+            UserStatus,
+        )
+
+        user_res = await session.execute(select(User).where(User.id == refresh_session.user_id))
+        identity_user = user_res.scalar_one_or_none()
+        if identity_user is None or identity_user.status != UserStatus.ACTIVE:
+            raise AuthError()
+
+        # Determine the active membership for the refresh session's company scope.
+        membership = None
+        if refresh_session.company_id and refresh_session.company_id != uuid.UUID(int=0):
+            m_res = await session.execute(
+                select(IdentityMembership).where(
+                    IdentityMembership.user_id == identity_user.id,
+                    IdentityMembership.company_id == refresh_session.company_id,
+                    IdentityMembership.status == MembershipStatus.ACTIVE,
+                )
+            )
+            membership = m_res.scalar_one_or_none()
+
+        role_value = membership.role.value if membership else "employee"
+        access_token = create_access_token(
+            user_id=identity_user.id,
+            role=role_value,
+            company_id=(membership.company_id if membership else uuid.UUID(int=0)),
+            department_id=(membership.department_id if membership else None),
+            team_scope=(membership.role == MembershipRole.TEAM_MANAGER if membership else False),
+            ctx=("org" if membership else "personal"),
+            membership_id=(membership.id if membership else None),
+        )
+        await session.commit()
+        redirect = "/my/dashboard" if membership is None else _identity_home_for_role(membership.role)
+        # Build a lightweight user object matching the legacy AuthResult.user shape
+        # (id, email, name, role.value, company_id) so the endpoint responds unchanged.
+        identity_user_obj = _IdentityUserView(
+            id=identity_user.id,
+            email=identity_user.email,
+            name=identity_user.display_name,
+            role_value=role_value,
+            company_id=(membership.company_id if membership else None),
+        )
+        return AuthResult(
+            access_token=access_token,
+            refresh_token=new_refresh_raw,
+            user=identity_user_obj,
+            redirect=redirect,
+        )
+
+    if not user_account.active:
         raise AuthError()
 
     access_token = create_access_token(
