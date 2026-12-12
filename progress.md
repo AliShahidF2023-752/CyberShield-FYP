@@ -84,6 +84,12 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Missing N-5 local-processing badge on toolkit + incident (counter reset to 1):** spec N-5 /
+  Part 11 criterion (5) requires "every AI feature has a local-processing badge", but only the
+  Assistant carried it. Added the "Processed on this deployment's local model" badge to the Defense
+  Toolkit (analyser tools run on the local model with deterministic fallbacks) and the Incident
+  Companion (LLM rephrases only within an authored playbook). Browser-verified all three AI pages
+  (toolkit / incidents / assistant) now show the badge. Baseline held 627/2. **Counter reset to 1.**
 - **Assessment result page crashed + test DB URL (2 bugs, counter reset to 1):** (1) taking the
   baseline assessment and submitting crashed the player with "Objects are not valid as a React child
   (found: object with keys {correct, total})" — the server's `per_dimension` breakdown is
