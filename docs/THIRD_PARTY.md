@@ -40,6 +40,7 @@ Dev/test: pytest 8.3.4 (MIT), pytest-asyncio 0.25.0 (Apache-2.0), pytest-cov, ru
 | react-router-dom | ^7.18.7 | MIT | Routing |
 | @tanstack/react-query | ^5.108.7 | MIT | Server state |
 | axios | ^1.22.0 | MIT | HTTP client |
+| zxcvbn | ^4.4.2 | MIT | Browser-only password strength (N9 toolkit; password never leaves the page) |
 | tailwindcss / @tailwindcss/postcss | ^4.3.5 | MIT | Styling (CSS-first v4) |
 | vite / @vitejs/plugin-react | ^7.x / ^6.3.0 | MIT | Build |
 | typescript | ^5.x | Apache-2.0 | Types |

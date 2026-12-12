@@ -120,6 +120,11 @@ from app.models.twin import (
     TwinSnapshot,
 )
 from app.models.url_scan import ScanStatus, SubmittedByType, URLScan, URLVerdict
+from app.models.toolkit import (
+    ChecklistProgress,
+    ToolkitRun,
+    ToolkitRunStatus,
+)
 from app.models.user_account import UserAccount, UserRole
 
 __all__ = [
@@ -157,6 +162,7 @@ __all__ = [
     "CaseStatus",
     "CaseStep",
     "CaseTwinUpdate",
+    "ChecklistProgress",
     "Company",
     "CompanySettings",
     "ConfidenceLevel",
@@ -232,6 +238,8 @@ __all__ = [
     "TrainingAttempt",
     "TrainingModule",
     "TrainingQuestion",
+    "ToolkitRun",
+    "ToolkitRunStatus",
     "TwinEvidence",
     "TwinSnapshot",
     "URLScan",

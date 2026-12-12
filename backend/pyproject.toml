@@ -23,6 +23,9 @@ ignore = ["COM812", "D100", "D104", "B008"]
 # Incident playbook content is long-form authored guidance prose; line length
 # is not meaningful here.
 "app/data/playbooks/*.py" = ["E501"]
+# Toolkit registry/checklist/guide content is long-form authored prose; line
+# length is not meaningful here.
+"app/data/toolkit/*.py" = ["E501"]
 # Alembic migrations contain long DDL/column-definition lines; line length is
 # not meaningful there.
 "alembic/versions/*.py" = ["E501"]

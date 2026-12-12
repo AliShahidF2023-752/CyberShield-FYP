@@ -23,6 +23,7 @@ import OrganisationsPage from "./pages/shared/OrganisationsPage";
 import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
 import IncidentPage from "./pages/shared/IncidentPage";
+import ToolkitPage from "./pages/shared/ToolkitPage";
 import ReportsPage from "./pages/shared/ReportsPage";
 import SettingsPage from "./pages/admin/SettingsPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
@@ -111,6 +112,7 @@ const router = createBrowserRouter([
           { path: "/my/scanner", element: <WithShell><UrlScannerPage /></WithShell> },
           { path: "/my/assistant", element: <WithShell><AssistantPage /></WithShell> },
           { path: "/my/incidents", element: <WithShell><IncidentPage /></WithShell> },
+          { path: "/my/toolkit", element: <WithShell><ToolkitPage /></WithShell> },
           { path: "/my/notifications", element: <WithShell><NotificationsPage /></WithShell> },
         ],
       },
