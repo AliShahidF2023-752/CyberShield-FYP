@@ -84,6 +84,13 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **W-65 Org settings editable — BUG FOUND + FIXED (counter reset to 1):** the org-culture
+  settings tab was **read-only** — it displayed the visibility policy / external lookups /
+  k-threshold / security contact but had no edit controls, even though `PUT /org-culture/settings`
+  exists. Added an `OrgSettingsEditor` (member-visibility select, external-lookups toggle, k-threshold
+  input, security-contact name/email, Save → PUT, audited-version confirmation) on the settings tab.
+  Browser-verified (changed visibility to aggregate_only → "Settings saved — a new audited version
+  was created"). Baseline held 627/2. **Counter reset to 1.**
 - **Incident Companion guided workflow — VERIFIED FUNCTIONAL (resolves the earlier open
   investigation):** the earlier "workflow did not visibly advance" was a **harness interaction
   issue**, not a product bug. The advance button is context-aware ("Continue to Secure",
