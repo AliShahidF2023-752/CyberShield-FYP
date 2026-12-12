@@ -19,7 +19,7 @@ from app.repositories import (
 )
 
 TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql+asyncpg://localhost:5432/cybershield_test"
+    "TEST_DATABASE_URL", "postgresql+asyncpg://cybershield@localhost:5432/cybershield_test"
 )
 
 

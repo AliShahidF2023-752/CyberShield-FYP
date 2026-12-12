@@ -34,7 +34,7 @@ interface Result {
   passed: boolean;
   correct_count: number;
   total_count: number;
-  per_dimension: Record<string, number>;
+  per_dimension: Record<string, number | { correct: number; total: number }>;
   is_best: boolean;
 }
 interface AssessmentSummary {
@@ -129,7 +129,11 @@ export default function AssessmentPlayerPage() {
               {dims.map(([dim, score]) => (
                 <li key={dim} className="flex items-center justify-between text-sm">
                   <span className="text-foreground">{dim.replace(/_/g, " ")}</span>
-                  <span className="font-medium text-navy">{score}</span>
+                  <span className="font-medium text-navy">
+                    {typeof score === "object" && score !== null
+                      ? `${(score as { correct?: number }).correct ?? 0} of ${(score as { total?: number }).total ?? 0}`
+                      : String(score)}
+                  </span>
                 </li>
               ))}
             </ul>
