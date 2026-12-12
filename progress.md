@@ -20,6 +20,22 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   `{kind: score}`, not an array — `.find` crashed the page). All 5 pages browser-verified rendering
   (Twin shows readiness index 62 + the exact illustrative disclaimer + 7/13 assessed). Commit cf52d02.
   Baseline held 627/2. **Counter reset to 1 per the directive.**
+- **Iterations 2–11 (clean):** verified the full three-portal surface (personal 13 pages, org 7,
+  platform 4), Resilience Journey end-to-end (submit banking SMS → analysis with verified indicators),
+  Incident Companion end-to-end (11 categories, 8-state workflow, N-6 disclaimer), Toolkit (10 tools +
+  N-1 privacy note), context switcher (memberships + button; 15-min token expiry is correct security),
+  Simulation Lab engine loop (API), gamification + V2 report generation, org culture dashboard
+  (readiness language, k-anonymity, no risk labels per spec 1.4), **N-1 privacy boundary LIVE** (admin
+  gets 404 on employee's personal incident), campaign guardrails (consent/closed roster), platform
+  admin (5 tabs), public certificate verify page (graceful not-found). No new bugs.
+- **Iteration 12 — BUG FOUND + FIXED (counter reset to 1):** the Simulation Laboratory was **list-only**
+  — scenario cards had no Play action and there was **no W-48 scenario player** (scenarios couldn't be
+  played from the UI, though the engine backend worked). Built `ScenarioPlayerPage.tsx` (start session →
+  step-by-step rendered mock + decision options → record decision → complete → debrief with
+  outcome/caught-missed indicators/recommended dimensions), added the `/my/scenarios/:slug` route and a
+  "Play" button on each scenario card. Browser-verified end-to-end (play → debrief "1 of 1 decisions
+  were safe" + indicators + safest action). Commit (scenario player). Baseline held 627/2.
+  **Counter reset to 1 per the directive.**
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
