@@ -31,13 +31,50 @@ export default function SettingsPage() {
   const [exportBusy, setExportBusy] = useState(false);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
+  // Organisation memberships (Part 3.1d — leave an org from personal settings).
+  const [memberships, setMemberships] = useState<
+    { membership_id: string; company_id: string; company_name: string; role: string }[]
+  >([]);
+  const [leaveBusy, setLeaveBusy] = useState<string | null>(null);
+  const [leaveErr, setLeaveErr] = useState<string | null>(null);
+  const [leaveMsg, setLeaveMsg] = useState<string | null>(null);
+  const [confirmLeaveId, setConfirmLeaveId] = useState<string | null>(null);
+
   useEffect(() => {
     // Load the current MFA state so the page shows "enabled" after a reload.
     void api
       .get<{ mfa_enabled: boolean }>("/identity/mfa/status")
       .then((r) => setMfaEnabled(!!r.data.mfa_enabled))
       .catch(() => setMfaEnabled(false));
+    // Load active organisation memberships.
+    void api
+      .get<
+        { membership_id: string; company_id: string; company_name: string; role: string }[]
+      >("/identity/memberships")
+      .then((r) => setMemberships(r.data))
+      .catch(() => setMemberships([]));
   }, []);
+
+  async function leaveOrg(companyId: string) {
+    setLeaveBusy(companyId);
+    setLeaveErr(null);
+    setLeaveMsg(null);
+    try {
+      const r = await api.delete<{ message: string }>(`/identity/memberships/${companyId}`);
+      setLeaveMsg(r.data.message);
+      setConfirmLeaveId(null);
+      setMemberships((prev) => prev.filter((m) => m.company_id !== companyId));
+    } catch (e) {
+      setLeaveErr(
+        e && typeof e === "object" && "response" in e
+          ? (e as { response?: { data?: { detail?: string } } }).response?.data?.detail ||
+              "Could not leave the organisation"
+          : "Could not leave the organisation",
+      );
+    } finally {
+      setLeaveBusy(null);
+    }
+  }
 
   async function setupMfa() {
     setMfaBusy(true);
@@ -248,6 +285,69 @@ export default function SettingsPage() {
         {exportErr && (
           <p className="mt-2 text-sm text-error" role="alert">
             {exportErr}
+          </p>
+        )}
+      </div>
+
+      {/* Organisations (Part 3.1d — leave an org) */}
+      <div className="mt-4 rounded-card border border-border bg-card p-5">
+        <h2 className="text-sm font-semibold text-navy">Organisations</h2>
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+          The organisations your personal account belongs to. Leaving an organisation removes your
+          membership; your personal account and personal data are unaffected.
+        </p>
+        {memberships.length === 0 ? (
+          <p className="mt-3 text-sm text-[var(--muted-foreground)]">
+            You are not a member of any organisation.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {memberships.map((m) => (
+              <div
+                key={m.company_id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded border border-border p-3"
+              >
+                <div>
+                  <p className="text-sm font-medium text-foreground">{m.company_name}</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">Role: {m.role}</p>
+                </div>
+                {confirmLeaveId === m.company_id ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[var(--muted-foreground)]">Leave for sure?</span>
+                    <button
+                      disabled={leaveBusy === m.company_id}
+                      onClick={() => void leaveOrg(m.company_id)}
+                      className="rounded bg-error px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    >
+                      {leaveBusy === m.company_id ? "Leaving…" : "Yes, leave"}
+                    </button>
+                    <button
+                      onClick={() => setConfirmLeaveId(null)}
+                      className="rounded border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-canvas"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setConfirmLeaveId(m.company_id)}
+                    className="rounded border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-canvas"
+                  >
+                    Leave organisation
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {leaveMsg && (
+          <p className="mt-2 text-sm text-success" role="status">
+            {leaveMsg}
+          </p>
+        )}
+        {leaveErr && (
+          <p className="mt-2 text-sm text-error" role="alert">
+            {leaveErr}
           </p>
         )}
       </div>
