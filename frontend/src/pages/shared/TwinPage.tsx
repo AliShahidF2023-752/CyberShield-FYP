@@ -154,11 +154,15 @@ export default function TwinPage() {
         </div>
       </div>
 
-      {/* All 13 dimensions with per-kind breakdown */}
+      {/* All 13 dimensions with per-kind breakdown (each links to its detail page) */}
       <h2 className="mt-6 text-lg font-semibold text-navy">Dimensions</h2>
       <div className="mt-2 space-y-3">
         {profile.per_dimension.map((d) => (
-          <div key={d.dimension} className="rounded-card border border-border bg-card p-4">
+          <button
+            key={d.dimension}
+            onClick={() => (window.location.href = `/my/twin/${d.dimension}`)}
+            className="block w-full rounded-card border border-border bg-card p-4 text-left transition hover:border-navy"
+          >
             <div className="flex items-center justify-between">
               <span className="font-medium text-navy">
                 {DIM_LABELS[d.dimension] ?? d.dimension}
@@ -188,7 +192,7 @@ export default function TwinPage() {
                 <span className="text-[var(--muted-foreground)]">confidence: {d.confidence}</span>
               </div>
             )}
-          </div>
+          </button>
         ))}
       </div>
 
