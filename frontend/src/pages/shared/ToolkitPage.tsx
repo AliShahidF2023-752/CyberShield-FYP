@@ -254,19 +254,112 @@ function UrlTool() {
 
 function VerdictBlock({ result }: { result: Record<string, unknown> }) {
   const verdict = String(result.verdict ?? "unknown");
-  const score = result.score as number | undefined;
-  const findings = (result.findings as { feature: string; weight: number; detail: string }[]) || [];
+  const confidence = result.confidence as string | undefined;
+  // New shared AnalyserResult schema (spec 6.2): indicators with verified/assumed basis.
+  const indicators =
+    (result.indicators as { id?: string; description?: string; snippet?: string; weight?: number; basis?: string }[]) ||
+    [];
+  const missingEvidence = (result.missing_evidence as string[]) || [];
+  const verifySafely = (result.verify_safely as string[]) || [];
+  const recommendedActions = (result.recommended_actions as string[]) || [];
+  const limitations = (result.limitations as string[]) || [];
+  // Legacy fallback (old risk-engine shape) so old result screens keep working.
+  const legacyFindings =
+    (result.findings as { feature: string; weight: number; detail: string }[]) || [];
+
   return (
     <div className="mt-4 rounded border border-[var(--border)] p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="text-sm font-semibold capitalize">{verdict.replace(/_/g, " ")}</span>
-        {score !== undefined && (
-          <span className="text-xs text-[var(--muted-foreground)]">Score: {score}/100</span>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold capitalize">
+          {verdict === "no_strong_indicators"
+            ? "No strong indicators found"
+            : verdict.replace(/_/g, " ")}
+        </span>
+        {confidence && (
+          <span className="text-xs text-[var(--muted-foreground)]">
+            Confidence: {confidence}
+          </span>
         )}
       </div>
-      {findings.length > 0 && (
+
+      {indicators.length > 0 && (
+        <div className="mb-3">
+          <div className="mb-1 text-xs font-semibold text-[var(--muted-foreground)]">
+            Indicators
+          </div>
+          <ul className="space-y-1 text-sm">
+            {indicators.map((ind, i) => (
+              <li key={ind.id ?? i} className="flex items-start gap-2">
+                <span
+                  className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
+                    ind.basis === "verified"
+                      ? "bg-green-100 text-green-800"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {ind.basis ?? "assumed"}
+                </span>
+                <span>
+                  {ind.description}
+                  {ind.snippet ? (
+                    <span className="text-[var(--muted-foreground)]"> — “{ind.snippet}”</span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {verifySafely.length > 0 && (
+        <div className="mb-3">
+          <div className="mb-1 text-xs font-semibold text-[var(--muted-foreground)]">
+            Verify safely
+          </div>
+          <ul className="list-disc space-y-0.5 pl-5 text-sm">
+            {verifySafely.map((v, i) => (
+              <li key={i}>{v}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {recommendedActions.length > 0 && (
+        <div className="mb-3">
+          <div className="mb-1 text-xs font-semibold text-[var(--muted-foreground)]">
+            Recommended actions
+          </div>
+          <ul className="list-disc space-y-0.5 pl-5 text-sm">
+            {recommendedActions.map((a, i) => (
+              <li key={i}>{a}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {missingEvidence.length > 0 && (
+        <div className="mb-3">
+          <div className="mb-1 text-xs font-semibold text-[var(--muted-foreground)]">
+            Missing evidence
+          </div>
+          <ul className="list-disc space-y-0.5 pl-5 text-sm text-[var(--muted-foreground)]">
+            {missingEvidence.map((m, i) => (
+              <li key={i}>{m}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {limitations.length > 0 && (
+        <p className="mb-2 text-xs text-[var(--muted-foreground)]">
+          Limitations: {limitations.join("; ")}
+        </p>
+      )}
+
+      {/* Legacy findings (old risk-engine shape) — kept for compatibility. */}
+      {legacyFindings.length > 0 && (
         <ul className="space-y-1 text-sm">
-          {findings.map((f, i) => (
+          {legacyFindings.map((f, i) => (
             <li key={i}>
               <span className="font-medium">{f.feature}</span>{" "}
               <span className="text-[var(--muted-foreground)]">(+{f.weight}) — {f.detail}</span>
