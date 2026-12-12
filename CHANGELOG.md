@@ -2,6 +2,30 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N14] 2026-12-12 — Evaluation / Study Mode (direction update Part 7, N14)
+
+### Added
+- **Schema** (`app/models/study.py` + migration `nd2e6f1b8a4c`, 3 PLATFORM-scope tables, reversible):
+  study_protocols (random_seed stored, is_synthetic flag), study_participants (pseudonymous codes,
+  no direct identifiers), study_measurements.
+- **StudyService**: consent text, protocol CRUD, participant registration, informed consent +
+  blocked randomised arm assignment (reproducible from the stored seed), withdrawal, measurement
+  recording, anonymised export (no owner_user_id — N-10).
+- **Study API** (`app/api/v1/study.py`, 9 routes, super-admin guarded except consent-text).
+- **scripts/analyze_study.py**: descriptive stats + Wilcoxon + Mann-Whitney U + effect sizes; refuses
+  < 2 participants/arm and synthetic studies; writes STUDY_RESULTS.md only from real data. scipy added
+  (dev/analysis only, recorded in THIRD_PARTY.md).
+- **scripts/seed_study.py**: clearly-labelled synthetic demo study (excluded from results).
+- **docs/EVALUATION.md**: design, ethics, threats to validity.
+- **Frontend** `StudyPage.tsx` (`/platform/study` + 'Study mode' nav).
+- **Tests**: `test_study_api.py` (12 integration).
+
+### Baseline
+pytest **598 passed / 2 skipped** (was 586 after N13 — +12; never dropped); ruff clean; mypy 161 files
+clean; bandit clean (B311 nosec on research RNG); tsc + vite build clean. Browser-verified: study page
++ synthetic demo badge; analyze_study.py end-to-end (synthetic refused, real study analysed, <2/arm
+refused).
+
 ## [N13] 2026-12-12 — Reporting V2 (direction update Part 6.8)
 
 ### Added

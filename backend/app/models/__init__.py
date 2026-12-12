@@ -127,6 +127,16 @@ from app.models.scenario import (
     ScenarioStatus,
 )
 from app.models.security_event import EventSource, EventType, SecurityEvent
+from app.models.study import (
+    ConsentStatus as StudyConsentStatus,
+)
+from app.models.study import (
+    StudyArm,
+    StudyMeasurement,
+    StudyParticipant,
+    StudyProtocol,
+    StudyStatus,
+)
 from app.models.template_version import TemplateVersion
 from app.models.toolkit import (
     ChecklistProgress,
@@ -275,6 +285,12 @@ __all__ = [
     "SecurityEvent",
     "ShareGrant",
     "Streak",
+    "StudyArm",
+    "StudyConsentStatus",
+    "StudyMeasurement",
+    "StudyParticipant",
+    "StudyProtocol",
+    "StudyStatus",
     "SubmittedByType",
     "SubscriptionStatus",
     "TemplateVersion",

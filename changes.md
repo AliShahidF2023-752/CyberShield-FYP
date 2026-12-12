@@ -4,6 +4,24 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 06:10 +05:00 — N14 COMPLETE: Evaluation / Study Mode (Part 7, N14)
+
+- Schema (`app/models/study.py` + migration `nd2e6f1b8a4c`, 3 PLATFORM-scope tables, reversible —
+  verified upgrade->downgrade->upgrade; applied live + test): study_protocols (random_seed, is_synthetic),
+  study_participants (pseudonymous codes, no direct identifiers), study_measurements.
+- StudyService: consent text, protocol CRUD, participant registration, informed consent + blocked
+  randomised arm assignment (reproducible from the stored seed), withdrawal, measurements, anonymised
+  export (no owner_user_id — N-10).
+- Study API (9 routes). scripts/analyze_study.py (Wilcoxon + Mann-Whitney + effect sizes; refuses
+  <2/arm and synthetic). scripts/seed_study.py (synthetic demo, excluded from results).
+- docs/EVALUATION.md. Frontend StudyPage (/platform/study). scipy added (dev/analysis, THIRD_PARTY).
+- Tests: test_study_api.py (12). Baseline: pytest 598 passed / 2 skipped (was 586 after N13, +12;
+  never dropped). ruff/mypy(161)/bandit clean; tsc + vite build clean.
+- Browser-verified: study page + synthetic demo badge; analyze_study.py end-to-end (synthetic refused,
+  real study analysed, <2/arm refused).
+- Bandit B311 waived on the research RNG (reproducible by design; secrets would break reproducibility).
+- Next: N15 (Frontend and Brand Consolidation; re-read the direction-update prompt first).
+
 ## 2026-12-12 05:40 +05:00 — N13 COMPLETE: Reporting V2 (Part 6.8)
 
 - report_type enum: INDIVIDUAL_V2 + ORGANISATION_V2 (migration `nc5d1e4a9b3f`, UPPERCASE labels per

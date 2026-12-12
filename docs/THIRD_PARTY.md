@@ -95,3 +95,9 @@ they are NOT used in production detection, and no Urdu detection-accuracy claim 
 
 No new third-party dependencies were added in N6: the email analyser uses the Python standard
 library `email` package; the Ollama client uses the already-present `httpx`.
+
+## 9. N14 study analysis (2026-12-12)
+
+**New dependency:** `scipy` (BSD-3-Clause) — used ONLY by `scripts/analyze_study.py` for paired and
+between-group statistical tests and effect sizes in the study-mode analysis. It is a dev/analysis
+dependency, not part of the running application. numpy (BSD-3-Clause) was already present.

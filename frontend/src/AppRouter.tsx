@@ -20,6 +20,7 @@ import MyDashboardPage from "./pages/shared/MyDashboardPage";
 import UrlScannerPage from "./pages/shared/UrlScannerPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
 import PlatformAdminPage from "./pages/shared/PlatformAdminPage";
+import StudyPage from "./pages/shared/StudyPage";
 import OrganisationsPage from "./pages/shared/OrganisationsPage";
 import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
@@ -133,6 +134,7 @@ const router = createBrowserRouter([
         children: [
           { path: "/platform/dashboard", element: <WithShell><PlatformConsolePage /></WithShell> },
           { path: "/platform/admin", element: <WithShell><PlatformAdminPage /></WithShell> },
+          { path: "/platform/study", element: <WithShell><StudyPage /></WithShell> },
           { path: "/platform/organisations", element: <WithShell><OrganisationsPage /></WithShell> },
           { path: "/platform/templates", element: <WithShell><TemplatesModulesPage /></WithShell> },
         ],

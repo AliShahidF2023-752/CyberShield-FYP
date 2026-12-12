@@ -34,6 +34,7 @@ from app.api.v1.reports import router as reports_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.scenarios import router as scenarios_router
 from app.api.v1.settings import router as settings_router
+from app.api.v1.study import router as study_router
 from app.api.v1.toolkit import router as toolkit_router
 from app.api.v1.twin import router as twin_router
 from app.api.v1.url_scans import router as url_scans_router
@@ -131,6 +132,7 @@ def create_app() -> FastAPI:
     app.include_router(gamification_router, prefix=settings.api_v1_prefix)
     app.include_router(org_culture_router, prefix=settings.api_v1_prefix)
     app.include_router(platform_admin_router, prefix=settings.api_v1_prefix)
+    app.include_router(study_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:

@@ -7,7 +7,53 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N13 — Reporting V2** ✅ **COMPLETE** (HEAD see git log). See handover below.
+**N14 — Evaluation / Study Mode** ✅ **COMPLETE** (HEAD see git log). See handover below.
+
+### N14 handover (2026-12-12)
+**Done:**
+- Schema (`app/models/study.py` + migration `nd2e6f1b8a4c`, 3 PLATFORM-scope tables, reversible —
+  verified upgrade->downgrade->upgrade; applied live + test): study_protocols (random_seed stored,
+  is_synthetic flag), study_participants (PSEUDONYMOUS codes, no direct identifiers; arm + consent +
+  block), study_measurements. AssessmentAttempt.study_code already existed (N3).
+- **StudyService** (`app/services/study_service.py`): consent text, protocol create/activate,
+  participant registration (sequential STUDY-#### codes), informed consent + blocked randomised arm
+  assignment (reproducible from the stored seed), withdrawal, measurement recording, anonymised
+  export (NO owner_user_id — N-10).
+- **API** (`app/api/v1/study.py`, 9 routes): consent-text (public), protocols CRUD (super-admin),
+  participant register/consent/withdraw/measurements, anonymised export.
+- **scripts/analyze_study.py**: descriptive stats + Wilcoxon signed-rank (paired) + Mann-Whitney U
+  (between-group) + Cliff's delta / rank-biserial effect sizes; REFUSES < 2 participants per arm and
+  REFUSES synthetic studies; writes docs/STUDY_RESULTS.md only from real data with a Limitations
+  section. scipy installed (BSD-3, recorded in THIRD_PARTY.md + requirements.txt).
+- **scripts/seed_study.py**: clearly-labelled synthetic demo study (is_synthetic=true, UI only,
+  excluded from results). Seeded on live DB (12 participants).
+- **docs/EVALUATION.md**: design, arms, instruments, measures, analysis, ethics (N-10), threats to
+  validity, synthetic-demo exclusion.
+- Frontend `StudyPage.tsx` (`/platform/study` + 'Study mode' nav): protocol create/list + ethics note.
+- **Tests**: test_study_api.py (12: consent text, protocol CRUD, dup-slug, full consent flow, unknown
+  measure, anonymised export no-identifiers, employee 403, cliffs_delta/descriptive units).
+
+**Browser-verified** (superadmin@acme.example via localhost:5173): /platform/study renders heading +
+create buttons + ethics note + the seeded synthetic demo study with "synthetic — UI only" badge.
+analyze_study.py verified end-to-end: synthetic study REFUSED (no file written); real study produced
+descriptive stats + Mann-Whitney U + Limitations; < 2/arm study REFUSED.
+
+**Baseline after N14:** pytest **598 passed / 2 skipped** (was 586 after N13 — +12; never dropped);
+ruff clean; mypy 161 files clean; bandit clean (B311 nosec on the research RNG — reproducible by
+design); tsc + vite build clean.
+
+**Decisions:** Arm assignment uses a seeded `random.Random` (reproducible research randomisation, NOT
+a security context — B311 waived with justification; `secrets` would make it unreproducible).
+Participants are pseudonymous; the export never includes owner_user_id (N-10). The synthetic demo
+study is is_synthetic=true and analyze_study.py refuses it. scipy is a dev/analysis dependency only.
+
+**Next:** N15 — Frontend and Brand Consolidation (three portals + context switcher, public
+landing/about page, onboarding, design system on all new screens, WCAG 2.1 AA, responsive). Re-read
+the direction-update prompt before starting.
+
+**Commands:** backend `uvicorn app.main:app --host 0.0.0.0 --port 8001`; frontend `npm run dev` :5173;
+**open the app at http://localhost:5173 (NOT 127.0.0.1:5173)** to match the CORS allowlist; tests
+`pytest -q` (kill :8001 first).
 
 ### N13 handover (2026-12-12)
 **Done:**
