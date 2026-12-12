@@ -154,9 +154,7 @@ async def dashboard_overview(
     for c in recent_campaigns_raw:
         # Count targets for this campaign
         target_count_q = await session.execute(
-            select(func.count(CampaignTarget.id)).where(
-                CampaignTarget.campaign_id == c.id
-            )
+            select(func.count(CampaignTarget.id)).where(CampaignTarget.campaign_id == c.id)
         )
         target_count = target_count_q.scalar() or 0
 
@@ -238,9 +236,7 @@ async def dashboard_overview_scoped(
 
     # Scope name for display
     if scope_kind == "department":
-        dept_q = await session.execute(
-            select(Department.name).where(Department.id == scope_value)
-        )
+        dept_q = await session.execute(select(Department.name).where(Department.id == scope_value))
         scope_name = dept_q.scalar() or "Department"
     else:
         scope_name = user.name or "Team"
@@ -254,9 +250,7 @@ async def dashboard_overview_scoped(
     total_employees = total_q.scalar() or 0
 
     emp_ids_q = await session.execute(
-        select(Employee.id).where(
-            Employee.company_id == user.company_id, scope_col == scope_value
-        )
+        select(Employee.id).where(Employee.company_id == user.company_id, scope_col == scope_value)
     )
     emp_ids = list(emp_ids_q.scalars().all())
 

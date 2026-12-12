@@ -81,9 +81,7 @@ async def get_risk_analytics(
         .where(RiskProfile.company_id == cid)
         .group_by(RiskProfile.tier)
     )
-    tier_distribution = [
-        TierDistribution(tier=row[0].value, count=row[1]) for row in tier_q.all()
-    ]
+    tier_distribution = [TierDistribution(tier=row[0].value, count=row[1]) for row in tier_q.all()]
 
     # Dimension averages (org-wide)
     dim_q = await session.execute(

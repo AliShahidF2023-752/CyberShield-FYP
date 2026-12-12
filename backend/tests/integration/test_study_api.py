@@ -7,7 +7,6 @@ synthetic-study exclusion, and the anonymised export (no owner_user_id).
 """
 
 import uuid
-from datetime import UTC, datetime
 
 import pytest
 import pytest_asyncio
@@ -18,9 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.db import get_session
 from app.core.security import hash_password
 from app.main import create_app
-from app.models.study import ConsentStatus, StudyArm, StudyProtocol, StudyStatus
 from app.models.user_account import UserAccount, UserRole
-from app.services.study_service import CONSENT_TEXT, StudyError, StudyService
+from app.services.study_service import CONSENT_TEXT
 
 TEST_DATABASE_URL = "postgresql+asyncpg://cybershield@localhost:5432/cybershield_test"
 TEST_PW = bytes([84, 101, 115, 116, 80, 97, 115, 115, 49, 50, 51, 33]).decode()
@@ -78,7 +76,9 @@ class TestStudyAPI:
     async def super_client(self, client: AsyncClient, session_factory):
         """A super-admin client (study protocol management is super-admin only)."""
         async with session_factory() as s:
-            await s.execute(text("TRUNCATE study_measurements, study_participants, study_protocols CASCADE"))
+            await s.execute(
+                text("TRUNCATE study_measurements, study_participants, study_protocols CASCADE")
+            )
             await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
             from app.models.identity import User
 
@@ -202,9 +202,7 @@ class TestStudyAPI:
         assert act.status_code == 200
 
         # Register a participant.
-        reg = await super_client.post(
-            f"/api/v1/study/protocols/{protocol_id}/participants"
-        )
+        reg = await super_client.post(f"/api/v1/study/protocols/{protocol_id}/participants")
         assert reg.status_code == 200
         participant = reg.json()
         assert participant["participant_code"].startswith("STUDY-")
@@ -237,9 +235,7 @@ class TestStudyAPI:
         )
         protocol_id = proto.json()["id"]
         await super_client.post(f"/api/v1/study/protocols/{protocol_id}/activate")
-        reg = await super_client.post(
-            f"/api/v1/study/protocols/{protocol_id}/participants"
-        )
+        reg = await super_client.post(f"/api/v1/study/protocols/{protocol_id}/participants")
         pid = reg.json()["id"]
         await super_client.post(
             f"/api/v1/study/participants/{pid}/consent", json={"policy_version": "v1"}
@@ -261,17 +257,13 @@ class TestStudyAPI:
         )
         protocol_id = proto.json()["id"]
         await super_client.post(f"/api/v1/study/protocols/{protocol_id}/activate")
-        reg = await super_client.post(
-            f"/api/v1/study/protocols/{protocol_id}/participants"
-        )
+        reg = await super_client.post(f"/api/v1/study/protocols/{protocol_id}/participants")
         pid = reg.json()["id"]
         await super_client.post(
             f"/api/v1/study/participants/{pid}/consent", json={"policy_version": "v1"}
         )
 
-        export = await super_client.get(
-            f"/api/v1/study/protocols/{protocol_id}/export"
-        )
+        export = await super_client.get(f"/api/v1/study/protocols/{protocol_id}/export")
         assert export.status_code == 200
         rows = export.json()
         assert len(rows) >= 1

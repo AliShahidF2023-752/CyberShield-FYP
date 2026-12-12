@@ -83,9 +83,7 @@ class StudyParticipant(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     owner_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("user_accounts.id"), nullable=True, index=True
     )
-    arm: Mapped[StudyArm] = mapped_column(
-        Enum(StudyArm, name="study_arm"), nullable=False
-    )
+    arm: Mapped[StudyArm] = mapped_column(Enum(StudyArm, name="study_arm"), nullable=False)
     consent_status: Mapped[ConsentStatus] = mapped_column(
         Enum(ConsentStatus, name="study_consent_status"),
         default=ConsentStatus.NOT_CONSENTED,

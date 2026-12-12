@@ -60,9 +60,7 @@ async def create_report(
         ReportType.EMPLOYEE_RISK,
         ReportType.INDIVIDUAL_V2,
     ):
-        raise HTTPException(
-            status_code=403, detail="Employees may only request personal reports"
-        )
+        raise HTTPException(status_code=403, detail="Employees may only request personal reports")
 
     job = ReportJob(
         company_id=user.company_id,

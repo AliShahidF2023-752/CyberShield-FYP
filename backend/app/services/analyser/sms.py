@@ -170,9 +170,7 @@ class SmsAnalyzer:
             "Contact the organisation through their official website or phone number, "
             "not through links in this message"
         )
-        verify_safely.append(
-            "Do not click links, share codes, or send money based on this message"
-        )
+        verify_safely.append("Do not click links, share codes, or send money based on this message")
         verify_safely.append(
             "If you suspect fraud, contact your bank or the organisation directly "
             "using a number you look up yourself"

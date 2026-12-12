@@ -345,9 +345,9 @@ function DomainTool() {
                         : "No valid TLS"
                       : ""}
               </div>
-              {field.note && (
-                <div className="mt-1 text-xs text-[var(--muted-foreground)]">{String(field.note)}</div>
-              )}
+              {typeof field.note === "string" && field.note ? (
+                <div className="mt-1 text-xs text-[var(--muted-foreground)]">{field.note}</div>
+              ) : null}
             </div>
           ))}
         </div>

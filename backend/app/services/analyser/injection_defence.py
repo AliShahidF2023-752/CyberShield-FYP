@@ -90,9 +90,7 @@ def post_filter_output(
     # 1. Credential requests
     for pattern in _CREDENTIAL_REQUEST_PATTERNS:
         if re.search(pattern, model_output):
-            violations.append(
-                f"Model output requests credentials (pattern: {pattern[:40]}...)"
-            )
+            violations.append(f"Model output requests credentials (pattern: {pattern[:40]}...)")
             break
 
     # 2. Links not in evidence

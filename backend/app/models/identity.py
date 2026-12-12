@@ -67,9 +67,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Global identity. Email is unique case-insensitive across the platform."""
 
     __tablename__ = "users"
-    __table_args__ = (
-        UniqueConstraint("email_lower", name="uq_users_email_lower"),
-    )
+    __table_args__ = (UniqueConstraint("email_lower", name="uq_users_email_lower"),)
 
     email: Mapped[str] = mapped_column(String(254), nullable=False)
     # Lowercased email for case-insensitive uniqueness (generated in app layer).
@@ -93,9 +91,7 @@ class Membership(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Link between a global User and a Company (one row per user x company)."""
 
     __tablename__ = "memberships"
-    __table_args__ = (
-        UniqueConstraint("user_id", "company_id", name="uq_membership_user_company"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "company_id", name="uq_membership_user_company"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
@@ -111,9 +107,7 @@ class Membership(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         ),
         nullable=False,
     )
-    department_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), index=True
-    )
+    department_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     team_manager_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     # Link to the employees roster row this membership claims (nullable).
     employee_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -139,9 +133,7 @@ class PlatformRoleRow(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     PlatformRoleRow to avoid clashing with the PlatformRole enum."""
 
     __tablename__ = "platform_roles"
-    __table_args__ = (
-        UniqueConstraint("user_id", "role", name="uq_platform_role_user_role"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "role", name="uq_platform_role_user_role"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True

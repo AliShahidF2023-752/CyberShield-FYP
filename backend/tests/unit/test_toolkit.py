@@ -14,8 +14,8 @@ from app.data.toolkit.content import (
     PRIVACY_QUESTIONNAIRE,
 )
 from app.data.toolkit.registry import (
-    TWIN_DIMENSIONS,
     TOOLS,
+    TWIN_DIMENSIONS,
     PrivacyClass,
     ToolKind,
     get_tool,

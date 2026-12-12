@@ -62,6 +62,4 @@ class AnalyserResult(BaseModel):
     recommended_actions: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     analyzer_version: str = Field(..., description="Analyser version stamp")
-    extra: dict[str, Any] = Field(
-        default_factory=dict, description="Analyzer-specific metadata"
-    )
+    extra: dict[str, Any] = Field(default_factory=dict, description="Analyzer-specific metadata")

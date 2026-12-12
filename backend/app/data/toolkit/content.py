@@ -185,15 +185,13 @@ DATA_BREACH_TREE: dict = {
     },
     "change_passwords": {
         "guidance": (
-            "Change the password on the affected service AND anywhere it was reused. "
-            "Enable MFA."
+            "Change the password on the affected service AND anywhere it was reused. " "Enable MFA."
         ),
         "end": True,
     },
     "contact_bank": {
         "guidance": (
-            "Contact your bank/card issuer using official numbers. Monitor statements "
-            "for fraud."
+            "Contact your bank/card issuer using official numbers. Monitor statements " "for fraud."
         ),
         "end": True,
     },

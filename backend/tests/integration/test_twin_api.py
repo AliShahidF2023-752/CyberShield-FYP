@@ -74,9 +74,7 @@ async def auth_client(client: AsyncClient, session_factory):
         await s.execute(Company.__table__.delete())
         await s.commit()
 
-        company = Company(
-            name="Twin Corp", slug="twin-corp", country="PK", timezone="Asia/Karachi"
-        )
+        company = Company(name="Twin Corp", slug="twin-corp", country="PK", timezone="Asia/Karachi")
         s.add(company)
         await s.flush()
         user = UserAccount(
@@ -140,8 +138,12 @@ async def test_scoring_excludes_verified_technical(session_factory) -> None:
         s.add(comp)
         await s.flush()
         u = UserAccount(
-            company_id=comp.id, role=UserRole.EMPLOYEE, name="X",
-            email="x-scoring@x.example", password_hash=hash_password(TEST_PW), active=True,
+            company_id=comp.id,
+            role=UserRole.EMPLOYEE,
+            name="X",
+            email="x-scoring@x.example",
+            password_hash=hash_password(TEST_PW),
+            active=True,
         )
         s.add(u)
         await s.commit()
@@ -151,7 +153,10 @@ async def test_scoring_excludes_verified_technical(session_factory) -> None:
         await svc.record(u.id, "phishing_recognition", EvidenceSource.ASSESSMENT_ANSWER, 80)
         # verified_technical must NOT enter the index.
         await svc.record(
-            u.id, "phishing_recognition", EvidenceSource.RESILIENCE_CASE, 100,
+            u.id,
+            "phishing_recognition",
+            EvidenceSource.RESILIENCE_CASE,
+            100,
             kind=EvidenceKind.VERIFIED_TECHNICAL,
         )
         await s.commit()
@@ -180,8 +185,12 @@ async def test_scoring_deterministic_and_bounded(session_factory) -> None:
         s.add(comp)
         await s.flush()
         u = UserAccount(
-            company_id=comp.id, role=UserRole.EMPLOYEE, name="Y",
-            email="y-det@y.example", password_hash=hash_password(TEST_PW), active=True,
+            company_id=comp.id,
+            role=UserRole.EMPLOYEE,
+            name="Y",
+            email="y-det@y.example",
+            password_hash=hash_password(TEST_PW),
+            active=True,
         )
         s.add(u)
         await s.commit()

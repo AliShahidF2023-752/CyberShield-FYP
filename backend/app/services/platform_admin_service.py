@@ -35,16 +35,40 @@ from app.models.user_account import UserAccount
 
 # Default plans (seeded). price_per_seat is informational; no payment is taken.
 DEFAULT_PLANS: list[dict] = [
-    {"tier": PlanTier.FREE, "name": "Free", "price_per_seat": 0, "max_members": 10,
-     "features_json": {"assistant": True, "analysers": True, "twin": False}},
-    {"tier": PlanTier.STARTER, "name": "Starter", "price_per_seat": 5, "max_members": 50,
-     "features_json": {"assistant": True, "analysers": True, "twin": True}},
-    {"tier": PlanTier.PROFESSIONAL, "name": "Professional", "price_per_seat": 12,
-     "max_members": 200,
-     "features_json": {"assistant": True, "analysers": True, "twin": True, "scenarios": True}},
-    {"tier": PlanTier.ENTERPRISE, "name": "Enterprise", "price_per_seat": 0, "max_members": None,
-     "features_json": {"assistant": True, "analysers": True, "twin": True, "scenarios": True,
-                       "sso": True}},
+    {
+        "tier": PlanTier.FREE,
+        "name": "Free",
+        "price_per_seat": 0,
+        "max_members": 10,
+        "features_json": {"assistant": True, "analysers": True, "twin": False},
+    },
+    {
+        "tier": PlanTier.STARTER,
+        "name": "Starter",
+        "price_per_seat": 5,
+        "max_members": 50,
+        "features_json": {"assistant": True, "analysers": True, "twin": True},
+    },
+    {
+        "tier": PlanTier.PROFESSIONAL,
+        "name": "Professional",
+        "price_per_seat": 12,
+        "max_members": 200,
+        "features_json": {"assistant": True, "analysers": True, "twin": True, "scenarios": True},
+    },
+    {
+        "tier": PlanTier.ENTERPRISE,
+        "name": "Enterprise",
+        "price_per_seat": 0,
+        "max_members": None,
+        "features_json": {
+            "assistant": True,
+            "analysers": True,
+            "twin": True,
+            "scenarios": True,
+            "sso": True,
+        },
+    },
 ]
 
 
@@ -72,7 +96,9 @@ class PlatformAdminService:
 
     async def list_plans(self) -> list[dict]:
         result = await self._session.execute(
-            select(PlatformPlan).where(PlatformPlan.active.is_(True)).order_by(PlatformPlan.price_per_seat)
+            select(PlatformPlan)
+            .where(PlatformPlan.active.is_(True))
+            .order_by(PlatformPlan.price_per_seat)
         )
         return [
             {

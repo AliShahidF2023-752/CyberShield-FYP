@@ -239,9 +239,7 @@ async def record_snapshot(
     # Fill trends using prior snapshots.
     now = profile["computed_at"]
     for dim, data in profile["per_dimension"].items():
-        data["trend"] = await compute_trend(
-            session, owner_user_id, dim, data.get("score"), now
-        )
+        data["trend"] = await compute_trend(session, owner_user_id, dim, data.get("score"), now)
 
     snapshot = TwinSnapshot(
         id=uuid.uuid4(),

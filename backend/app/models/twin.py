@@ -127,6 +127,4 @@ class TwinSnapshot(Base, UUIDPrimaryKeyMixin):
     assessed_dimensions: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
     reason: Mapped[str | None] = mapped_column(Text)
 
-    __table_args__ = (
-        Index("ix_twin_snapshots_owner_taken", "owner_user_id", "taken_at"),
-    )
+    __table_args__ = (Index("ix_twin_snapshots_owner_taken", "owner_user_id", "taken_at"),)

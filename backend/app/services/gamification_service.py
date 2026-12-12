@@ -78,9 +78,7 @@ class CertificateService:
         # Idempotency: never award the same achievement twice.
         if idempotency_key:
             existing = await self._session.execute(
-                select(PointLedger).where(
-                    PointLedger.idempotency_key == idempotency_key
-                )
+                select(PointLedger).where(PointLedger.idempotency_key == idempotency_key)
             )
             if existing.scalar_one_or_none() is not None:
                 return None
@@ -138,9 +136,7 @@ class CertificateService:
     async def current_level(self, owner_user_id: uuid.UUID) -> dict:
         """Derive the level from lifetime points (thresholds in data)."""
         points = await self.lifetime_points(owner_user_id)
-        result = await self._session.execute(
-            select(Level).order_by(Level.threshold_points.desc())
-        )
+        result = await self._session.execute(select(Level).order_by(Level.threshold_points.desc()))
         levels = list(result.scalars().all())
         chosen = levels[0] if levels else None
         for lv in levels:
@@ -236,9 +232,7 @@ class CertificateService:
         if existing.scalar_one_or_none() is not None:
             return None
         # Validate the badge exists.
-        badge_result = await self._session.execute(
-            select(Badge).where(Badge.key == badge_key)
-        )
+        badge_result = await self._session.execute(select(Badge).where(Badge.key == badge_key))
         if badge_result.scalar_one_or_none() is None:
             raise GamificationError(f"Unknown badge: {badge_key}")
 

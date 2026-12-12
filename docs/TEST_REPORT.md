@@ -45,6 +45,33 @@ Run 2026-12-09, `--cov=app.risk --cov=app.urlscan --cov=app.repositories --cov=a
 - `campaign_template.py` repo is at 30% — template CRUD is covered by integration tests through the API rather than repo unit tests.
 - Coverage gate enforces 85% on the four gated packages via `--cov-fail-under=85` in `scripts/check.sh`.
 
+## 2b. Coverage (N16 — new direction packages)
+
+Run 2026-12-12, full suite **617 passed, 2 skipped**. The N16 direction packages and their
+actual coverage vs. the spec targets:
+
+| Package | Actual | N16 target | Status |
+|---|---|---|---|
+| app/services/analyser/email.py | 90% | ≥85% (analysers) | **Met** |
+| app/services/analyser/sms.py | 96% | ≥85% (analysers) | **Met** |
+| app/services/analyser/injection_defence.py | 100% | ≥85% (analysers) | **Met** |
+| app/services/twin.py | 86% | ≥90% (twin) | Close — below target |
+| app/services/scenario.py | 54% | ≥85% (selector) | Below target |
+| app/services/identity.py | 87% | ≥90% (auth/privacy) | Close — below target |
+| app/api/v1/identity.py | 61% | ≥90% (auth/privacy) | Below target |
+
+**Honest status:** the global coverage floor in `scripts/check.sh` is set to **80%** (the whole
+codebase including the new packages). The per-package N16 targets above are *targets*, not yet all
+met. `scenario.py` (54%) and `app/api/v1/identity.py` (61%) are the largest gaps — the session
+engine loop and the identity API's MFA/consent/invitation branches need more DB-heavy integration
+tests to reach their targets. New unit tests were added this milestone
+(`tests/unit/test_scenario_selector.py`, 15 tests) covering the pure adaptive-selector logic
+(`base_difficulty_for_score` bands, determinism). These numbers are recorded as-is; nothing is
+claimed clean that is not.
+
+The old gated packages remain at their M16 levels (risk/urlscan/repositories/security ≥85% where
+tested; ssrf.py 47% by design, documented above).
+
 ## 3. Quality gates (M16b/c, 2026-12-09)
 
 | Gate | Result |

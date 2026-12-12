@@ -133,9 +133,7 @@ async def submit_attempt(
     the best result, updates item statistics, and schedules reassessment.
     """
     question_ids = [uuid.UUID(qid) for qid in attempt.question_ids_json]
-    result = await session.execute(
-        select(QuestionBank).where(QuestionBank.id.in_(question_ids))
-    )
+    result = await session.execute(select(QuestionBank).where(QuestionBank.id.in_(question_ids)))
     questions = {q.id: q for q in result.scalars()}
 
     now = datetime.now(UTC)

@@ -19,12 +19,7 @@ from app.core.security import hash_password
 from app.main import create_app
 from app.models.company import Company
 from app.models.gamification import (
-    Badge,
-    Certificate,
-    Level,
     PointLedger,
-    Streak,
-    UserBadge,
 )
 from app.models.identity import User, UserStatus
 from app.models.user_account import UserAccount, UserRole
@@ -78,9 +73,7 @@ async def auth_client(client: AsyncClient, session_factory):
         await s.execute(Company.__table__.delete())
         await s.commit()
 
-        company = Company(
-            name="Gami Corp", slug="gami-corp", country="PK", timezone="Asia/Karachi"
-        )
+        company = Company(name="Gami Corp", slug="gami-corp", country="PK", timezone="Asia/Karachi")
         s.add(company)
         await s.flush()
 
@@ -110,9 +103,7 @@ async def auth_client(client: AsyncClient, session_factory):
         await s.commit()
 
     async def _login(email: str) -> dict:
-        resp = await client.post(
-            "/api/v1/auth/login", json={"email": email, "password": TEST_PW}
-        )
+        resp = await client.post("/api/v1/auth/login", json={"email": email, "password": TEST_PW})
         token = resp.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
 
@@ -171,7 +162,7 @@ class TestGamificationAPI:
             # Insert ledger rows to reach the cap (200).
             from datetime import UTC, datetime
 
-            for i in range(4):
+            for _ in range(4):
                 s.add(
                     PointLedger(
                         id=uuid.uuid4(),
@@ -223,9 +214,7 @@ class TestGamificationAPI:
         assert len(challenges) >= 3
 
     async def test_bump_challenge(self, auth_client: AsyncClient):
-        resp = await auth_client.post(
-            "/api/v1/gamification/challenges/complete_5_lessons/bump"
-        )
+        resp = await auth_client.post("/api/v1/gamification/challenges/complete_5_lessons/bump")
         assert resp.status_code == 200
         body = resp.json()
         assert body["progress"] >= 1
@@ -252,7 +241,10 @@ class TestCertificatesAPI:
         assert body["title"] == "Phishing Fundamentals"
 
     async def test_verify_certificate_public(
-        self, auth_client: AsyncClient, session_factory, app
+        self,
+        auth_client: AsyncClient,
+        session_factory,  # noqa: ARG002
+        app,
     ):
         """Public verification works without auth and hides the name by default."""
         # Issue a certificate (no public name).
@@ -268,9 +260,7 @@ class TestCertificatesAPI:
         code = resp.json()["verification_code"]
 
         # Verify WITHOUT auth (public endpoint).
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as pub:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as pub:
             vresp = await pub.get(f"/api/v1/verify/{code}")
         assert vresp.status_code == 200
         vbody = vresp.json()
@@ -292,18 +282,14 @@ class TestCertificatesAPI:
         )
         code = resp.json()["verification_code"]
 
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as pub:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as pub:
             vresp = await pub.get(f"/api/v1/verify/{code}")
         vbody = vresp.json()
         assert vbody["valid"] is True
         assert vbody["holder_name"] == "Test User"
 
-    async def test_verify_unknown_code(self, auth_client: AsyncClient, app):
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as pub:
+    async def test_verify_unknown_code(self, auth_client: AsyncClient, app):  # noqa: ARG002
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as pub:
             vresp = await pub.get("/api/v1/verify/nonexistent-code-xyz")
         assert vresp.status_code == 200
         assert vresp.json()["valid"] is False
@@ -330,9 +316,7 @@ class TestCertificatesAPI:
 
         # Public verification now shows revoked.
         code = resp.json()["verification_code"]
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as pub:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as pub:
             vresp = await pub.get(f"/api/v1/verify/{code}")
         assert vresp.json()["valid"] is False
         assert vresp.json()["revoked"] is True

@@ -81,10 +81,16 @@ async def auth_client(client: AsyncClient, session_factory):
             )
         )
         for tbl in (
-            LessonProgress.__table__, CourseProgress.__table__, Enrollment.__table__,
-            LearningPathItem.__table__, LearningPath.__table__,
-            KnowledgeCheckQuestion.__table__, KnowledgeCheck.__table__,
-            LessonBlock.__table__, Lesson.__table__, Course.__table__,
+            LessonProgress.__table__,
+            CourseProgress.__table__,
+            Enrollment.__table__,
+            LearningPathItem.__table__,
+            LearningPath.__table__,
+            KnowledgeCheckQuestion.__table__,
+            KnowledgeCheck.__table__,
+            LessonBlock.__table__,
+            Lesson.__table__,
+            Course.__table__,
             LearningCategory.__table__,
         ):
             await s.execute(tbl.delete())
@@ -114,40 +120,68 @@ async def auth_client(client: AsyncClient, session_factory):
         s.add(cat)
         await s.flush()  # persist category before courses reference it
         course = Course(
-            id=_uid(), category_id=cat.id, title="Intro", slug="course-intro",
-            summary="s", difficulty=1, estimated_minutes=5, status="PUBLISHED",
-            source="AUTHORED", active=True,
+            id=_uid(),
+            category_id=cat.id,
+            title="Intro",
+            slug="course-intro",
+            summary="s",
+            difficulty=1,
+            estimated_minutes=5,
+            status="PUBLISHED",
+            source="AUTHORED",
+            active=True,
         )
         s.add(course)
         await s.flush()
         lesson = Lesson(
-            id=_uid(), course_id=course.id, title="Lesson 1", slug="lesson-1",
-            sort_order=0, difficulty=1, estimated_minutes=5, status="PUBLISHED",
-            source="AUTHORED", version=1, active=True,
+            id=_uid(),
+            course_id=course.id,
+            title="Lesson 1",
+            slug="lesson-1",
+            sort_order=0,
+            difficulty=1,
+            estimated_minutes=5,
+            status="PUBLISHED",
+            source="AUTHORED",
+            version=1,
+            active=True,
         )
         s.add(lesson)
         await s.flush()
-        s.add(LessonBlock(
-            id=_uid(), lesson_id=lesson.id, kind="TEXT", body_json={"text": "hi"}, sort_order=0
-        ))
+        s.add(
+            LessonBlock(
+                id=_uid(), lesson_id=lesson.id, kind="TEXT", body_json={"text": "hi"}, sort_order=0
+            )
+        )
         check = KnowledgeCheck(
             id=_uid(), lesson_id=lesson.id, title="check", pass_mark=70, active=True
         )
         s.add(check)
         await s.flush()
-        s.add(KnowledgeCheckQuestion(
-            id=_uid(), check_id=check.id, stem="q?", options_json=["a", "b"],
-            correct_json={"index": 0}, explanation="e", difficulty=1, sort_order=0,
-        ))
+        s.add(
+            KnowledgeCheckQuestion(
+                id=_uid(),
+                check_id=check.id,
+                stem="q?",
+                options_json=["a", "b"],
+                correct_json={"index": 0},
+                explanation="e",
+                difficulty=1,
+                sort_order=0,
+            )
+        )
         path = LearningPath(
-            id=_uid(), title="Path", slug="path-1", summary="s",
-            status="PUBLISHED", source="AUTHORED", active=True,
+            id=_uid(),
+            title="Path",
+            slug="path-1",
+            summary="s",
+            status="PUBLISHED",
+            source="AUTHORED",
+            active=True,
         )
         s.add(path)
         await s.flush()
-        s.add(LearningPathItem(
-            id=_uid(), path_id=path.id, course_id=course.id, sort_order=0
-        ))
+        s.add(LearningPathItem(id=_uid(), path_id=path.id, course_id=course.id, sort_order=0))
         await s.commit()
 
     # Login

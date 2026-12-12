@@ -219,9 +219,7 @@ async def test_leave_organisation_preserves_user(clean: AsyncSession) -> None:
         admin_name="Leaver",
     )
     await identity.leave_organisation(clean, user_id=user.id, company_id=company.id)
-    result = await clean.execute(
-        select(Membership).where(Membership.user_id == user.id)
-    )
+    result = await clean.execute(select(Membership).where(Membership.user_id == user.id))
     m = result.scalar_one()
     assert m.status == MembershipStatus.LEFT
     assert m.left_at is not None

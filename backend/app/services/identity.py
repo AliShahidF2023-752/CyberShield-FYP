@@ -266,9 +266,7 @@ async def accept_invitation(
 
     # Create (or reactivate) the membership for this company.
     existing_membership = await session.execute(
-        select(Membership).where(
-            Membership.user_id == user.id, Membership.company_id == company_id
-        )
+        select(Membership).where(Membership.user_id == user.id, Membership.company_id == company_id)
     )
     membership = existing_membership.scalar_one_or_none()
     if membership is not None:
@@ -308,9 +306,7 @@ async def leave_organisation(
     """Mark the membership as ``left``. Personal account + personal data are
     preserved; org-origin data stays with the organisation per retention."""
     result = await session.execute(
-        select(Membership).where(
-            Membership.user_id == user_id, Membership.company_id == company_id
-        )
+        select(Membership).where(Membership.user_id == user_id, Membership.company_id == company_id)
     )
     membership = result.scalar_one_or_none()
     if membership is None:

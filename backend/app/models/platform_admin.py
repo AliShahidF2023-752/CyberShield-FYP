@@ -83,9 +83,7 @@ class PlatformSubscription(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """An org's subscription to a plan (STUB — no payments)."""
 
     __tablename__ = "platform_subscriptions"
-    __table_args__ = (
-        UniqueConstraint("company_id", name="uq_subscription_company"),
-    )
+    __table_args__ = (UniqueConstraint("company_id", name="uq_subscription_company"),)
 
     company_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

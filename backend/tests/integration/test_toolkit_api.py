@@ -112,9 +112,7 @@ async def auth_client(client: AsyncClient, session_factory):
         await s.commit()
 
     async def _login(email: str) -> dict:
-        resp = await client.post(
-            "/api/v1/auth/login", json={"email": email, "password": TEST_PW}
-        )
+        resp = await client.post("/api/v1/auth/login", json={"email": email, "password": TEST_PW})
         token = resp.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
 
@@ -169,9 +167,7 @@ class TestToolkitAPI:
         """Spec 6.5: the password tool is browser-only. The endpoint accepts NO
         password field and records only that the tool was used."""
         # Even if a client sends a password, the server must not store it.
-        resp = await auth_client.post(
-            "/api/v1/toolkit/password/used", json={"password": "***"}
-        )
+        resp = await auth_client.post("/api/v1/toolkit/password/used", json={"password": "***"})
         assert resp.status_code == 200
         data = resp.json()
         assert "never sent to the server" in data["message"].lower()
@@ -195,9 +191,9 @@ class TestToolkitAPI:
 
             before = (
                 await s.execute(
-                    select(func.count()).select_from(TwinEvidence).where(
-                        TwinEvidence.source_type == "tool_use"
-                    )
+                    select(func.count())
+                    .select_from(TwinEvidence)
+                    .where(TwinEvidence.source_type == "tool_use")
                 )
             ).scalar()
 
@@ -215,9 +211,9 @@ class TestToolkitAPI:
 
             after = (
                 await s.execute(
-                    select(func.count()).select_from(TwinEvidence).where(
-                        TwinEvidence.source_type == "tool_use"
-                    )
+                    select(func.count())
+                    .select_from(TwinEvidence)
+                    .where(TwinEvidence.source_type == "tool_use")
                 )
             ).scalar()
         assert after > before
@@ -246,9 +242,7 @@ class TestToolkitAPI:
 
         # Submit answers.
         answers = {item["id"]: item["options"][-1]["id"] for item in q}
-        resp = await auth_client.post(
-            "/api/v1/toolkit/privacy/submit", json={"answers": answers}
-        )
+        resp = await auth_client.post("/api/v1/toolkit/privacy/submit", json={"answers": answers})
         assert resp.status_code == 200
         data = resp.json()
         assert 0 <= data["score"] <= 100

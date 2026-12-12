@@ -182,9 +182,7 @@ async def list_categories(
     session: AsyncSession = Depends(get_session),
     _user: UserAccount = Depends(get_current_user),
 ) -> list[CategoryOut]:
-    result = await session.execute(
-        select(LearningCategory).order_by(LearningCategory.sort_order)
-    )
+    result = await session.execute(select(LearningCategory).order_by(LearningCategory.sort_order))
     categories = list(result.scalars())
     course_counts: dict[uuid.UUID, int] = {}
     cr = await session.execute(select(Course))
@@ -275,8 +273,7 @@ async def get_lesson(
         .order_by(LessonBlock.sort_order)
     )
     blocks = [
-        BlockOut(kind=b.kind.value, body=b.body_json, sort_order=b.sort_order)
-        for b in br.scalars()
+        BlockOut(kind=b.kind.value, body=b.body_json, sort_order=b.sort_order) for b in br.scalars()
     ]
 
     check: KnowledgeCheckOut | None = None
@@ -325,9 +322,7 @@ async def list_paths(
     session: AsyncSession = Depends(get_session),
     _user: UserAccount = Depends(get_current_user),
 ) -> list[PathSummary]:
-    result = await session.execute(
-        select(LearningPath).where(LearningPath.active.is_(True))
-    )
+    result = await session.execute(select(LearningPath).where(LearningPath.active.is_(True)))
     paths = list(result.scalars())
     item_counts: dict[uuid.UUID, int] = {}
     ir = await session.execute(select(LearningPathItem))

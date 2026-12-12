@@ -38,9 +38,7 @@ class TestIncidentPlaybooks:
     def test_no_step_requests_credentials(self):
         """Spec 6.4: no step contains a request for credentials."""
         for pb in PLAYBOOKS:
-            all_steps = (
-                pb["containment_steps"] + pb["verification_checks"] + pb["what_not_to_do"]
-            )
+            all_steps = pb["containment_steps"] + pb["verification_checks"] + pb["what_not_to_do"]
             for step in all_steps:
                 low = step.lower()
                 assert "enter your password" not in low
@@ -66,7 +64,9 @@ class TestIncidentPlaybooks:
     def test_ransomware_says_do_not_pay(self):
         """The ransomware playbook explicitly says do not pay."""
         pb = get_playbook("suspected_ransomware")
-        assert any("do not pay" in s.lower() or "not pay" in s.lower() for s in pb["what_not_to_do"])
+        assert any(
+            "do not pay" in s.lower() or "not pay" in s.lower() for s in pb["what_not_to_do"]
+        )
 
 
 @pytest.mark.unit
@@ -75,8 +75,14 @@ class TestIncidentWorkflow:
 
     def test_workflow_states_in_order(self):
         assert WORKFLOW_STATES == [
-            "understand", "assess", "prioritise", "guide",
-            "secure", "verify", "document", "educate",
+            "understand",
+            "assess",
+            "prioritise",
+            "guide",
+            "secure",
+            "verify",
+            "document",
+            "educate",
         ]
 
     def test_valid_forward_transition(self):

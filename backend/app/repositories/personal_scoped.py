@@ -60,8 +60,8 @@ class PersonalScopedRepository:
 
     async def count(self, **filters: Any) -> int:
         """Count entities scoped to this owner."""
-        stmt = select(func.count()).select_from(self.model).where(
-            self._owner() == self.owner_user_id
+        stmt = (
+            select(func.count()).select_from(self.model).where(self._owner() == self.owner_user_id)
         )
         for key, value in filters.items():
             stmt = stmt.where(getattr(self.model, key) == value)

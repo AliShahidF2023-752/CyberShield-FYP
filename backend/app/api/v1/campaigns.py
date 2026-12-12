@@ -370,9 +370,9 @@ async def list_campaigns(
     out = []
     for c in campaigns:
         count_result = await session.execute(
-            select(func.count()).select_from(CampaignTarget).where(
-                CampaignTarget.campaign_id == c.id
-            )
+            select(func.count())
+            .select_from(CampaignTarget)
+            .where(CampaignTarget.campaign_id == c.id)
         )
         target_count = count_result.scalar() or 0
         out.append(
@@ -659,16 +659,18 @@ async def campaign_results(
 
     # Count targets
     targets_result = await session.execute(
-        select(func.count()).select_from(CampaignTarget).where(
-            CampaignTarget.campaign_id == campaign.id
-        )
+        select(func.count())
+        .select_from(CampaignTarget)
+        .where(CampaignTarget.campaign_id == campaign.id)
     )
     total_targets = targets_result.scalar() or 0
 
     # Count delivered targets (sent_at set by the delivery task — campaigns
     # track delivery on the target row, not via a SENT security event).
     sent_result = await session.execute(
-        select(func.count()).select_from(CampaignTarget).where(
+        select(func.count())
+        .select_from(CampaignTarget)
+        .where(
             CampaignTarget.campaign_id == campaign.id,
             CampaignTarget.sent_at.isnot(None),
         )

@@ -167,9 +167,7 @@ async def get_checklist(
     try:
         items = service.get_checklist_items(tool_id)
     except ToolkitError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=str(e)
-        ) from e
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
     progress = await service.get_checklist_progress(user.id, tool_id)
     done = sum(1 for i in items if progress.get(i["id"]))
     return {
@@ -197,9 +195,7 @@ async def set_checklist_item(
             user.id, tool_id, item_id, completed, body.get("note")
         )
     except ToolkitError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
-        ) from e
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     await session.commit()
     return {"item_id": row.item_id, "completed": row.completed}
 

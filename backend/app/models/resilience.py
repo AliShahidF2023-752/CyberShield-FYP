@@ -118,9 +118,7 @@ class ResilienceCase(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     summary: Mapped[str | None] = mapped_column(String(300))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    __table_args__ = (
-        Index("ix_resilience_cases_owner_stage", "owner_user_id", "stage"),
-    )
+    __table_args__ = (Index("ix_resilience_cases_owner_stage", "owner_user_id", "stage"),)
 
 
 class CaseArtifact(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -192,19 +190,13 @@ class CaseStep(Base, UUIDPrimaryKeyMixin):
         nullable=False,
         index=True,
     )
-    stage: Mapped[CaseStage] = mapped_column(
-        Enum(CaseStage, name="case_stage"), nullable=False
-    )
-    actor: Mapped[CaseActor] = mapped_column(
-        Enum(CaseActor, name="case_actor"), nullable=False
-    )
+    stage: Mapped[CaseStage] = mapped_column(Enum(CaseStage, name="case_stage"), nullable=False)
+    actor: Mapped[CaseActor] = mapped_column(Enum(CaseActor, name="case_actor"), nullable=False)
     # Optional note (e.g. "user skipped Practise").
     note: Mapped[str | None] = mapped_column(String(300))
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    __table_args__ = (
-        Index("ix_case_steps_case_recorded", "case_id", "recorded_at"),
-    )
+    __table_args__ = (Index("ix_case_steps_case_recorded", "case_id", "recorded_at"),)
 
 
 class CaseRecommendation(Base, UUIDPrimaryKeyMixin, TimestampMixin):

@@ -19,7 +19,7 @@ from app.core.security import hash_password
 from app.main import create_app
 from app.models.company import Company
 from app.models.identity import User, UserStatus
-from app.models.platform_admin import ContentReviewItem, PlatformPlan, ReviewItemType, ReviewStatus
+from app.models.platform_admin import PlatformPlan
 from app.models.user_account import UserAccount, UserRole
 
 TEST_DATABASE_URL = "postgresql+asyncpg://cybershield@localhost:5432/cybershield_test"
@@ -165,9 +165,7 @@ class TestPlatformAdminAPI:
 
     async def test_subscribe_company(self, super_client: AsyncClient, session_factory):
         async with session_factory() as s:
-            result = await s.execute(
-                text("SELECT id FROM companies WHERE slug='platform-corp'")
-            )
+            result = await s.execute(text("SELECT id FROM companies WHERE slug='platform-corp'"))
             company_id = result.scalar()
         resp = await super_client.post(
             f"/api/v1/platform-admin/companies/{company_id}/subscribe",
@@ -180,9 +178,7 @@ class TestPlatformAdminAPI:
     async def test_subscribe_exceeds_limit(self, super_client: AsyncClient, session_factory):
         """Free plan max is 10 members; 50 seats should fail."""
         async with session_factory() as s:
-            result = await s.execute(
-                text("SELECT id FROM companies WHERE slug='platform-corp'")
-            )
+            result = await s.execute(text("SELECT id FROM companies WHERE slug='platform-corp'"))
             company_id = result.scalar()
         resp = await super_client.post(
             f"/api/v1/platform-admin/companies/{company_id}/subscribe",
@@ -200,7 +196,11 @@ class TestPlatformAdminAPI:
     async def test_update_ai_config(self, super_client: AsyncClient):
         resp = await super_client.put(
             "/api/v1/platform-admin/ai-config",
-            json={"provider": "ollama", "chat_model": "mistral", "feature_flags": {"assistant": True}},
+            json={
+                "provider": "ollama",
+                "chat_model": "mistral",
+                "feature_flags": {"assistant": True},
+            },
         )
         assert resp.status_code == 200
         assert resp.json()["chat_model"] == "mistral"

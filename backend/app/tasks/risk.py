@@ -43,9 +43,7 @@ async def _recalculate(employee_id: uuid.UUID) -> dict:
                 key=lambda kv: kv[1].score,
             )
             for dim_name, _evidence in ranked[:2]:
-                created = await assignment_engine.auto_assign(
-                    employee_id, dim_name, result.tier
-                )
+                created = await assignment_engine.auto_assign(employee_id, dim_name, result.tier)
                 if created is not None:
                     _assignment, raw = created
                     settings = get_settings()
@@ -91,9 +89,7 @@ async def _recalculate(employee_id: uuid.UUID) -> dict:
             from app.models.user_account import UserAccount
             from app.services.notifications import create_notification
 
-            emp_result = await session.execute(
-                select(Employee).where(Employee.id == employee_id)
-            )
+            emp_result = await session.execute(select(Employee).where(Employee.id == employee_id))
             emp = emp_result.scalar_one_or_none()
             if emp is not None:
                 user_result = await session.execute(

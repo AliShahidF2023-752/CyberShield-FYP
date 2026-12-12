@@ -67,9 +67,25 @@ def shannon_entropy(s: str) -> float:
 
 # Brand names used for spoofing/typosquat detection (feature 12/13)
 BRAND_NAMES = [
-    "google", "paypal", "apple", "amazon", "microsoft", "netflix",
-    "facebook", "instagram", "whatsapp", "bank", "acme", "coinbase",
-    "binance", "dhl", "ups", "fedex", "irs", "dropbox", "linkedin",
+    "google",
+    "paypal",
+    "apple",
+    "amazon",
+    "microsoft",
+    "netflix",
+    "facebook",
+    "instagram",
+    "whatsapp",
+    "bank",
+    "acme",
+    "coinbase",
+    "binance",
+    "dhl",
+    "ups",
+    "fedex",
+    "irs",
+    "dropbox",
+    "linkedin",
 ]
 
 TYPOSQUAT_PATTERNS = [

@@ -288,9 +288,7 @@ async def request_password_reset(
         from app.core.mailer import get_mail_sender
 
         settings = get_settings()
-        reset_link = (
-            f"{settings.frontend_url}/reset-password?token={quote(raw_token)}"
-        )
+        reset_link = f"{settings.frontend_url}/reset-password?token={quote(raw_token)}"
         email_body = (
             f"Hi {user.name},\n\n"
             "We received a request to reset your CyberShield password.\n\n"
@@ -301,9 +299,7 @@ async def request_password_reset(
             "— CyberShield"
         )
         sender = get_mail_sender()
-        sent = await sender.send(
-            user.email, "Reset your CyberShield password", email_body
-        )
+        sent = await sender.send(user.email, "Reset your CyberShield password", email_body)
         if not sent:
             # Never leak the failure to the client (no enumeration); log it.
             logger = logging.getLogger(__name__)

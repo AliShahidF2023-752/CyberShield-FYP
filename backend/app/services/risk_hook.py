@@ -46,6 +46,4 @@ def schedule_recalculation(employee_id: uuid.UUID) -> None:
     try:
         recalculate_risk.delay(str(employee_id))
     except Exception:
-        logger.exception(
-            "Risk recalculation dispatch failed for employee %s", employee_id
-        )
+        logger.exception("Risk recalculation dispatch failed for employee %s", employee_id)

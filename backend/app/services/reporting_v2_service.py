@@ -138,9 +138,7 @@ class ReportingV2Service:
 
         # Training assignments for this user (via employee link or user account).
         employee = (
-            await self.session.execute(
-                select(Employee).where(Employee.user_id == user_id)
-            )
+            await self.session.execute(select(Employee).where(Employee.user_id == user_id))
         ).scalar_one_or_none()
 
         if employee:
@@ -198,9 +196,7 @@ class ReportingV2Service:
 
         # Campaign targets where this user is the target (via employee).
         employee = (
-            await self.session.execute(
-                select(Employee).where(Employee.user_id == user_id)
-            )
+            await self.session.execute(select(Employee).where(Employee.user_id == user_id))
         ).scalar_one_or_none()
 
         if employee:
@@ -249,9 +245,7 @@ class ReportingV2Service:
             dim = w.split(" (")[0]
             steps.append(f"Practise {dim} in the Simulation Laboratory.")
         employee = (
-            await self.session.execute(
-                select(Employee).where(Employee.user_id == user_id)
-            )
+            await self.session.execute(select(Employee).where(Employee.user_id == user_id))
         ).scalar_one_or_none()
         if employee:
             outstanding = (
@@ -295,8 +289,7 @@ class ReportingV2Service:
 
         # Recommended interventions (deterministic, from gaps).
         interventions = [
-            f"Targeted training for {gap} (lowest-scoring dimension)."
-            for gap in common_gaps[:3]
+            f"Targeted training for {gap} (lowest-scoring dimension)." for gap in common_gaps[:3]
         ]
 
         learning_progress = completion
@@ -328,11 +321,7 @@ class ReportingV2Service:
         """Average readiness index across the org's users with twin snapshots."""
         # Org users = employees in the company.
         employees = (
-            (
-                await self.session.execute(
-                    select(Employee).where(Employee.company_id == company_id)
-                )
-            )
+            (await self.session.execute(select(Employee).where(Employee.company_id == company_id)))
             .scalars()
             .all()
         )
@@ -424,11 +413,7 @@ class ReportingV2Service:
         from app.models.campaign_target import CampaignTarget
 
         campaigns = (
-            (
-                await self.session.execute(
-                    select(Campaign).where(Campaign.company_id == company_id)
-                )
-            )
+            (await self.session.execute(select(Campaign).where(Campaign.company_id == company_id)))
             .scalars()
             .all()
         )
@@ -446,9 +431,7 @@ class ReportingV2Service:
             )
             total_targets += len(targets)
             total_clicked += sum(1 for t in targets if t.first_clicked_at is not None)
-        click_rate = (
-            round(total_clicked / total_targets * 100, 1) if total_targets else None
-        )
+        click_rate = round(total_clicked / total_targets * 100, 1) if total_targets else None
         return [
             {"metric": "Campaigns run", "value": len(campaigns)},
             {"metric": "Simulation targets", "value": total_targets},
@@ -462,11 +445,7 @@ class ReportingV2Service:
     async def _org_common_gaps(self, company_id: uuid.UUID) -> list[str]:
         """Common gaps = lowest-scoring dimensions across the org's twin snapshots."""
         employees = (
-            (
-                await self.session.execute(
-                    select(Employee).where(Employee.company_id == company_id)
-                )
-            )
+            (await self.session.execute(select(Employee).where(Employee.company_id == company_id)))
             .scalars()
             .all()
         )

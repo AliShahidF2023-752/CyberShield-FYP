@@ -40,7 +40,6 @@ from app.services.reporting_v2_service import (
     SECTION_LEARNING_PROGRESS,
     SECTION_SIMULATED_BEHAVIOUR,
     SECTION_VERIFIED_FINDINGS,
-    ReportingV2Service,
 )
 
 TEST_DATABASE_URL = "postgresql+asyncpg://cybershield@localhost:5432/cybershield_test"
@@ -109,9 +108,7 @@ class TestReportingV2API:
             await s.execute(Company.__table__.delete())
             await s.commit()
 
-            company = Company(
-                name="V2 Corp", slug="v2-corp", country="PK", timezone="Asia/Karachi"
-            )
+            company = Company(name="V2 Corp", slug="v2-corp", country="PK", timezone="Asia/Karachi")
             s.add(company)
             await s.flush()
 
@@ -244,9 +241,7 @@ class TestReportingV2API:
             await s.commit()
 
         # Log in as the employee (individual report is scoped to the requester).
-        resp = await client.post(
-            "/api/v1/auth/login", json={"email": email, "password": TEST_PW}
-        )
+        resp = await client.post("/api/v1/auth/login", json={"email": email, "password": TEST_PW})
         token = resp.json()["access_token"]
         client.headers.update({"Authorization": f"Bearer {token}"})
 
@@ -392,9 +387,7 @@ class TestReportingV2API:
     async def test_existing_report_type_still_works(self, client, session_factory):
         """The existing 8 report types are untouched (spec: alongside the 8)."""
         async with session_factory() as s:
-            await s.execute(
-                text("TRUNCATE memberships, user_accounts CASCADE")
-            )
+            await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
             await s.execute(User.__table__.delete())
             await s.execute(Company.__table__.delete())
             await s.commit()

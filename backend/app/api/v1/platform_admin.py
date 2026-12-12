@@ -105,8 +105,12 @@ async def subscribe_company(
         await session.commit()
     except (PlatformAdminError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    return {"company_id": company_id, "plan": body.tier.value, "seats": sub.seats,
-            "status": sub.status.value}
+    return {
+        "company_id": company_id,
+        "plan": body.tier.value,
+        "seats": sub.seats,
+        "status": sub.status.value,
+    }
 
 
 @router.get("/companies/{company_id}/subscription")
@@ -211,8 +215,12 @@ async def submit_for_review(
         body.item_type, body.content_id, body.title, user.name or user.email
     )
     await session.commit()
-    return {"id": str(item.id), "item_type": item.item_type.value, "title": item.title,
-            "status": item.status.value}
+    return {
+        "id": str(item.id),
+        "item_type": item.item_type.value,
+        "title": item.title,
+        "status": item.status.value,
+    }
 
 
 @router.post("/review-queue/{item_id}/review")

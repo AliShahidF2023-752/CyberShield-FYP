@@ -129,9 +129,7 @@ async def accept_invitation(
     invitation-issuing endpoint in a later milestone)."""
     # For N1 the invitation is accepted for the FIRST active company the email's
     # Look up an existing global account for this email.
-    result = await session.execute(
-        select(User).where(User.email_lower == body.email.lower())
-    )
+    result = await session.execute(select(User).where(User.email_lower == body.email.lower()))
     user = result.scalar_one_or_none()
     if user is None:
         if body.password is None:
@@ -305,7 +303,7 @@ async def org_visibility() -> OrgVisibilityResponse:
                 "visible_to": "manager, admin",
                 "since": "join",
             },
- {
+            {
                 "class": "Org simulation outcomes",
                 "visible_to": "manager, admin",
                 "since": "join",

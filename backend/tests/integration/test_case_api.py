@@ -109,9 +109,7 @@ async def auth_client(client: AsyncClient, session_factory):
         await s.commit()
 
     async def _login(email: str) -> dict:
-        resp = await client.post(
-            "/api/v1/auth/login", json={"email": email, "password": TEST_PW}
-        )
+        resp = await client.post("/api/v1/auth/login", json={"email": email, "password": TEST_PW})
         token = resp.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
 
@@ -189,9 +187,7 @@ class TestResilienceJourney:
                 "caused_by": "social_engineering_awareness",
             },
         )
-        r = await auth_client.post(
-            f"/api/v1/cases/{case_id}/stage", json={"target_stage": "teach"}
-        )
+        r = await auth_client.post(f"/api/v1/cases/{case_id}/stage", json={"target_stage": "teach"})
         assert r.json()["stage"] == "teach"
 
         # PRACTISE: advance (skip the actual scenario for this test)
@@ -240,9 +236,7 @@ class TestResilienceJourney:
         # Verify twin_evidence has a resilience_case row
         async with session_factory() as s:
             result = await s.execute(
-                text(
-                    "SELECT count(*) FROM twin_evidence WHERE source_type = 'RESILIENCE_CASE'"
-                )
+                text("SELECT count(*) FROM twin_evidence WHERE source_type = 'RESILIENCE_CASE'")
             )
             count = result.scalar()
         assert count >= 1
@@ -283,9 +277,7 @@ class TestResilienceJourney:
         )
         other_token = resp.json()["access_token"]
 
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as ac:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             ac.headers.update({"Authorization": f"Bearer {other_token}"})
             r = await ac.get(f"/api/v1/cases/{case_id}")
         assert r.status_code == 404
@@ -301,15 +293,18 @@ class TestResilienceJourney:
     @pytest.mark.asyncio
     async def test_list_cases_only_own(self, auth_client):
         """The list endpoint returns only the user's own cases."""
-        await auth_client.post(
-            "/api/v1/cases", json={"input_type": "sms", "content": BANKING_SMS}
-        )
+        await auth_client.post("/api/v1/cases", json={"input_type": "sms", "content": BANKING_SMS})
         resp = await auth_client.get("/api/v1/cases")
         assert resp.status_code == 200
         assert len(resp.json()) >= 1
         # All returned cases belong to this user (owner check is structural)
         valid_types = {
-            "email", "url", "sms", "message", "incident_description", "qr_text",
+            "email",
+            "url",
+            "sms",
+            "message",
+            "incident_description",
+            "qr_text",
         }
         for c in resp.json():
             assert c["input_type"] in valid_types

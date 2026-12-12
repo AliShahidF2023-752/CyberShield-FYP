@@ -80,9 +80,12 @@ async def auth_client(client: AsyncClient, session_factory):
     async with session_factory() as s:
         # Clean prior assessment + user data (FK-safe order).
         for tbl in (
-            AttemptAnswer.__table__, AssessmentResult.__table__,
-            ReassessmentSchedule.__table__, AssessmentAttempt.__table__,
-            QuestionBank.__table__, AssessmentDefinition.__table__,
+            AttemptAnswer.__table__,
+            AssessmentResult.__table__,
+            ReassessmentSchedule.__table__,
+            AssessmentAttempt.__table__,
+            QuestionBank.__table__,
+            AssessmentDefinition.__table__,
         ):
             await s.execute(tbl.delete())
         await s.execute(UserAccount.__table__.delete())

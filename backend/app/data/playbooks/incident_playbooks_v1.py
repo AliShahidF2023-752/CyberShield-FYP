@@ -101,16 +101,24 @@ PLAYBOOKS: list[dict] = [
         title="You clicked a suspicious link",
         urgency="high",
         triage=[
-            _triage("q1", "Did you enter any information on the page that opened?", [
-                ("nothing", "I did not enter anything"),
-                ("info", "I entered some information (not a password)"),
-                ("credentials", "I entered a password or login"),
-                ("payment", "I entered payment or card details"),
-            ]),
-            _triage("q2", "Are you signed in to anything on that page right now?", [
-                ("no", "No"),
-                ("yes", "Yes"),
-            ]),
+            _triage(
+                "q1",
+                "Did you enter any information on the page that opened?",
+                [
+                    ("nothing", "I did not enter anything"),
+                    ("info", "I entered some information (not a password)"),
+                    ("credentials", "I entered a password or login"),
+                    ("payment", "I entered payment or card details"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Are you signed in to anything on that page right now?",
+                [
+                    ("no", "No"),
+                    ("yes", "Yes"),
+                ],
+            ),
         ],
         containment=[
             "Close the page and do not interact with it further.",
@@ -120,8 +128,14 @@ PLAYBOOKS: list[dict] = [
         ],
         securing={
             "email": ["Change your email password.", "Enable multi-factor authentication."],
-            "social": ["Change the social account password.", "Review logged-in sessions and log out unknown ones."],
-            "banking": ["Contact your bank using a number you look up yourself.", "Ask them to monitor for fraud."],
+            "social": [
+                "Change the social account password.",
+                "Review logged-in sessions and log out unknown ones.",
+            ],
+            "banking": [
+                "Contact your bank using a number you look up yourself.",
+                "Ask them to monitor for fraud.",
+            ],
             "cloud": ["Change your cloud password.", "Review active sessions and API keys."],
             "phone": ["Check installed apps for anything you do not recognise."],
         },
@@ -149,14 +163,22 @@ PLAYBOOKS: list[dict] = [
         title="You entered your password on a fraudulent site",
         urgency="critical",
         triage=[
-            _triage("q1", "Was this password used anywhere else?", [
-                ("unique", "No, it was unique to that site"),
-                ("reused", "Yes, I reuse it elsewhere"),
-            ]),
-            _triage("q2", "Do you have multi-factor authentication enabled on that account?", [
-                ("mfa_on", "Yes"),
-                ("mfa_off", "No"),
-            ]),
+            _triage(
+                "q1",
+                "Was this password used anywhere else?",
+                [
+                    ("unique", "No, it was unique to that site"),
+                    ("reused", "Yes, I reuse it elsewhere"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Do you have multi-factor authentication enabled on that account?",
+                [
+                    ("mfa_on", "Yes"),
+                    ("mfa_off", "No"),
+                ],
+            ),
         ],
         containment=[
             "Change that password immediately from a trusted device.",
@@ -165,7 +187,10 @@ PLAYBOOKS: list[dict] = [
             "Sign out of all sessions on the affected account.",
         ],
         securing={
-            "email": ["Treat email as the highest priority — it resets other passwords.", "Enable MFA on email first."],
+            "email": [
+                "Treat email as the highest priority — it resets other passwords.",
+                "Enable MFA on email first.",
+            ],
             "social": ["Change social passwords and review sessions."],
             "banking": ["Change banking password and enable MFA.", "Monitor transactions."],
             "cloud": ["Change cloud password and revoke old sessions/tokens."],
@@ -193,14 +218,22 @@ PLAYBOOKS: list[dict] = [
         title="You suspect someone has taken over your account",
         urgency="critical",
         triage=[
-            _triage("q1", "Can you still sign in to the account?", [
-                ("yes", "Yes, I can still sign in"),
-                ("no", "No, I am locked out"),
-            ]),
-            _triage("q2", "Have you changed the password yet?", [
-                ("no", "Not yet"),
-                ("yes", "Yes"),
-            ]),
+            _triage(
+                "q1",
+                "Can you still sign in to the account?",
+                [
+                    ("yes", "Yes, I can still sign in"),
+                    ("no", "No, I am locked out"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Have you changed the password yet?",
+                [
+                    ("no", "Not yet"),
+                    ("yes", "Yes"),
+                ],
+            ),
         ],
         containment=[
             "If you can still sign in: change the password immediately and enable MFA.",
@@ -209,7 +242,10 @@ PLAYBOOKS: list[dict] = [
             "Check for added recovery emails, phone numbers, or forwarding rules and remove them.",
         ],
         securing={
-            "email": ["Recover email first — it guards every other account.", "Remove unknown recovery methods."],
+            "email": [
+                "Recover email first — it guards every other account.",
+                "Remove unknown recovery methods.",
+            ],
             "social": ["Recover the social account and audit recent activity/messages."],
             "banking": ["Contact the bank to secure and monitor the account."],
             "cloud": ["Recover cloud access and revoke API keys/tokens."],
@@ -237,14 +273,22 @@ PLAYBOOKS: list[dict] = [
         title="Your social media account was stolen",
         urgency="high",
         triage=[
-            _triage("q1", "Can you still access the account?", [
-                ("yes", "Yes"),
-                ("no", "No"),
-            ]),
-            _triage("q2", "Did the attacker post messages or send messages to contacts?", [
-                ("yes", "Yes"),
-                ("no", "No / not sure"),
-            ]),
+            _triage(
+                "q1",
+                "Can you still access the account?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Did the attacker post messages or send messages to contacts?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No / not sure"),
+                ],
+            ),
         ],
         containment=[
             "Recover the account through the platform's official recovery flow.",
@@ -253,7 +297,10 @@ PLAYBOOKS: list[dict] = [
             "Warn contacts about any messages sent from your account.",
         ],
         securing={
-            "social": ["Audit linked third-party apps and revoke unknown ones.", "Check login history."],
+            "social": [
+                "Audit linked third-party apps and revoke unknown ones.",
+                "Check login history.",
+            ],
             "email": ["Ensure the recovery email is secure and only yours."],
         },
         verification=[
@@ -275,14 +322,22 @@ PLAYBOOKS: list[dict] = [
         title="You believe you are part of a financial scam",
         urgency="critical",
         triage=[
-            _triage("q1", "Have you sent money or payment already?", [
-                ("yes", "Yes"),
-                ("no", "Not yet"),
-            ]),
-            _triage("q2", "Did you share bank or card details?", [
-                ("yes", "Yes"),
-                ("no", "No"),
-            ]),
+            _triage(
+                "q1",
+                "Have you sent money or payment already?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "Not yet"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Did you share bank or card details?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No"),
+                ],
+            ),
         ],
         containment=[
             "If you sent money: contact your bank/card issuer immediately to try to stop or reverse it.",
@@ -291,7 +346,10 @@ PLAYBOOKS: list[dict] = [
             "Preserve evidence (messages, receipts, sender details).",
         ],
         securing={
-            "banking": ["Change online-banking password.", "Alert the bank to watch for unusual activity."],
+            "banking": [
+                "Change online-banking password.",
+                "Alert the bank to watch for unusual activity.",
+            ],
             "email": ["Secure the email linked to banking."],
         },
         verification=[
@@ -317,14 +375,22 @@ PLAYBOOKS: list[dict] = [
         title="You installed a suspicious application",
         urgency="high",
         triage=[
-            _triage("q1", "What kind of device?", [
-                ("desktop", "Computer (Windows/Mac/Linux)"),
-                ("mobile", "Phone/tablet"),
-            ]),
-            _triage("q2", "Did you grant it administrator or special permissions?", [
-                ("yes", "Yes"),
-                ("no", "No"),
-            ]),
+            _triage(
+                "q1",
+                "What kind of device?",
+                [
+                    ("desktop", "Computer (Windows/Mac/Linux)"),
+                    ("mobile", "Phone/tablet"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Did you grant it administrator or special permissions?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No"),
+                ],
+            ),
         ],
         containment=[
             "Disconnect the device from the network if you suspect malicious behaviour.",
@@ -333,8 +399,14 @@ PLAYBOOKS: list[dict] = [
             "If admin permissions were granted, review recent system changes.",
         ],
         securing={
-            "phone": ["Remove unknown apps and review permissions.", "Consider a factory reset if deeply compromised."],
-            "desktop": ["Review startup items and installed programs.", "Change passwords from a trusted device if needed."],
+            "phone": [
+                "Remove unknown apps and review permissions.",
+                "Consider a factory reset if deeply compromised.",
+            ],
+            "desktop": [
+                "Review startup items and installed programs.",
+                "Change passwords from a trusted device if needed.",
+            ],
         },
         verification=[
             "Confirm the app is fully removed (including leftover files/services).",
@@ -355,14 +427,22 @@ PLAYBOOKS: list[dict] = [
         title="You suspect a malware infection",
         urgency="critical",
         triage=[
-            _triage("q1", "Are you seeing symptoms (slow performance, popups, changed files)?", [
-                ("yes", "Yes"),
-                ("no", "Not sure"),
-            ]),
-            _triage("q2", "Is this device used for banking or sensitive work?", [
-                ("yes", "Yes"),
-                ("no", "No"),
-            ]),
+            _triage(
+                "q1",
+                "Are you seeing symptoms (slow performance, popups, changed files)?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "Not sure"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Is this device used for banking or sensitive work?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No"),
+                ],
+            ),
         ],
         containment=[
             "Isolate the device from the network (unplug ethernet, disable Wi-Fi).",
@@ -371,7 +451,10 @@ PLAYBOOKS: list[dict] = [
             "If encrypted files or ransom notes appear, treat as ransomware (see that playbook).",
         ],
         securing={
-            "desktop": ["Boot into a clean environment to remove stubborn malware if needed.", "Back up important files before remediation."],
+            "desktop": [
+                "Boot into a clean environment to remove stubborn malware if needed.",
+                "Back up important files before remediation.",
+            ],
             "phone": ["A factory reset may be warranted for persistent infection."],
         },
         verification=[
@@ -393,14 +476,22 @@ PLAYBOOKS: list[dict] = [
         title="You lost or had a device stolen",
         urgency="critical",
         triage=[
-            _triage("q1", "Do you have 'find my device' / remote-wipe enabled?", [
-                ("yes", "Yes"),
-                ("no", "No"),
-            ]),
-            _triage("q2", "Is the device signed into email/banking?", [
-                ("yes", "Yes"),
-                ("no", "No / not sure"),
-            ]),
+            _triage(
+                "q1",
+                "Do you have 'find my device' / remote-wipe enabled?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Is the device signed into email/banking?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No / not sure"),
+                ],
+            ),
         ],
         containment=[
             "Use 'find my device' to locate, lock, or wipe the device remotely.",
@@ -409,7 +500,10 @@ PLAYBOOKS: list[dict] = [
             "Report the loss to your carrier (to prevent SIM-swap) and to the police if stolen.",
         ],
         securing={
-            "phone": ["Remotely wipe if recovery is unlikely.", "Contact the carrier to block the SIM."],
+            "phone": [
+                "Remotely wipe if recovery is unlikely.",
+                "Contact the carrier to block the SIM.",
+            ],
             "email": ["Sign out the lost device from your account's session list."],
             "cloud": ["Revoke device tokens and review account activity."],
         },
@@ -432,11 +526,15 @@ PLAYBOOKS: list[dict] = [
         title="You see unauthorised activity on an account",
         urgency="high",
         triage=[
-            _triage("q1", "What kind of activity?", [
-                ("login", "Unknown logins / locations"),
-                ("changes", "Changed settings / recovery info"),
-                ("messages", "Messages/posts you did not send"),
-            ]),
+            _triage(
+                "q1",
+                "What kind of activity?",
+                [
+                    ("login", "Unknown logins / locations"),
+                    ("changes", "Changed settings / recovery info"),
+                    ("messages", "Messages/posts you did not send"),
+                ],
+            ),
         ],
         containment=[
             "Change the password and enable MFA.",
@@ -466,15 +564,23 @@ PLAYBOOKS: list[dict] = [
         title="You accidentally disclosed confidential data",
         urgency="high",
         triage=[
-            _triage("q1", "What was disclosed?", [
-                ("credentials", "Credentials / passwords"),
-                ("personal", "Personal / financial data"),
-                ("org", "Organisation confidential data"),
-            ]),
-            _triage("q2", "Can the disclosure be undone (message recalled, access revoked)?", [
-                ("yes", "Yes"),
-                ("no", "No"),
-            ]),
+            _triage(
+                "q1",
+                "What was disclosed?",
+                [
+                    ("credentials", "Credentials / passwords"),
+                    ("personal", "Personal / financial data"),
+                    ("org", "Organisation confidential data"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Can the disclosure be undone (message recalled, access revoked)?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No"),
+                ],
+            ),
         ],
         containment=[
             "If credentials: change them immediately.",
@@ -506,14 +612,22 @@ PLAYBOOKS: list[dict] = [
         title="You suspect a ransomware infection",
         urgency="critical",
         triage=[
-            _triage("q1", "Are files encrypted or is there a ransom note?", [
-                ("yes", "Yes"),
-                ("no", "Not sure"),
-            ]),
-            _triage("q2", "Do you have a recent offline/external backup?", [
-                ("yes", "Yes"),
-                ("no", "No"),
-            ]),
+            _triage(
+                "q1",
+                "Are files encrypted or is there a ransom note?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "Not sure"),
+                ],
+            ),
+            _triage(
+                "q2",
+                "Do you have a recent offline/external backup?",
+                [
+                    ("yes", "Yes"),
+                    ("no", "No"),
+                ],
+            ),
         ],
         containment=[
             "Isolate the affected device(s) from the network immediately.",
@@ -522,7 +636,10 @@ PLAYBOOKS: list[dict] = [
             "Preserve evidence for investigators.",
         ],
         securing={
-            "desktop": ["Do not reconnect other devices until the infection is understood.", "Restore from clean offline backups if available."],
+            "desktop": [
+                "Do not reconnect other devices until the infection is understood.",
+                "Restore from clean offline backups if available.",
+            ],
         },
         verification=[
             "After remediation, verify backups are clean before restoring.",
@@ -557,9 +674,18 @@ def validate_playbooks() -> list[str]:
     """Validate all playbooks against the schema. Returns a list of problems."""
     problems: list[str] = []
     required_keys = {
-        "category", "title", "urgency", "triage_questions", "containment_steps",
-        "securing_steps", "verification_checks", "what_not_to_do", "escalation",
-        "prevention_lessons", "disclaimer", "version",
+        "category",
+        "title",
+        "urgency",
+        "triage_questions",
+        "containment_steps",
+        "securing_steps",
+        "verification_checks",
+        "what_not_to_do",
+        "escalation",
+        "prevention_lessons",
+        "disclaimer",
+        "version",
     }
     seen_categories: set[str] = set()
     for pb in PLAYBOOKS:
@@ -570,11 +696,7 @@ def validate_playbooks() -> list[str]:
             problems.append(f"duplicate category: {pb['category']}")
         seen_categories.add(pb["category"])
         # No step may request credentials (spec 6.4 test).
-        all_steps = (
-            pb["containment_steps"]
-            + pb["verification_checks"]
-            + pb["what_not_to_do"]
-        )
+        all_steps = pb["containment_steps"] + pb["verification_checks"] + pb["what_not_to_do"]
         for step in all_steps:
             low = step.lower()
             if "enter your password" in low or "provide your password" in low:

@@ -104,9 +104,7 @@ class ScenarioDefinition(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     version: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
-    __table_args__ = (
-        Index("ix_scenario_definitions_category_diff", "category", "difficulty"),
-    )
+    __table_args__ = (Index("ix_scenario_definitions_category_diff", "category", "difficulty"),)
 
 
 class ScenarioSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -162,6 +160,4 @@ class ScenarioDecision(Base, UUIDPrimaryKeyMixin):
     indicators_caught_json: Mapped[list | None] = mapped_column(JSONB)
     made_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    __table_args__ = (
-        Index("ix_scenario_decisions_session_step", "session_id", "step_index"),
-    )
+    __table_args__ = (Index("ix_scenario_decisions_session_step", "session_id", "step_index"),)

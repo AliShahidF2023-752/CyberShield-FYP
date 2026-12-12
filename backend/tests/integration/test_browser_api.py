@@ -252,13 +252,9 @@ class TestEnrollmentTokenIssuance:
         """Re-issuing replaces the old token hash (old token stops working)."""
         service = BrowserService(session)
 
-        first, _ = await service.issue_enrollment_token(
-            employee_id=browser_setup["employee"].id
-        )
+        first, _ = await service.issue_enrollment_token(employee_id=browser_setup["employee"].id)
         await session.commit()
-        second, _ = await service.issue_enrollment_token(
-            employee_id=browser_setup["employee"].id
-        )
+        second, _ = await service.issue_enrollment_token(employee_id=browser_setup["employee"].id)
         await session.commit()
 
         assert first != second

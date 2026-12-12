@@ -58,11 +58,7 @@ async def client(app):
 async def auth_client(client: AsyncClient, session_factory):
     async with session_factory() as s:
         # Clear incident tables + users/companies (FK order).
-        await s.execute(
-            text(
-                "TRUNCATE incident_steps, incident_reports, share_grants CASCADE"
-            )
-        )
+        await s.execute(text("TRUNCATE incident_steps, incident_reports, share_grants CASCADE"))
         await s.execute(UserAccount.__table__.delete())
         await s.execute(User.__table__.delete())
         await s.execute(Company.__table__.delete())
@@ -125,9 +121,7 @@ async def auth_client(client: AsyncClient, session_factory):
         await s.commit()
 
     async def _login(email: str) -> dict:
-        resp = await client.post(
-            "/api/v1/auth/login", json={"email": email, "password": TEST_PW}
-        )
+        resp = await client.post("/api/v1/auth/login", json={"email": email, "password": TEST_PW})
         token = resp.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
 
@@ -197,9 +191,7 @@ class TestIncidentAPI:
 
     @pytest.mark.asyncio
     async def test_cannot_skip_workflow_state(self, auth_client):
-        resp = await auth_client.post(
-            "/api/v1/incidents", json={"category": "financial_scam"}
-        )
+        resp = await auth_client.post("/api/v1/incidents", json={"category": "financial_scam"})
         report_id = resp.json()["id"]
 
         # Jump straight from understand to secure (skipping assess/prioritise/guide)
@@ -279,7 +271,7 @@ class TestIncidentAPI:
         assert "share_grant_id" in data
 
     @pytest.mark.asyncio
-    async def test_privacy_boundary_other_user_404(self, auth_client, session_factory):
+    async def test_privacy_boundary_other_user_404(self, auth_client, session_factory):  # noqa: ARG002
         """Another user cannot see this user's incident (personal scope)."""
         resp = await auth_client.post(
             "/api/v1/incidents", json={"category": "suspected_malware_infection"}
@@ -287,14 +279,10 @@ class TestIncidentAPI:
         report_id = resp.json()["id"]
 
         # Log in as the other user and try to read it.
-        async with session_factory() as s:
-            pass
         login = await auth_client.post(
             "/api/v1/auth/login",
             json={"email": "other2@incident.example", "password": TEST_PW},
         )
         other_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
-        resp = await auth_client.get(
-            f"/api/v1/incidents/{report_id}", headers=other_headers
-        )
+        resp = await auth_client.get(f"/api/v1/incidents/{report_id}", headers=other_headers)
         assert resp.status_code == 404

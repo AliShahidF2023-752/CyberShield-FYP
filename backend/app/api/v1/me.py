@@ -504,13 +504,17 @@ async def change_password(
         )
     )
     sessions = (
-        await session.execute(
-            select(RefreshSession).where(
-                RefreshSession.user_id == user.id,
-                RefreshSession.revoked_at.is_(None),
+        (
+            await session.execute(
+                select(RefreshSession).where(
+                    RefreshSession.user_id == user.id,
+                    RefreshSession.revoked_at.is_(None),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for s in sessions:
         s.revoked_at = datetime.now(UTC)
 
@@ -600,11 +604,13 @@ async def list_sessions(
     from app.models.refresh_session import RefreshSession
 
     result = await session.execute(
-        select(RefreshSession).where(
+        select(RefreshSession)
+        .where(
             RefreshSession.user_id == user.id,
             RefreshSession.revoked_at.is_(None),
             RefreshSession.expires_at > datetime.now(UTC),
-        ).order_by(RefreshSession.created_at.desc())
+        )
+        .order_by(RefreshSession.created_at.desc())
     )
     sessions = result.scalars().all()
 

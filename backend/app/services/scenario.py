@@ -145,8 +145,7 @@ async def select_adaptive(
     pool = [
         s
         for s in result.scalars()
-        if s.id not in recent_ids
-        and (not target_categories or s.category in target_categories)
+        if s.id not in recent_ids and (not target_categories or s.category in target_categories)
     ]
     if not pool:
         # Fall back to any non-recent published scenario.

@@ -149,9 +149,7 @@ async def get_journey(
     case = await _get_own_case(session, case_id, user)
 
     steps_result = await session.execute(
-        select(CaseStep)
-        .where(CaseStep.case_id == case_id)
-        .order_by(CaseStep.recorded_at.asc())
+        select(CaseStep).where(CaseStep.case_id == case_id).order_by(CaseStep.recorded_at.asc())
     )
     steps = [
         StepResponse(
@@ -326,9 +324,7 @@ async def advance_stage(
     try:
         case = await service.advance_stage(case, target, note=body.note)
     except StageTransitionError as e:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(e)
-        ) from e
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
     await session.commit()
     return _case_out(case)
 
@@ -374,9 +370,7 @@ async def record_defence(
     """DEFEND: record tailored defensive guidance."""
     case = await _get_own_case(session, case_id, user)
     service = CaseService(session)
-    defense = await service.record_defense(
-        case, guidance_type=body.guidance_type, steps=body.steps
-    )
+    defense = await service.record_defense(case, guidance_type=body.guidance_type, steps=body.steps)
     await session.commit()
     return {"id": str(defense.id), "guidance_type": defense.guidance_type}
 
@@ -467,9 +461,7 @@ def _map_case_to_dimensions(analysis_result: dict) -> list[str]:
     """
     verdict = analysis_result.get("verdict", "")
     indicators = analysis_result.get("indicators", [])
-    blob = " ".join(
-        [verdict] + [ind.get("description", "").lower() for ind in indicators]
-    )
+    blob = " ".join([verdict] + [ind.get("description", "").lower() for ind in indicators])
 
     dims: list[str] = []
     if any(k in blob for k in ("phish", "link", "email", "url", "domain")):

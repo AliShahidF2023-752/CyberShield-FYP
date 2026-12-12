@@ -72,9 +72,7 @@ class TestOllamaClient:
         client = OllamaClient(base_url="http://fake:11434", model="llama3")
         client._client = _mock_client(handler)
         schema = {"type": "object", "properties": {"verdict": {"type": "string"}}}
-        result = await client.chat(
-            [{"role": "user", "content": "analyse"}], format=schema
-        )
+        result = await client.chat([{"role": "user", "content": "analyse"}], format=schema)
         assert result.success
         await client.close()
 

@@ -138,9 +138,7 @@ async def register_participant(
     """Register a pseudonymous participant for the current user."""
     service = StudyService(db)
     try:
-        participant = await service.register_participant(
-            protocol_id, owner_user_id=user.id
-        )
+        participant = await service.register_participant(protocol_id, owner_user_id=user.id)
         await db.commit()
     except StudyError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -188,9 +186,7 @@ async def record_measurement(
 ) -> dict:
     service = StudyService(db)
     try:
-        await service.record_measurement(
-            participant_id, body.measure, body.value, body.instrument
-        )
+        await service.record_measurement(participant_id, body.measure, body.value, body.instrument)
         await db.commit()
     except StudyError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -379,7 +379,9 @@ class OrgCultureService:
         return False
 
     async def _is_direct_manager(
-        self, viewer_role: str, target_member_id: uuid.UUID  # noqa: ARG002
+        self,
+        viewer_role: str,
+        target_member_id: uuid.UUID,  # noqa: ARG002
     ) -> bool:
         # Simplified: team/department managers see their direct reports. A full
         # implementation would walk the manager_id chain on the employee record.

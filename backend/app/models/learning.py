@@ -206,9 +206,7 @@ class LearningPathItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """An ordered item in a learning path (PLATFORM scope)."""
 
     __tablename__ = "learning_path_items"
-    __table_args__ = (
-        UniqueConstraint("path_id", "sort_order", name="uq_path_sort"),
-    )
+    __table_args__ = (UniqueConstraint("path_id", "sort_order", name="uq_path_sort"),)
 
     path_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("learning_paths.id"), nullable=False, index=True
@@ -291,14 +289,10 @@ class ContentVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "content_versions"
 
     content_type: Mapped[str] = mapped_column(String(20), nullable=False)  # lesson | course
-    content_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False, index=True
-    )
+    content_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     snapshot_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    published_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     published_by: Mapped[str | None] = mapped_column(String(120))
 
 

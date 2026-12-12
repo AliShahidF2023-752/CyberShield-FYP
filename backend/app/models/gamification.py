@@ -54,7 +54,7 @@ class CertificateType(str, enum.Enum):
 class PointReason(str, enum.Enum):
     """Why points were awarded (N-7: mastery/improvement only, never speed)."""
 
-    LESSON_FIRST_PASS = "lesson_first_pass"
+    LESSON_FIRST_PASS = "lesson_first_pass"  # nosec B105 - point-reason enum, not a password
     ASSESSMENT_IMPROVEMENT = "assessment_improvement"
     SCENARIO_CORRECT_HARDER = "scenario_correct_harder"
     REPORTED_SUSPICIOUS_ITEM = "reported_suspicious_item"
@@ -108,9 +108,7 @@ class UserBadge(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """A badge earned by a user. PERSONAL scope."""
 
     __tablename__ = "user_badges"
-    __table_args__ = (
-        UniqueConstraint("owner_user_id", "badge_key", name="uq_user_badge"),
-    )
+    __table_args__ = (UniqueConstraint("owner_user_id", "badge_key", name="uq_user_badge"),)
 
     owner_user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -130,9 +128,7 @@ class Streak(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """
 
     __tablename__ = "streaks"
-    __table_args__ = (
-        UniqueConstraint("owner_user_id", name="uq_streak_owner"),
-    )
+    __table_args__ = (UniqueConstraint("owner_user_id", name="uq_streak_owner"),)
 
     owner_user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -197,9 +193,7 @@ class OrgLeaderboardSettings(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Per-org leaderboard settings. Leaderboards are OFF by default (N-7)."""
 
     __tablename__ = "org_leaderboard_settings"
-    __table_args__ = (
-        UniqueConstraint("company_id", name="uq_leaderboard_company"),
-    )
+    __table_args__ = (UniqueConstraint("company_id", name="uq_leaderboard_company"),)
 
     company_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -218,9 +212,7 @@ class UserLeaderboardOptOut(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """An individual hiding themselves from leaderboards (N-7)."""
 
     __tablename__ = "user_leaderboard_optouts"
-    __table_args__ = (
-        UniqueConstraint("owner_user_id", name="uq_leaderboard_optout_owner"),
-    )
+    __table_args__ = (UniqueConstraint("owner_user_id", name="uq_leaderboard_optout_owner"),)
 
     owner_user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

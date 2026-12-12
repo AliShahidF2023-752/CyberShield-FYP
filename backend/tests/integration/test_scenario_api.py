@@ -77,9 +77,7 @@ async def auth_client(client: AsyncClient, session_factory):
         await s.execute(Company.__table__.delete())
         await s.commit()
 
-        company = Company(
-            name="Sim Corp", slug="sim-corp", country="PK", timezone="Asia/Karachi"
-        )
+        company = Company(name="Sim Corp", slug="sim-corp", country="PK", timezone="Asia/Karachi")
         s.add(company)
         await s.flush()
         user = UserAccount(
@@ -107,8 +105,18 @@ async def auth_client(client: AsyncClient, session_factory):
                     {
                         "screen": {"render": "premise", "channel": "email"},
                         "decisions": [
-                            {"id": "safe", "text": "verify", "classification": "safe", "value": 100},  # noqa: E501
-                            {"id": "unsafe", "text": "click", "classification": "unsafe", "value": 0},  # noqa: E501
+                            {
+                                "id": "safe",
+                                "text": "verify",
+                                "classification": "safe",
+                                "value": 100,
+                            },
+                            {
+                                "id": "unsafe",
+                                "text": "click",
+                                "classification": "unsafe",
+                                "value": 0,
+                            },
                         ],
                     }
                 ],
@@ -254,3 +262,58 @@ async def test_cannot_access_another_users_session(
 
         r = await client_b.post(f"/api/v1/scenarios/sessions/{sid}/complete")
         assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_unsafe_decision_records_low_value(auth_client: AsyncClient) -> None:
+    """An unsafe decision records value 0 and counts as unsafe (N16 coverage)."""
+    start = await auth_client.post("/api/v1/scenarios/test-phishing-1/start")
+    sid = start.json()["session_id"]
+
+    dec = await auth_client.post(
+        f"/api/v1/scenarios/sessions/{sid}/decision",
+        json={
+            "step_index": 0,
+            "decision_id": "unsafe",
+            "classification": "unsafe",
+            "latency_ms": 1200,
+            "indicators_caught": [],
+        },
+    )
+    assert dec.status_code == 200
+
+    comp = await auth_client.post(f"/api/v1/scenarios/sessions/{sid}/complete")
+    assert comp.status_code == 200
+    body = comp.json()
+    # An unsafe decision: 1 decision total, 0 safe.
+    assert body["outcome"]["decision_count"] == 1
+    assert body["outcome"]["safe_count"] == 0
+
+
+@pytest.mark.asyncio
+async def test_personal_sessions_listing(auth_client: AsyncClient) -> None:
+    """GET /scenarios/me/sessions lists the user's own sessions (N16 coverage)."""
+    start = await auth_client.post("/api/v1/scenarios/test-phishing-1/start")
+    assert start.status_code == 200
+
+    r = await auth_client.get("/api/v1/scenarios/me/sessions")
+    assert r.status_code == 200
+    sessions = r.json()
+    assert isinstance(sessions, list)
+    assert any(s["session_id"] == start.json()["session_id"] for s in sessions)
+
+
+@pytest.mark.asyncio
+async def test_decision_on_unknown_session_404(auth_client: AsyncClient) -> None:
+    """A decision on a non-existent session is a 404 (N16 coverage)."""
+    r = await auth_client.post(
+        "/api/v1/scenarios/sessions/00000000-0000-0000-0000-000000000000/decision",
+        json={
+            "step_index": 0,
+            "decision_id": "safe",
+            "classification": "safe",
+            "latency_ms": 100,
+            "indicators_caught": [],
+        },
+    )
+    assert r.status_code == 404

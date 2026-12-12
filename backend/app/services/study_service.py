@@ -178,9 +178,7 @@ class StudyService:
         participant.consent_policy_version = policy_version
         participant.consented_at = datetime.now(UTC)
         participant.block_number = block_number
-        participant.retention_due_at = datetime.now(UTC) + timedelta(
-            days=protocol.retention_days
-        )
+        participant.retention_due_at = datetime.now(UTC) + timedelta(days=protocol.retention_days)
         participant.updated_at = datetime.now(UTC)
         await self.session.flush()
         return participant
@@ -293,9 +291,7 @@ class StudyService:
 
     async def _get_protocol(self, protocol_id: uuid.UUID) -> StudyProtocol:
         protocol = (
-            await self.session.execute(
-                select(StudyProtocol).where(StudyProtocol.id == protocol_id)
-            )
+            await self.session.execute(select(StudyProtocol).where(StudyProtocol.id == protocol_id))
         ).scalar_one_or_none()
         if protocol is None:
             raise StudyError("Study protocol not found")

@@ -67,8 +67,6 @@ async def clean_identity(session_factory):
     yield
 
 
-
-
 @pytest.mark.asyncio
 async def test_register_individual_endpoint(client: AsyncClient) -> None:
     r = await client.post(
@@ -286,9 +284,7 @@ async def test_list_memberships_endpoint(client: AsyncClient, session_factory) -
         # below finds exactly one account.
         from sqlalchemy import delete as sa_delete
 
-        await s.execute(
-            sa_delete(UserAccount).where(UserAccount.email == "member@member.example")
-        )
+        await s.execute(sa_delete(UserAccount).where(UserAccount.email == "member@member.example"))
 
         company = Company(
             name="Member Org", slug="member-org", country="PK", timezone="Asia/Karachi"
@@ -356,8 +352,6 @@ async def test_list_memberships_endpoint(client: AsyncClient, session_factory) -
         from sqlalchemy import delete as sa_delete
 
         await s.execute(sa_delete(Membership).where(Membership.user_id == uid))
-        await s.execute(
-            sa_delete(UserAccount).where(UserAccount.email == "member@member.example")
-        )
+        await s.execute(sa_delete(UserAccount).where(UserAccount.email == "member@member.example"))
         await s.execute(sa_delete(Company).where(Company.slug == "member-org"))
         await s.commit()

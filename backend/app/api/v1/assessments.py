@@ -139,9 +139,7 @@ async def start_assessment(
         )
         # Load the frozen questions (without answers).
         qids = [uuid.UUID(q) for q in attempt.question_ids_json]
-        qresult = await session.execute(
-            select(QuestionBank).where(QuestionBank.id.in_(qids))
-        )
+        qresult = await session.execute(select(QuestionBank).where(QuestionBank.id.in_(qids)))
         questions = list(qresult.scalars())
         await session.commit()
     except AssessmentError as exc:
