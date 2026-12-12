@@ -12,6 +12,17 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 16 — Twin evidence export built (counter reset to 1).** Spec 4.x requires "the user can
+  see every evidence row and can export it," but TwinPage had no export control (the per-dimension
+  detail page had one, the main Twin page did not). Added an "Export my Twin evidence (JSON)" button
+  that pulls `GET /twin/evidence` and downloads it as a Blob entirely client-side. Browser-verified:
+  button renders, click downloads without error. **Baseline 631 passed / 2 skipped**, E2E 6/6.
+  Commit 3c5ed7b. **Counter reset to 1.**
+- Iterations 7–15 were consecutive clean passes (counter 1→10): platform-admin portal sweep, public
+  landing + individual registration lifecycle, organisation registration lifecycle, N9 password tool
+  (browser-only zxcvbn, 0 network calls) + URL scanner verdicts, incident companion share/revoke,
+  AI assistant (local LLM + RAG) + lesson player, scenario player + 26-question assessment,
+  Resilience Journey IMPROVE + reports, notifications + N-2 visibility + dashboard/Twin render.
 - **Iteration 6 — leave-organisation UI built (counter reset to 1).** The iteration-4 endpoint had no
   frontend (backend-complete/frontend-gap). Added an "Organisations" section to SettingsPage
   (/my/settings): lists the user's active memberships with role, and a confirm-gated "Leave
