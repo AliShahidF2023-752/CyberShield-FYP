@@ -19,6 +19,7 @@ ignore = ["COM812", "D100", "D104", "B008"]
 # not meaningful here.
 "scripts/seed_assessments.py" = ["E501"]
 "scripts/seed_learning.py" = ["E501"]
+"scripts/seed_scenarios.py" = ["E501"]
 # Alembic migrations contain long DDL/column-definition lines; line length is
 # not meaningful there.
 "alembic/versions/*.py" = ["E501"]

@@ -27,6 +27,7 @@ from app.api.v1.notifications import router as notifications_router
 from app.api.v1.platform import router as platform_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.risk import router as risk_router
+from app.api.v1.scenarios import router as scenarios_router
 from app.api.v1.settings import router as settings_router
 from app.api.v1.twin import router as twin_router
 from app.api.v1.url_scans import router as url_scans_router
@@ -117,6 +118,7 @@ def create_app() -> FastAPI:
     app.include_router(learning_router, prefix=settings.api_v1_prefix)
     app.include_router(assessments_router, prefix=settings.api_v1_prefix)
     app.include_router(twin_router, prefix=settings.api_v1_prefix)
+    app.include_router(scenarios_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:
