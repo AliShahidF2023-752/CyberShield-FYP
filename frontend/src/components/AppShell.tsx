@@ -6,6 +6,7 @@
  */
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getStoredUser, logout, type UserRole } from "../lib/auth";
+import { ContextSwitcher } from "./ContextSwitcher";
 
 interface NavItem {
   path: string;
@@ -101,6 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="shrink-0 border-t border-border p-4">
+          <ContextSwitcher />
           <div className="mb-3 flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-container">
               <span className="material-symbols-outlined text-[18px] text-on-primary-container">person</span>

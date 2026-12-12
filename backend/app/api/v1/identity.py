@@ -192,6 +192,8 @@ async def identity_login(
             "email": result.user.email,
             "name": result.user.display_name,
             "company_id": str(result.membership.company_id) if result.membership else None,
+            # N15: include the role so the client can route/guard after login/switch.
+            "role": (result.membership.role.value if result.membership else None),
         },
     )
 
@@ -254,6 +256,8 @@ async def switch_context(
             "email": result.user.email,
             "name": result.user.display_name,
             "company_id": str(result.membership.company_id) if result.membership else None,
+            # N15: include the role so the client can route/guard after login/switch.
+            "role": (result.membership.role.value if result.membership else None),
         },
     )
 

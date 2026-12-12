@@ -70,6 +70,49 @@ export function isAuthenticated(): boolean {
   return getAccessToken() !== null;
 }
 
+/** One of the caller's active organisation memberships (N15 context switcher). */
+export interface Membership {
+  membership_id: string;
+  company_id: string;
+  company_name: string;
+  role: string;
+}
+
+/**
+ * List the caller's active organisation memberships (N15). Used by the context
+ * switcher. Returns [] for personal-only users and on any error (the switcher
+ * simply shows nothing to switch).
+ */
+export async function getMemberships(): Promise<Membership[]> {
+  try {
+    const response = await api.get<Membership[]>("/identity/memberships");
+    return response.data;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Switch the active context to an organisation (N15). The backend re-authenticates
+ * with credentials for safety, so this requires the user's password. Returns the
+ * new login result (token + user) on success.
+ */
+export async function switchToOrganisation(
+  email: string,
+  password: string,
+  companyId: string
+): Promise<LoginResult> {
+  const response = await api.post<LoginResult>("/identity/switch-context", {
+    email,
+    password,
+    company_id: companyId,
+  });
+  const result = response.data;
+  localStorage.setItem("access_token", result.access_token);
+  localStorage.setItem("user", JSON.stringify(result.user));
+  return result;
+}
+
 /** Where should this role land after login? */
 export function homeForRole(role: UserRole): string {
   return ROLE_HOME[role] ?? "/";

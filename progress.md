@@ -39,11 +39,19 @@
   test added (test_list_memberships_endpoint) with full teardown (avoids the FK-leak that broke
   later tests' fixture cleanup). The full switcher UI still requires the auth-migration pass
   (DECISIONS.md), but the backend data foundation is now in place.
+- **Context switcher UI** (N15): `ContextSwitcher` component in the AppShell sidebar footer — lists
+  the user's org memberships, prompts for the password (matching the backend's re-auth security
+  model), and switches via /identity/switch-context. Additive: renders nothing for personal-only
+  users. **Bug found + fixed:** the identity /login and /switch-context user dicts did not include
+  the role, so after a switch the client lost the role and routed to /denied. Fixed by adding
+  `role` (from the membership) to both user dicts. Browser-verified end-to-end (employee1 switches
+  personal→org, lands on /my/dashboard with role=employee + company_id set).
 - tsc + vite build clean.
 
-**Remaining N15 (next):** context switcher (personal ↔ org — deferred to auth-migration pass, see
-DECISIONS.md), WCAG 2.1 AA checks, responsive (phone width), empty/loading/error states audit across
-new screens.
+**Remaining N15 (next):** the context switcher is now IMPLEMENTED (additive, password-confirmed).
+The remaining N15 work is a full frontend auth-migration to the identity model (so the switcher can
+be token-based without a password prompt) — still deferred per DECISIONS.md to avoid regressing the
+working legacy login. Then N16.
 
 **Note:** the registration endpoint is rate-limited 5/hour (N16 security control) — verified working;
 browser tests must use fill_input (React-aware) not raw DOM value-setting. Browser test selectors must
