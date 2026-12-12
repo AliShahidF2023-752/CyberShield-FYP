@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api } from "../../lib/api";
+import { api, apiErrorMessage } from "../../lib/api";
 
 interface Indicator {
   id: string;
@@ -133,7 +133,7 @@ export default function JourneyPage() {
       setContent("");
       await loadCases();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not submit the threat");
+      setErr(apiErrorMessage(e, "Could not submit the threat"));
     } finally {
       setBusy(false);
     }
@@ -147,7 +147,7 @@ export default function JourneyPage() {
       const j = await api.get<Journey>(`/cases/${journey.case.id}`);
       setJourney(j.data);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not advance the stage");
+      setErr(apiErrorMessage(e, "Could not advance the stage"));
     }
   };
 
@@ -167,7 +167,7 @@ export default function JourneyPage() {
       setJourney(j.data);
       await loadCases();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not complete the journey");
+      setErr(apiErrorMessage(e, "Could not complete the journey"));
     } finally {
       setBusy(false);
     }
