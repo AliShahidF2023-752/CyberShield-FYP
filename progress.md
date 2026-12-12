@@ -12,6 +12,18 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 28–29: consecutive clean passes (counter 12→14).** Iteration 28 org-admin surface:
+  admin dashboard (Security overview — employees tested 3/8%, click rate, credential submission,
+  reporting rate; no forbidden risk labels), Risk Analytics (title + "illustrative resilience
+  indicators … not a verified security rating" disclaimer, no "Flagged" wording), Security Culture
+  (k-anonymity note, readiness 66.7 "Developing" across 52 members, all four tabs render;
+  Departments tab shows "No weak areas detected (or groups too small to report)" — honest
+  k-suppression). Iteration 29 personal surface: full 16-page personal nav + pinned "Check
+  something suspicious" CTA (spec 1.2a); Resilience Journey Discover form (What did you receive?
+  SMS/Email/URL/Other) + "Your journeys" list with active/closed states; Notifications (empty
+  state, "Mark all read", "Unread only"); Visibility N-2 ("What my organisation can see" +
+  personal-submissions-never-visible privacy note + share controls). **Regression after these
+  iterations: pytest 631 passed / 2 skipped (baseline held).**
 - **Iterations 26–27: consecutive clean passes (counter 10→12).** Iteration 26 campaign creation
   3-step wizard (Details → Targets with consent note → Review & Launch with authorisation
   confirmation); separation-of-duties enforced ("You cannot approve your own campaign" —
