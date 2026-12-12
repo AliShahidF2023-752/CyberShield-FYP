@@ -12,6 +12,29 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 2 — BUG FOUND + FIXED (counter reset to 1): MFA was a stateless stub.** The N-9
+  "Set up MFA" button generated a TOTP secret + recovery codes and a `/mfa/verify` endpoint proved
+  the verification contract, but NOTHING was persisted and login never asked for a second factor —
+  so MFA was cosmetic. Built the real flow additively:
+  - New migration `ne3f8a2c1d9b` adds `users.mfa_secret_enc` (AES-256-GCM, same key as URL
+    encryption — never plaintext) + `users.mfa_recovery_hashes` (SHA-256, single-use). Verified
+    reversible + data-preserving on a copy of the seeded DB (downgrade→upgrade, 65 rows intact).
+  - `identity.enable_mfa/disable_mfa/check_mfa_challenge` service fns; `/identity/mfa/enable`
+    (proves possession with a valid code, then persists encrypted), `/identity/mfa/disable`,
+    `/identity/mfa/status` (so the settings page shows the right state after reload).
+  - Login now returns `mfa_required:true` + empty token when the account has MFA on (both the
+    legacy `user_accounts` path and the identity path); new `POST /auth/mfa-challenge` re-verifies
+    the password then checks the TOTP/recovery code and issues tokens. Recovery codes are
+    single-use (consumed on success).
+  - Frontend: `LoginPage` shows a second-factor step; `auth.ts` adds `mfaChallenge()` and does not
+    store an empty token; `SettingsPage` has enable (code confirm) + disable + persisted-state UI.
+  - Browser-verified end-to-end: enabled MFA via the settings UI → logged out → logged back in →
+    MFA challenge step appeared → valid TOTP completed login → dashboard. Disabled MFA cleanly.
+  - Tests: updated `test_mfa_setup_and_verify` (setup is now user-scoped → 401 unauthenticated),
+    added `test_mfa_setup_requires_auth` + `test_mfa_enable_then_challenge_login` (encrypted-storage
+    assertion, mfa_required, wrong-code 401, TOTP + single-use recovery). **Baseline 629 passed /
+    2 skipped** (was 627/2; +2 new MFA tests). E2E 6/6. Frontend build + tsc clean. Commit 3e4c3c2.
+    **Counter reset to 1 per the directive.**
 - **Iteration 1 — BUG FOUND + FIXED (counter reset to 1):** the new-direction frontend pages were
   missing (Twin, Resilience Journey, Learning Center, Simulation Lab, Assessments had backend APIs
   but no React pages/routes). Built `TwinPage.tsx`, `JourneyPage.tsx`, `LearningPage.tsx`,
