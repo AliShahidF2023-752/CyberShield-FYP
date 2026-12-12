@@ -26,6 +26,12 @@
   --color-outline: #72777F;
   --color-outline-variant: #D5DAE2;
 
+  /* Accent (call-to-action) — maps to the navy primary so bg-[var(--accent)]
+     resolves. Several pages reference --accent/--accent-foreground directly;
+     defining them here prevents transparent/low-contrast buttons. */
+  --color-accent: #1F4E79;
+  --color-accent-foreground: #ffffff;
+
   /* Risk tier colours (Stitch: always paired with text label + icon for a11y) */
   --color-risk-low: #166534;
   --color-risk-low-container: #DCFCE7;
@@ -44,6 +50,22 @@ body {
   color: var(--color-on-surface);
   font-family: var(--font-sans);
   margin: 0;
+}
+
+/* Bare design-token variables used directly by pages/components via
+   var(--border), var(--card), var(--accent), var(--muted-foreground), etc.
+   These mirror the theme tokens so the standalone app renders the same as the
+   design contract the pages were authored against. Without these, every
+   bg-[var(--accent)] / border-[var(--border)] resolves to an unset variable
+   (transparent / low-contrast). */
+:root {
+  --foreground: var(--color-on-background);
+  --muted-foreground: var(--color-on-surface-variant);
+  --border: var(--color-border);
+  --card: var(--color-surface);
+  --background: var(--color-canvas);
+  --accent: var(--color-primary);
+  --accent-foreground: #ffffff;
 }
 
 /* Material Symbols icon base */

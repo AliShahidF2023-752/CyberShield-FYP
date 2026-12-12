@@ -37,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/my/dashboard", label: "My dashboard", icon: "person", roles: ["employee"] },
   { path: "/my/scanner", label: "URL scanner", icon: "link", roles: ["employee"] },
   { path: "/my/assistant", label: "AI assistant", icon: "smart_toy", roles: ["employee"] },
+  { path: "/my/incidents", label: "Incident companion", icon: "medical_services", roles: ["employee"] },
   { path: "/my/notifications", label: "Notifications", icon: "notifications", roles: ["employee"] },
   // Super admin
   { path: "/platform/dashboard", label: "Platform", icon: "business", roles: ["super_admin"] },
