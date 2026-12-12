@@ -84,6 +84,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **E2E suite failed with 429 (counter reset to 1):** the full Playwright run (6 tests across
+  cybershield.spec.ts + n16-journeys.spec.ts) exceeded the 5/15-min login rate limiter — the 6th
+  login 429'd and the awareness-loop + content-review tests failed. This is a **test-harness** issue
+  (the limiter is a correct security control), not a product bug. Fixed additively: added a
+  `RATE_LIMIT_ENABLED` config flag (default **true** — production/dev unchanged), wired it into both
+  the auth + identity limiters, and set the Playwright `webServer` to start the backend with
+  `RATE_LIMIT_ENABLED=false` + `workers: 1`. Result: **6/6 E2E tests pass**. Baseline held 627/2.
+  **Counter reset to 1.**
 - **Org admin flows (company_admin) verified (clean pass):** as admin@acme.example — admin dashboard
   (security overview, readiness language, no risk labels), campaigns page (filters + existing
   campaign), employees page (40 employees, consent note, department filters, Import CSV), and org
