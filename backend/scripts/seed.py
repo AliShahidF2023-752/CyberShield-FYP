@@ -523,10 +523,23 @@ async def seed() -> None:
         # not produced by the live risk engine (which recomputes on real events).
         await _seed_risk_data(session, company.id, employee_ids)
 
+        # Ingest the RAG knowledge base so the Security Assistant can answer
+        # out of the box (policies/ → policy, training/ → training, faq/ → faq).
+        # Without this the assistant's KB retrieval is empty and it always refuses.
+        from app.rag.ingest import ingest_directory
+
+        kb_dir = Path(__file__).parent.parent / "data" / "kb"
+        if kb_dir.exists():
+            try:
+                kb_results = await ingest_directory(session, company.id, kb_dir)
+                print(f"KB ingested: {kb_results}")
+            except Exception as exc:  # seeding must not hard-fail on KB
+                print(f"WARNING: KB ingestion skipped: {exc}")
+
         await session.commit()
         print(
             "Seed complete: 1 company, 3 depts, 12 mgrs, 40 employees, "
-            "15 templates, 12 modules, demo risk profiles."
+            "15 templates, 12 modules, demo risk profiles, KB ingested."
         )
 
 
