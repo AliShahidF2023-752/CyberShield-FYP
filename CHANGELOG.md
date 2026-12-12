@@ -2,6 +2,27 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N11] 2026-12-12 — Organisation Security Culture Intelligence (direction update Part 6.6)
+
+### Added
+- **Org culture settings** on CompanySettings (`app/models/company_settings.py` + migration `na1b5c9d2e7f`,
+  reversible): members_visibility (aggregate_only default for NEW orgs), external_lookups_enabled (OFF
+  default, N-5), security contact, reporting_links, k_threshold (default 5). Data-fix: existing orgs keep
+  manager_individual (spec tie-break 6).
+- **Readiness presentation mapping** (`app/risk/constants.py`): READINESS_TIERS (Needs focus / Building /
+  Developing / Strong / Resilient) + readiness_label() + READINESS_DISCLAIMER. Old TIERS kept for compat.
+- **OrgCultureService** (`app/services/org_culture_service.py`): org/department dashboards, intervention
+  recommendations, k-anonymity suppression, visibility-policy gate. Personal data NEVER exposed.
+- **Org culture API** (`app/api/v1/org_culture.py`, 6 routes). Manager/admin guarded.
+- **Frontend** `OrgCulturePage.tsx` (`/admin|department|team/org-culture` + 'Security culture' nav).
+- **Tests**: `test_org_culture_api.py` (3 unit + 7 integration incl. k-suppression + employee 403).
+
+### Baseline
+pytest **569 passed / 2 skipped** (was 559 after N10 — +10; never dropped); ruff clean; mypy 154 files
+clean; bandit clean; tsc + vite build clean. Browser-verified: org dashboard (readiness 66 "Developing"
+across 52 members), departments, interventions, settings (migrated org = manager_individual, external
+lookups OFF, k=5), employee -> /denied (privacy boundary).
+
 ## [N10] 2026-12-12 — Gamification + Certificates (direction update Parts 5.4, 5.5)
 
 ### Added

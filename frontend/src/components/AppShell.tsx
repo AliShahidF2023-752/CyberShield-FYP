@@ -20,6 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/admin/campaigns", label: "Campaigns", icon: "campaign", roles: ["company_admin"] },
   { path: "/admin/employees", label: "Employees", icon: "people", roles: ["company_admin"] },
   { path: "/admin/risk-analytics", label: "Risk analytics", icon: "monitoring", roles: ["company_admin"] },
+  { path: "/admin/org-culture", label: "Security culture", icon: "diversity_3", roles: ["company_admin"] },
   { path: "/admin/reports", label: "Reports", icon: "description", roles: ["company_admin"] },
   { path: "/admin/audit", label: "Audit log", icon: "history", roles: ["company_admin"] },
   { path: "/admin/templates", label: "Templates & modules", icon: "library_books", roles: ["company_admin"] },
@@ -28,10 +29,12 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/department/dashboard", label: "Dashboard", icon: "dashboard", roles: ["department_manager"] },
   { path: "/department/campaigns", label: "Campaigns", icon: "campaign", roles: ["department_manager"] },
   { path: "/department/reports", label: "Reports", icon: "description", roles: ["department_manager"] },
+  { path: "/department/org-culture", label: "Security culture", icon: "diversity_3", roles: ["department_manager"] },
   { path: "/department/notifications", label: "Notifications", icon: "notifications", roles: ["department_manager"] },
   // Team manager
   { path: "/team/dashboard", label: "Dashboard", icon: "dashboard", roles: ["team_manager"] },
   { path: "/team/campaigns", label: "Campaigns", icon: "campaign", roles: ["team_manager"] },
+  { path: "/team/org-culture", label: "Security culture", icon: "diversity_3", roles: ["team_manager"] },
   { path: "/team/notifications", label: "Notifications", icon: "notifications", roles: ["team_manager"] },
   // Employee
   { path: "/my/dashboard", label: "My dashboard", icon: "person", roles: ["employee"] },

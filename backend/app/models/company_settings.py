@@ -49,6 +49,29 @@ class CompanySettings(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin):
     # Feature flags (JSONB: {"browser_extension": true, ...})
     feature_flags: Mapped[dict] = mapped_column(JSONB, default=dict)
 
+    # ── N11: Organisation Security Culture Intelligence settings ────────
+    # Member visibility policy (spec tie-break 6):
+    #   aggregate_only   — orgs see only k-protected aggregates (default NEW orgs)
+    #   manager_individual — direct manager sees that member's org-context outcomes
+    #   admin_individual — org admins see individual org-context outcomes
+    # Personal-context data is NEVER visible regardless of this setting.
+    members_visibility: Mapped[str] = mapped_column(String(32), default="aggregate_only")
+
+    # Optional external lookups (N-5): OFF by default. When on, sends only the
+    # minimum (a domain or hash, never message content) with an explicit
+    # "External lookup" disclosure before it runs.
+    external_lookups_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    # Org security contact (shown on incident export / "I need professional help"
+    # panel). Admins configure their own; no invented phone numbers.
+    security_contact_email: Mapped[str | None] = mapped_column(String(254))
+    security_contact_name: Mapped[str | None] = mapped_column(String(120))
+    # Local emergency / reporting links configured by the org (generic URLs).
+    reporting_links: Mapped[list] = mapped_column(JSONB, default=list)
+
+    # k-anonymity threshold for org aggregates (default 5, spec tie-break 5).
+    k_threshold: Mapped[int] = mapped_column(Integer, default=5)
+
     # Audit trail for this version
     changed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -7,7 +7,52 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N10 — Gamification + Certificates** ✅ **COMPLETE** (HEAD see git log). See handover below.
+**N11 — Organisation Security Culture Intelligence** ✅ **COMPLETE** (HEAD see git log). See handover below.
+
+### N11 handover (2026-12-12)
+**Done:**
+- Org culture settings on CompanySettings (`app/models/company_settings.py` + migration `na1b5c9d2e7f`,
+  reversible): members_visibility (aggregate_only default for NEW orgs), external_lookups_enabled
+  (OFF default, N-5), security contact (email/name), reporting_links, k_threshold (default 5). Data-fix:
+  existing orgs keep manager_individual (spec tie-break 6) so existing flows/tests keep working.
+- Readiness presentation mapping (`app/risk/constants.py`): READINESS_TIERS (Needs focus / Building /
+  Developing / Strong / Resilient) + readiness_label() + READINESS_DISCLAIMER. Old TIERS enum kept for
+  DB/reports compat (spec 1.4).
+- OrgCultureService (`app/services/org_culture_service.py`): org/department dashboards (readiness,
+  participation, assessment performance, weak areas, reporting behaviour, improvement trend, outstanding
+  assignments), intervention recommendations, k-anonymity suppression at k-1/k, visibility-policy gate
+  for individual views. Personal-context data NEVER exposed.
+- API (`app/api/v1/org_culture.py`, 6 routes: dashboard, departments, department/{id}, interventions,
+  settings GET/PUT). Manager/admin guarded.
+- Frontend `OrgCulturePage.tsx` (`/admin/org-culture`, `/department/org-culture`, `/team/org-culture` +
+  'Security culture' nav): overview/departments/interventions/settings tabs, readiness language,
+  k-suppression badges, privacy note.
+- **Tests**: test_org_culture_api.py (3 unit readiness-mapping + 7 integration: dashboard, k-suppression,
+  department, interventions, settings defaults, settings update, employee 403 privacy boundary).
+
+**Browser-verified** (admin@acme.example + employee1@acme.example via localhost:5173): org dashboard
+(readiness 66 "Developing" across 52 members), departments (Engineering 19 -> 66), interventions (none —
+all healthy), settings (manager_individual for the migrated org, external lookups OFF, k=5, privacy
+note). Employee accessing /admin/org-culture -> /denied (privacy boundary).
+
+**Baseline after N11:** pytest **569 passed / 2 skipped** (was 559 after N10 — +10; never dropped);
+ruff clean; mypy 154 files clean; bandit clean; tsc + vite build clean.
+
+**Decisions:** k-anonymity default 5 (spec tie-break 5). members_visibility aggregate_only for NEW orgs,
+manager_individual for migrated/existing orgs (spec tie-break 6, recorded as a data migration). External
+lookups OFF by default (N-5). Readiness labels are presentation-only; old enum kept for compat.
+Improvement trend surfaces current mean + an honest "needs history" note (no invented numbers).
+Intervention recommendations are deterministic (readiness < 50 or participation < 60%) and k-suppressed.
+Org policy RAG ingestion + org assessment assignment are deferred (need the RAG store + assignment
+scope); the settings/dashboard/intervention core is complete.
+
+**Next:** N12 — Platform Administration Portal (super admin): org management, user management, content
+management with review workflow, AI configuration, security settings, platform analytics, audit/monitoring.
+Re-read `2_Build_Prompts/CyberShield_Direction_Update_Prompt.md` before starting.
+
+**Commands:** backend `uvicorn app.main:app --host 0.0.0.0 --port 8001`; frontend `npm run dev` :5173;
+**open the app at http://localhost:5173 (NOT 127.0.0.1:5173)** to match the CORS allowlist; tests
+`pytest -q` (kill :8001 first).
 
 ### N10 handover (2026-12-12)
 **Done:**

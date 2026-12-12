@@ -31,6 +31,7 @@ import SettingsPage from "./pages/admin/SettingsPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
 import RiskPolicyPage from "./pages/admin/RiskPolicyPage";
 import RiskAnalyticsPage from "./pages/admin/RiskAnalyticsPage";
+import OrgCulturePage from "./pages/admin/OrgCulturePage";
 import CampaignPolicyPage from "./pages/admin/CampaignPolicyPage";
 import CampaignsPage from "./pages/admin/CampaignsPage";
 import CreateCampaignPage from "./pages/admin/CreateCampaignPage";
@@ -81,6 +82,7 @@ const router = createBrowserRouter([
           { path: "/admin/audit", element: <WithShell><AuditLogsPage /></WithShell> },
           { path: "/admin/risk-policy", element: <WithShell><RiskPolicyPage /></WithShell> },
           { path: "/admin/risk-analytics", element: <WithShell><RiskAnalyticsPage /></WithShell> },
+          { path: "/admin/org-culture", element: <WithShell><OrgCulturePage /></WithShell> },
           { path: "/admin/campaign-policy", element: <WithShell><CampaignPolicyPage /></WithShell> },
           { path: "/admin/reports", element: <WithShell><ReportsPage /></WithShell> },
           { path: "/admin/notifications", element: <WithShell><NotificationsPage /></WithShell> },
@@ -96,6 +98,7 @@ const router = createBrowserRouter([
           { path: "/department/campaigns/:campaignId", element: <WithShell><CampaignResultsPage /></WithShell> },
           { path: "/department/notifications", element: <WithShell><NotificationsPage /></WithShell> },
           { path: "/department/reports", element: <WithShell><ReportsPage /></WithShell> },
+          { path: "/department/org-culture", element: <WithShell><OrgCulturePage /></WithShell> },
         ],
       },
       // Team Manager (W-18..W-22)
@@ -106,6 +109,7 @@ const router = createBrowserRouter([
           { path: "/team/campaigns", element: <WithShell><CampaignsPage /></WithShell> },
           { path: "/team/campaigns/:campaignId", element: <WithShell><CampaignResultsPage /></WithShell> },
           { path: "/team/notifications", element: <WithShell><NotificationsPage /></WithShell> },
+          { path: "/team/org-culture", element: <WithShell><OrgCulturePage /></WithShell> },
         ],
       },
       // Employee (W-23..W-28)

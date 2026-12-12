@@ -62,6 +62,33 @@ TIERS: list[tuple[int, int, str]] = [
     (90, 100, "Aware"),
 ]
 
+# ── N11 / spec 1.4: readiness presentation mapping ──────────────────────
+# User-facing wording replaces "Critical / High Risk / At Risk" with readiness
+# levels. The OLD enum values stay in the database and old reports for
+# compatibility; this is a presentation-only mapping layer (recorded in
+# DECISIONS.md). Bands match TIERS exactly so scores map 1:1.
+READINESS_TIERS: list[tuple[int, int, str]] = [
+    (0, 39, "Needs focus"),
+    (40, 59, "Building"),
+    (60, 74, "Developing"),
+    (75, 89, "Strong"),
+    (90, 100, "Resilient"),
+]
+
+READINESS_DISCLAIMER = (
+    "Illustrative readiness index based on your training and practice. "
+    "It is not a verified security rating."
+)
+
+
+def readiness_label(score: int) -> str:
+    """Map a 0-100 readiness score to its presentation label (spec 1.4)."""
+    for low, high, name in READINESS_TIERS:
+        if low <= score <= high:
+            return name
+    return "Needs focus"
+
+
 CALCULATION_VERSION = "v1"
 
 

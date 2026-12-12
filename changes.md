@@ -4,6 +4,25 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 04:40 +05:00 — N11 COMPLETE: Organisation Security Culture Intelligence (Part 6.6)
+
+- Org culture settings on CompanySettings (`app/models/company_settings.py` + migration `na1b5c9d2e7f`,
+  reversible): members_visibility, external_lookups_enabled (OFF default), security contact,
+  reporting_links, k_threshold (5). Data-fix: existing orgs keep manager_individual (tie-break 6).
+- Readiness presentation mapping (`app/risk/constants.py`): READINESS_TIERS + readiness_label() +
+  READINESS_DISCLAIMER. Old TIERS kept for DB/reports compat (spec 1.4).
+- OrgCultureService (`app/services/org_culture_service.py`): org/department dashboards, interventions,
+  k-anonymity suppression, visibility-policy gate. Personal data NEVER exposed.
+- API (`app/api/v1/org_culture.py`, 6 routes). Frontend OrgCulturePage (3 role routes + nav).
+- Tests: test_org_culture_api.py (3 unit + 7 integration).
+- Baseline: pytest 569 passed / 2 skipped (was 559 after N10, +10; never dropped). ruff/mypy(154)/
+  bandit clean; tsc + vite build clean.
+- Browser-verified: org dashboard (readiness 66 Developing / 52 members), departments, interventions,
+  settings (migrated org = manager_individual, external lookups OFF, k=5), employee -> /denied.
+- Test-isolation fix: org-culture fixture needed a TEARDOWN (TRUNCATE memberships etc.) so later
+  fixtures deleting `users` don't hit orphaned-membership FK errors. Full-suite regression caught + fixed.
+- Next: N12 (Platform Administration Portal; re-read the direction-update prompt first).
+
 ## 2026-12-12 04:10 +05:00 — N10 COMPLETE: Gamification + Certificates (direction update Parts 5.4, 5.5)
 
 - Schema (`app/models/gamification.py` + migration `n9c4e8a1b6d2`, 10 tables, reversible — verified
