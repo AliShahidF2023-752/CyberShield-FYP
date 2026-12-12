@@ -1,12 +1,37 @@
 # CyberShield
 
-**AI-Powered Adaptive Cybersecurity Awareness and Training Platform**
+**A Continuous Cyber Resilience Platform — Beyond Awareness. Towards Cyber Resilience.**
 
 Final Year Project (BSMBC) — Saif Toor, Ali Shahid, Isa Khalid. Supervisor: Mr. Nabeel Ahsan.
 
 ## What is this?
 
-One multi-tenant website where any organisation trains its people against cyber attacks: authorised phishing simulations, explainable risk scores, targeted training, and reports that prove improvement. AI runs locally, so no company data leaves the machine. It is an education tool, never an attack tool.
+CyberShield is an integrated cybersecurity awareness, learning, assessment, intelligence and
+defence platform for **individuals and organisations**. Its signature feature is the
+**Threat-to-Resilience Engine**: you bring a suspicious digital experience (an email, URL, SMS,
+message, or an incident description) and CyberShield helps you Discover → Analyse → Teach →
+Practise → Defend → Improve, updating your Personal Cybersecurity Twin along the way. A detection
+result never ends with a verdict — it starts an improvement journey.
+
+It serves two audiences in one platform:
+- **Individuals** — a personal workspace (private by default) with learning, assessments, the
+  Simulation Lab, the Incident Companion, the Personal Defense Toolkit, and a Personal
+  Cybersecurity Twin across 13 dimensions.
+- **Organisations** — security-culture intelligence in readiness language (not simplistic risk
+  labels), authorised phishing simulations, adaptive scenario assignment, and privacy-protected
+  (k-anonymity) aggregates. Managers never see the content of personal submissions.
+
+AI runs **locally** (Ollama / OpenAI-compatible), so no message content leaves the deployment. It
+is an education and defence tool, never an attack tool.
+
+## What CyberShield is NOT
+
+CyberShield is **not** antivirus, **not** EDR/XDR, **not** a SIEM, **not** a penetration-testing
+framework, **not** a vulnerability-exploitation toolkit, **not** a network-monitoring platform, and
+**not** a replacement for professional incident responders. It makes **no guarantee** that anyone
+will never be compromised, and it never claims to inspect devices, accounts or networks it cannot
+actually access. Every readiness score is an **illustrative readiness index** — "not a verified
+security rating".
 
 ## Quick start (developer)
 
@@ -27,7 +52,10 @@ Mailpit UI: http://localhost:8025 (development email capture).
 
 ## Current milestone
 
-**M1 — Foundation** (in progress). See `progress.md` for full status and `changes.md` for the working log.
+**N16 — Hardening, Tests, Docs** (migration milestones N0–N16; see `progress.md` for full status
+and `changes.md` for the working log). The platform has migrated from an organisation-only
+phishing-simulation tool to a dual-audience cyber-resilience platform. Baseline test ladder:
+N0 338 → … → N16 617 passed / 2 skipped (never dropped).
 
 ## Project structure
 
@@ -54,6 +82,10 @@ PROJECT/
 - **Architecture:** `docs/ARCHITECTURE.md`
 - **Security (STRIDE + controls):** `docs/SECURITY.md`
 - **Ethics:** `docs/ETHICS.md`
+- **Data scopes (personal/org/platform privacy boundary):** `docs/DATA_SCOPES.md`
+- **Honest positioning comparison:** `docs/COMPARISON.md`
+- **Old-to-new migration map:** `docs/MIGRATION.md`
+- **Evaluation / study mode:** `docs/EVALUATION.md`
 - **Test report (real numbers):** `docs/TEST_REPORT.md`
 - **Third-party & attribution:** `docs/THIRD_PARTY.md`
 - **User guides:** `docs/USER_GUIDE_{admin,team_manager,department_manager,employee}.md`
