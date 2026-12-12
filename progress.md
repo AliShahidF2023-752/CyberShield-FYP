@@ -69,6 +69,21 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   Browser-verified (clicked Phishing recognition → `/my/twin/phishing_recognition` shows
   "68 · Developing · confidence low", KNOWLEDGE/BEHAVIOUR/PRACTICE cards, evidence history + Export).
   Baseline held 627/2. **Counter reset to 1.**
+- **W-45 Learning paths — BUG FOUND + FIXED (counter reset to 1):** the learning-paths UI was
+  **missing** — the backend `/learning/paths` + `/learning/paths/{slug}` + `/learning/enroll`
+  existed, but no frontend page. Built `LearningPathsPage.tsx` (list of 4 seeded paths) +
+  `LearningPathDetailPage.tsx` (ordered items, enrol, item links into the lesson player), routes
+  `/my/learning/paths` + `/my/learning/paths/:slug` (ordered before `/my/learning/:slug` so the
+  static segment wins), and a "or follow a learning path →" link on the Learning Center.
+  Browser-verified (4 paths; opened Beginner Personal Safety; enrolled → "Enrolled in this path").
+  Baseline held 627/2. **Counter reset to 1.**
+- **W-60 Personal settings — BUG FOUND + FIXED (counter reset to 1):** the personal settings page
+  was **missing** — the backend MFA endpoints (`/identity/mfa/setup`, `/mfa/verify`) existed but no
+  UI. Built `SettingsPage.tsx` (profile, MFA setup showing the TOTP secret once + recovery codes +
+  provisioning URI, "Export my data" JSON download from Twin evidence + assessment results, privacy
+  link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
+  Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
+  Baseline held 627/2. **Counter reset to 1.**
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
