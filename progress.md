@@ -84,6 +84,12 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Incident Companion guided workflow — VERIFIED FUNCTIONAL (resolves the earlier open
+  investigation):** the earlier "workflow did not visibly advance" was a **harness interaction
+  issue**, not a product bug. The advance button is context-aware ("Continue to Secure",
+  "Continue to Verify", …), so a generic `/advance|next/` selector missed it. Walking it in the
+  browser: start (suspicious_link_clicked) → Understand → Continue to Secure → Verify → Document →
+  Educate, with the N-6 disclaimer, an incident record, and PDF export at the end. **No fix needed.**
 - **W-37 Verify email + W-38 Accept invitation — BUGS FOUND + FIXED (counter reset to 1):** the
   public email-verification and invitation-acceptance pages were **missing** — the backend
   `/identity/verify-email` + `/identity/accept-invitation` endpoints existed but no UI. Built
