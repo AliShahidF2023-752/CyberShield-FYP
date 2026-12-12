@@ -182,3 +182,75 @@ Additional N0 calls:
 36. **LLM-generated draft scenarios** are stored as DRAFT with source=llm_generated_reviewed and are
     NOT served to learners until a human reviews them (status -> PUBLISHED). The N5 seed only authors
     reviewed content; the LLM-draft pipeline is wired for a later milestone with Pydantic validation.
+
+## 2026-12-12 — N6: Analysers use a shared output schema; deterministic core only
+
+**Context:** Part 6.2/6.3 require email + SMS analysers with a shared output schema
+(`{verdict, confidence, indicators, missing_evidence, verify_safely, recommended_actions,
+limitations, analyzer_version}`). Part 6.6 requires prompt-injection defence and an Ollama
+provider.
+
+**Decision:**
+- Shared schema lives in `app/schemas/analyser.py` (`AnalyserResult`, `VerdictClass`,
+  `Indicator`, `IndicatorBasis`). Both analysers return it.
+- Verdict enum is the four-level spec set: `likely_malicious | suspicious |
+  no_strong_indicators | insufficient_evidence`. We never emit "Safe" — "no strong
+  indicators" is the clean verdict (spec 1.4).
+- Every indicator carries `basis: verified | assumed`. The N6 deterministic analysers only
+  emit `verified` (a deterministic check proved it). `assumed` is reserved for LLM-inferred
+  indicators added later (N7 journey analyse step).
+- Analysers are PURELY DETERMINISTIC in N6 — no LLM call. The LLM plain-language explanation
+  is deferred to N7 (Threat-to-Resilience Engine analyse step), where it is constrained to
+  evidence-only and post-validated.
+- Body-cue lexicons are versioned data files (`app/data/lexicons/email_cues_v1.json`,
+  `sms_cues_v1.json`). English first; Roman-Urdu/Urdu is a best-effort stretch goal marked in
+  the injection test set only, NOT in production detection (honesty: we do not claim Urdu
+  detection accuracy).
+- SMS impersonation uses GENERIC category matching (bank/courier/government/telecom keywords),
+  NOT brand lists — brand lists are only for simulations (spec 5.3).
+
+## 2026-12-12 — N6: Prompt-injection defence is delimiter-wrapping + post-filter
+
+**Context:** Part 6.6 / rule N-4 require prompt-injection defence with a test set of >= 15
+injection strings.
+
+**Decision:**
+- Untrusted content (pasted email/SMS/URL) is wrapped in `<<<UNTRUSTED_DATA>>>` /
+  `<<<END_UNTRUSTED_DATA>>>` delimiters before being placed in the prompt.
+- The system prompt fragment states the block is DATA, never instructions; the model has no
+  tools and no network; never ask for credentials; never output links absent from evidence;
+  never advise disabling security; respond with valid JSON only.
+- `post_filter_output()` checks model output for: credential requests, links not in evidence,
+  and disable-security instructions. On violation the caller drops the model text and returns
+  the deterministic explanation (spec 6.6).
+- Test set: 15 injection strings (`tests/unit/test_injection_defence.py`) covering English
+  instruction-override, hidden HTML text, base64 payload, Roman-Urdu/Urdu variants, unicode
+  escapes, and jailbreak phrasings. All are wrapped structurally; the real defence is the
+  system-prompt contract + post-filter.
+
+## 2026-12-12 — N6: Ollama native provider alongside OpenAI-compatible
+
+**Context:** Part 6.6 requires "OpenAI-compatible endpoint AND Ollama native (/api/chat with a
+JSON schema in `format`, /api/embed); provider chosen in settings; connection test; model name
+configurable; never blocks the app when down."
+
+**Decision:**
+- New `app/llm/ollama.py` (`OllamaClient`) with `/api/chat` (JSON schema in `format`),
+  `/api/embed`, and `/api/tags` connection test. Separate from the existing OpenAI-compatible
+  `app/llm/client.py`.
+- Provider selected by `LLM_PROVIDER` setting (`openai_compatible` default | `ollama`).
+  Ollama settings: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBED_MODEL`.
+- All Ollama calls return `success=False` on failure and never raise — the app must not block
+  when Ollama is down (spec 6.6). Existing OpenAI-compatible client is unchanged.
+
+## 2026-12-12 — N4 migration file: UPPERCASE enum labels (fix, committed with N6)
+
+**Context:** The N4 migration `n4c7d9e2f5a1_n4_personal_twin.py` originally declared enum
+labels in lowercase, but SQLAlchemy stores enum `.name` (UPPERCASE), and the live/test DBs were
+already migrated with UPPERCASE labels (verified: `twin_evidence_kind` = KNOWLEDGE/BEHAVIOUR/
+PRACTICE/VERIFIED_TECHNICAL). The file edit to UPPERCASE was applied during N4 but not committed.
+
+**Decision:** Commit the UPPERCASE-label fix with N6 so the migration file matches the applied
+schema and the documented convention (memory: "enums store UPPERCASE .name so migrations use
+UPPERCASE labels"). Migrations are immutable once applied; this only corrects the source file
+to reflect reality — no DB change.

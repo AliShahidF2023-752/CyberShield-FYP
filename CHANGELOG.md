@@ -2,6 +2,44 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N6] 2026-12-12 — Analysers + Assistant Upgrade (direction update Parts 6.2, 6.3, 6.6)
+
+### Added
+- **Shared analyser output schema** (`app/schemas/analyser.py`): `AnalyserResult` + `VerdictClass`
+  (likely_malicious | suspicious | no_strong_indicators | insufficient_evidence — never "Safe" per
+  spec 1.4), `Indicator` with `basis: verified | assumed`, missing_evidence, verify_safely,
+  recommended_actions, limitations, analyzer_version.
+- **Email analyser** (`app/services/analyser/email.py`, deterministic, no LLM): stdlib `email`
+  parsing; display-name/free-mail mismatch, Reply-To mismatch, SPF/DKIM/DMARC "not present, cannot
+  verify" when absent, body-cue lexicon (urgency/authority/threat/payment/credential/secrecy), link
+  display-vs-href mismatch (HTML anchors + plain text), lookalike-domain edit distance. Versioned
+  lexicon `app/data/lexicons/email_cues_v1.json`.
+- **SMS/chat analyser** (`app/services/analyser/sms.py`, deterministic, no LLM): sender-type
+  detection (phone/short-code/alphanumeric), urgency/account-blocked/OTP/payment/verification-link
+  cues, generic impersonation categories (bank/courier/government/telecom — NOT brand lists),
+  shortened-link detection, WhatsApp patterns (verification-code request, "hi mum" family
+  impersonation, job/investment offers). Versioned lexicon `app/data/lexicons/sms_cues_v1.json`.
+- **Prompt-injection defence** (`app/services/analyser/injection_defence.py`): untrusted-content
+  delimiter wrapping (`<<<UNTRUSTED_DATA>>>`), injection-defence system-prompt fragment,
+  `post_filter_output()` (credential requests / links-not-in-evidence / disable-security),
+  `build_defended_messages()`. Test set of 15 injection strings (English override, hidden HTML,
+  base64, Roman-Urdu/Urdu, unicode escapes, jailbreak phrasings).
+- **Ollama native provider** (`app/llm/ollama.py`): `OllamaClient` with `/api/chat` (JSON schema in
+  `format`), `/api/embed`, `/api/tags` connection test; `LLM_PROVIDER` setting (openai_compatible
+  default | ollama); never raises when down. Existing OpenAI-compatible client unchanged.
+- **Tests**: `test_email_analyzer.py` (9), `test_sms_analyzer.py` (12), `test_injection_defence.py`
+  (29), `test_ollama_client.py` (7) — 57 new tests.
+
+### Fixed
+- N4 migration `n4c7d9e2f5a1_n4_personal_twin.py`: enum labels corrected to UPPERCASE to match the
+  applied schema (SQLAlchemy stores enum `.name`). File-only fix; no DB change.
+
+### Baseline
+pytest **463 passed / 2 skipped** (N5 was 406 / 2 — never dropped). ruff clean, mypy 136 source
+files clean, bandit clean.
+
+## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
+
 ## [N5] 2026-12-12 — Simulation Laboratory (direction update Part 5.3)
 
 ### Added

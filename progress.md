@@ -4,10 +4,69 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T06:30:00+05:00
+2026-12-12T07:15:00+05:00
 
 ## Current milestone
-**N5 — Simulation Laboratory** ✅ **COMPLETE** (commits 2bbef8c, 83d2597, e365a77). See handover below.
+**N6 — Analysers + Assistant Upgrade** ✅ **COMPLETE** (commits pending). See handover below.
+
+### N6 handover (2026-12-12)
+**Done:**
+- Shared analyser output schema (`app/schemas/analyser.py`): `AnalyserResult`, `VerdictClass`
+  (likely_malicious | suspicious | no_strong_indicators | insufficient_evidence — never "Safe"),
+  `Indicator` with `basis: verified | assumed`, missing_evidence, verify_safely, recommended_actions,
+  limitations, analyzer_version.
+- Email analyser (`app/services/analyser/email.py`, deterministic): stdlib `email` parsing;
+  display-name/free-mail mismatch, Reply-To mismatch, SPF/DKIM/DMARC "not present, cannot verify"
+  when absent, body-cue lexicon (urgency/authority/threat/payment/credential/secrecy), link
+  display-vs-href mismatch, lookalike-domain edit distance. Versioned lexicon
+  `app/data/lexicons/email_cues_v1.json`.
+- SMS/chat analyser (`app/services/analyser/sms.py`, deterministic): sender-type detection,
+  urgency/account-blocked/OTP/payment/verification-link cues, generic impersonation categories
+  (bank/courier/government/telecom — NOT brand lists), shortened-link detection, WhatsApp patterns
+  (verification-code request, "hi mum" family impersonation, job/investment offers). Versioned
+  lexicon `app/data/lexicons/sms_cues_v1.json`.
+- Prompt-injection defence (`app/services/analyser/injection_defence.py`): untrusted-content
+  delimiter wrapping, injection-defence system-prompt fragment, `post_filter_output()` (credential
+  requests / links-not-in-evidence / disable-security), test set of 15 injection strings incl.
+  Roman-Urdu/Urdu + base64 + hidden-HTML.
+- Ollama native provider (`app/llm/ollama.py`): `/api/chat` (JSON schema in `format`), `/api/embed`,
+  `/api/tags` connection test; `LLM_PROVIDER` setting selects openai_compatible (default) | ollama;
+  never raises when down. Existing OpenAI-compatible client unchanged.
+- Tests: `test_email_analyzer.py` (9), `test_sms_analyzer.py` (12), `test_injection_defence.py`
+  (29 incl. parametrised injection strings), `test_ollama_client.py` (7).
+
+**Baseline:** 463 passed / 2 skipped (N5 was 406 / 2 — +57 new N6 tests, never dropped).
+ruff clean, mypy 136 source files clean, bandit clean.
+
+**Decisions:** DECISIONS.md (N6 section): shared schema + deterministic-only analysers (LLM
+explanation deferred to N7), four-level verdict never "Safe", versioned lexicons, generic
+impersonation categories, delimiter-wrapping injection defence, Ollama alongside OpenAI-compatible.
+Also committed the N4 migration UPPERCASE-enum-label fix (file now matches the applied schema).
+
+**Next milestone:** N7 — Threat-to-Resilience Engine (Part 6.1): resilience_cases + case_* tables,
+six-stage state machine (discover -> analyse -> teach -> practise -> defend -> improve), Journey UI,
+orchestration of the analysers/lesson/scenario/incident-companion, "What changed" view, Playwright
+E2E of the banking-SMS journey. The N6 analysers + injection defence + Ollama are the inputs N7
+orchestrates.
+
+**Open questions:**
+- API routes exposing the email/SMS analysers (e.g. POST /api/v1/analyse/email) are thin wrappers
+  over the services; they land with N7 when the Resilience Journey wires them into cases, OR can be
+  added as a standalone toolkit endpoint in N9. N6 delivers the deterministic core + tests.
+- Assistant modes (tutor/threat-explainer/incident-helper/org-policy) and org-policy RAG ingestion
+  are Part 6.6 but depend on the RAG retriever + N7 case context; the injection-defence and Ollama
+  provider groundwork is in place. Local-processing badge is a UI concern (N15).
+- Local-processing badge text ("Processed on this deployment's local model") is a frontend string;
+  the backend already guarantees local-only LLM (no cloud).
+
+**Commands to run:**
+```
+cd backend
+env -u PYTHONPATH .venv/bin/python -m pytest -q                # 463 passed / 2 skipped
+env -u PYTHONPATH .venv/bin/python -m ruff check app scripts tests
+env -u PYTHONPATH .venv/bin/python -m mypy app
+# backend on :8001, frontend Vite on :5173
+```
 
 ### N5 handover (2026-12-12)
 **Done:**

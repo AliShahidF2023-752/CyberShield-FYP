@@ -22,18 +22,18 @@ depends_on = None
 
 def upgrade() -> None:
     evidence_kind = postgresql.ENUM(
-        "knowledge", "behaviour", "practice", "verified_technical", name="twin_evidence_kind"
+        "KNOWLEDGE", "BEHAVIOUR", "PRACTICE", "VERIFIED_TECHNICAL", name="twin_evidence_kind"
     )
     evidence_source = postgresql.ENUM(
-        "assessment_answer",
-        "knowledge_check",
-        "scenario_decision",
-        "simulation_event",
-        "lesson_complete",
-        "tool_use",
-        "incident_drill",
-        "resilience_case",
-        "legacy_risk_event",
+        "ASSESSMENT_ANSWER",
+        "KNOWLEDGE_CHECK",
+        "SCENARIO_DECISION",
+        "SIMULATION_EVENT",
+        "LESSON_COMPLETE",
+        "TOOL_USE",
+        "INCIDENT_DRILL",
+        "RESILIENCE_CASE",
+        "LEGACY_RISK_EVENT",
         name="twin_evidence_source",
     )
 

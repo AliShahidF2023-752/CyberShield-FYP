@@ -1,0 +1,135 @@
+{
+  "version": "sms-cues-v1",
+  "language": "en",
+  "notes": "Original authored lexicon for SMS/chat message-cue detection. Generic category matching for impersonation (banks, couriers, government, telecom) — NOT brand lists used in simulations. English first; Roman-Urdu/Urdu list is a best-effort stretch goal (see DECISIONS.md).",
+  "categories": {
+    "urgency": {
+      "weight": 20,
+      "phrases": [
+        "act now",
+        "immediately",
+        "urgent",
+        "within 24 hours",
+        "expires today",
+        "expiring soon",
+        "right away",
+        "hurry",
+        "last chance"
+      ]
+    },
+    "account_blocked": {
+      "weight": 30,
+      "phrases": [
+        "account will be blocked",
+        "your account is blocked",
+        "account suspended",
+        "account will be suspended",
+        "account deactivated",
+        "account locked",
+        "temporary hold on your account"
+      ]
+    },
+    "otp_request": {
+      "weight": 35,
+      "phrases": [
+        "enter the code",
+        "share the code",
+        "do not share this code",
+        "your code is",
+        "verification code is",
+        "one time password",
+        "otp is",
+        "enter otp"
+      ]
+    },
+    "payment_request": {
+      "weight": 30,
+      "phrases": [
+        "send money",
+        "transfer funds",
+        "pay now",
+        "processing fee",
+        "advance payment",
+        "wire the amount",
+        "gift card",
+        "bitcoin payment"
+      ]
+    },
+    "verification_link": {
+      "weight": 20,
+      "phrases": [
+        "verify your account",
+        "confirm your identity",
+        "validate your details",
+        "re-verify",
+        "click to verify"
+      ]
+    }
+  },
+  "impersonation_categories": {
+    "bank": {
+      "weight": 25,
+      "keywords": ["bank", "banking", "account", "transaction", "deposit", "withdrawal", "balance"]
+    },
+    "courier": {
+      "weight": 20,
+      "keywords": ["delivery", "package", "shipment", "courier", "parcel", "tracking", "customs"]
+    },
+    "government": {
+      "weight": 20,
+      "keywords": ["government", "official", "tax", "refund", "department", "ministry", "court"]
+    },
+    "telecom": {
+      "weight": 20,
+      "keywords": ["network", "sim", "mobile", "recharge", "data plan", "subscriber", "call"]
+    }
+  },
+  "sender_patterns": {
+    "short_code": "^[A-Z0-9]{5,6}$",
+    "alphanumeric_sender": "^[A-Za-z][A-Za-z0-9 ._-]{2,}$"
+  },
+  "whatsapp_patterns": {
+    "verification_code_request": {
+      "weight": 30,
+      "phrases": [
+        "please do not share this code with anyone",
+        "your whatsapp code is",
+        "verification code: do not share"
+      ]
+    },
+    "family_impersonation": {
+      "weight": 15,
+      "phrases": [
+        "hi mum",
+        "hi mom",
+        "hey it's me",
+        "this is my new number",
+        "saved you as",
+        "wrong number but"
+      ]
+    },
+    "job_investment_offer": {
+      "weight": 25,
+      "phrases": [
+        "work from home",
+        "daily income",
+        "investment opportunity",
+        "easy money",
+        "part-time job",
+        "earn daily"
+      ]
+    }
+  },
+  "url_shorteners": [
+    "bit.ly",
+    "tinyurl.com",
+    "t.co",
+    "goo.gl",
+    "ow.ly",
+    "is.gd",
+    "buff.ly",
+    "rebrand.ly",
+    "cutt.ly",
+    "shorturl.at"
+  ]
+}

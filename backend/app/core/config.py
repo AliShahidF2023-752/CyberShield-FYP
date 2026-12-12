@@ -46,6 +46,14 @@ class Settings(BaseSettings):
     llm_base_url: str = Field(default="http://localhost:1230/v1", alias="LLM_BASE_URL")
     llm_api_key: str = Field(default="local", alias="LLM_API_KEY")
     llm_model: str = Field(default="qwen3.6-35b-a3b", alias="LLM_MODEL")
+    # Provider selection (N6): "openai_compatible" (default) or "ollama"
+    llm_provider: str = Field(default="openai_compatible", alias="LLM_PROVIDER")
+
+    # Ollama native provider (N6 — Part 6.6): /api/chat with JSON schema in
+    # `format`, /api/embed. Optional at runtime; never blocks the app when down.
+    ollama_base_url: str = Field(default="http://localhost:11434", alias="OLLAMA_BASE_URL")
+    ollama_model: str = Field(default="llama3", alias="OLLAMA_MODEL")
+    ollama_embed_model: str = Field(default="nomic-embed-text", alias="OLLAMA_EMBED_MODEL")
 
     # Local embedding endpoint (M14 RAG — nomic-embed-text, 768-d)
     embedding_base_url: str = Field(default="http://localhost:1231/v1", alias="EMBEDDING_BASE_URL")

@@ -317,3 +317,21 @@
 ### Quality gates
 - pytest: 406 passed + 2 skipped (baseline never dropped; N4 was 398), ruff clean, mypy 130 files,
   bandit 0.
+
+## N6 — Analysers + Assistant Upgrade (2026-12-12)
+
+### What changed
+- Shared analyser output schema (`app/schemas/analyser.py`): four-level verdict (never "Safe"),
+  indicators with verified/assumed basis, missing-evidence + verify-safely + limitations.
+- Email analyser (`app/services/analyser/email.py`): deterministic header/body/link/lookalike checks
+  with a versioned lexicon (`app/data/lexicons/email_cues_v1.json`).
+- SMS/chat analyser (`app/services/analyser/sms.py`): deterministic sender/cue/impersonation/
+  WhatsApp checks with a versioned lexicon (`app/data/lexicons/sms_cues_v1.json`).
+- Prompt-injection defence (`app/services/analyser/injection_defence.py`): delimiter wrapping,
+  defence system-prompt fragment, post-filter, 15-string injection test set.
+- Ollama native provider (`app/llm/ollama.py`): /api/chat (JSON schema in format), /api/embed,
+  connection test; LLM_PROVIDER setting; never raises when down.
+
+### Quality gates
+- pytest: 463 passed + 2 skipped (baseline never dropped; N5 was 406), ruff clean, mypy 136 files,
+  bandit 0.

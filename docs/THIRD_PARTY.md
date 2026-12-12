@@ -84,3 +84,13 @@ GoPhish (an open-source phishing framework) was **studied for ideas only** — s
 **Reused:** standard open-source libraries (table above) and conceptual ideas studied from GoPhish and the team's prior prototype (re-implemented, not copied).
 
 **Datasets:** PhiUSIIL phishing-URL dataset (UCI #967, 235,795 rows, CC BY 4.0) used only by `scripts/validate_urlscan.py` to compute validation metrics from the real file — no numbers are hardcoded.
+## 8. N6 analyser lexicons (original content, 2026-12-12)
+
+The N6 email and SMS body-cue lexicons (`app/data/lexicons/email_cues_v1.json`,
+`sms_cues_v1.json`) are **original authored content** written for CyberShield. They are
+versioned data files (v1), English-first. The Roman-Urdu/Urdu injection strings in the
+prompt-injection test suite are best-effort translations included for defence testing only —
+they are NOT used in production detection, and no Urdu detection-accuracy claim is made.
+
+No new third-party dependencies were added in N6: the email analyser uses the Python standard
+library `email` package; the Ollama client uses the already-present `httpx`.

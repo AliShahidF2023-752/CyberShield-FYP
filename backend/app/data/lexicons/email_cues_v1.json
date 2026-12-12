@@ -1,0 +1,114 @@
+{
+  "version": "email-cues-v1",
+  "language": "en",
+  "notes": "Original authored lexicon for email body-cue detection. English first; Roman-Urdu/Urdu list is a best-effort stretch goal (see DECISIONS.md). Weights feed the deterministic verdict score.",
+  "categories": {
+    "urgency": {
+      "weight": 20,
+      "phrases": [
+        "act now",
+        "immediately",
+        "urgent",
+        "within 24 hours",
+        "last warning",
+        "hurry",
+        "expires today",
+        "expiring soon",
+        "deadline today",
+        "right away",
+        "at once"
+      ]
+    },
+    "authority": {
+      "weight": 15,
+      "phrases": [
+        "official notice",
+        "legal department",
+        "compliance team",
+        "it support",
+        "security team",
+        "account department",
+        "billing department"
+      ]
+    },
+    "threat": {
+      "weight": 25,
+      "phrases": [
+        "account will be closed",
+        "account will be permanently closed",
+        "will be suspended",
+        "will be locked",
+        "legal action",
+        "penalty",
+        "permanent closure",
+        "irreversible"
+      ]
+    },
+    "payment_request": {
+      "weight": 30,
+      "phrases": [
+        "gift card",
+        "wire transfer",
+        "send money",
+        "bitcoin",
+        "bank details",
+        "credit card number",
+        "cvv",
+        "advance payment",
+        "processing fee"
+      ]
+    },
+    "credential_request": {
+      "weight": 30,
+      "phrases": [
+        "enter your password",
+        "confirm your password",
+        "your password",
+        "otp",
+        "one-time code",
+        "one time code",
+        "verification code",
+        "login credentials",
+        "sign-in credentials",
+        "passcode"
+      ]
+    },
+    "secrecy": {
+      "weight": 15,
+      "phrases": [
+        "do not tell anyone",
+        "keep this confidential",
+        "do not share",
+        "between us",
+        "secret",
+        "confidential matter"
+      ]
+    }
+  },
+  "free_mail_domains": [
+    "gmail.com",
+    "yahoo.com",
+    "outlook.com",
+    "hotmail.com",
+    "aol.com",
+    "proton.me",
+    "protonmail.com",
+    "icloud.com",
+    "mail.com",
+    "yandex.com"
+  ],
+  "well_known_orgs": {
+    "google.com": ["google"],
+    "paypal.com": ["paypal"],
+    "amazon.com": ["amazon", "aws"],
+    "apple.com": ["apple", "icloud"],
+    "microsoft.com": ["microsoft", "office", "outlook"],
+    "netflix.com": ["netflix"],
+    "facebook.com": ["facebook"],
+    "instagram.com": ["instagram"],
+    "whatsapp.com": ["whatsapp"],
+    "linkedin.com": ["linkedin"],
+    "dropbox.com": ["dropbox"],
+    "docusign.com": ["docusign"]
+  }
+}
