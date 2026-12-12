@@ -84,6 +84,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **N-8 disclaimer missing on the certificates list (counter reset to 1):** spec N-8 requires
+  certificates to state they never imply professional accreditation. The public `/verify/{code}`
+  page carried the note, but the certificates list on `/my/progress` did not. Added the
+  "records completion … not a professional accreditation" note to the list. Browser-verified.
+  Also verified this round: gamification page (points/level/streak/badges/challenges + N-7 note),
+  scenario player (played an AI-voice scenario → safe decision → debrief → Twin), password tool
+  (browser-only, 0 network calls, N-5 badge), public certificate verification (valid + bogus codes).
+  Baseline held 627/2. **Counter reset to 1.**
 - **Missing N-5 local-processing badge on toolkit + incident (counter reset to 1):** spec N-5 /
   Part 11 criterion (5) requires "every AI feature has a local-processing badge", but only the
   Assistant carried it. Added the "Processed on this deployment's local model" badge to the Defense
