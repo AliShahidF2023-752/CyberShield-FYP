@@ -2,6 +2,25 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N15] 2026-12-12 — Frontend & Brand Consolidation (part 1: public pages) — direction update Part 7, N15
+
+### Added
+- **W-35 LandingPage** (`/` for logged-out visitors): public landing/about with the tagline
+  "Beyond Awareness. Towards Cyber Resilience.", a "What CyberShield is / is NOT" section (spec 1.4/1.5),
+  and sign-in / get-started CTAs. RootRedirect now shows the landing page instead of redirecting to /login.
+- **W-36 RegisterPage** (`/register`): individual + organisation registration tabs wired to
+  /identity/register and /identity/register-organisation. LoginPage links to /register.
+- tsc + vite build clean; both pages browser-verified (individual registration succeeds end-to-end).
+
+### Decisions
+- Context switcher (personal ↔ org) DEFERRED to a dedicated auth-migration pass — recorded in
+  DECISIONS.md. The frontend still uses legacy /auth/login (single-context); the identity login does not
+  yet return memberships, so a switcher needs coordinated backend + frontend auth migration. Deferred to
+  avoid regressing the working login flow (migration rule: never delete working features).
+
+### Note
+- The registration endpoint is rate-limited 5/hour (N16 security control) — verified working.
+
 ## [N14] 2026-12-12 — Evaluation / Study Mode (direction update Part 7, N14)
 
 ### Added

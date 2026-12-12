@@ -4,6 +4,20 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 07:30 +05:00 — N15 part 1: public Landing + Register pages
+
+- W-35 LandingPage (`/` for logged-out): tagline + "What CyberShield is / is NOT" + CTAs. RootRedirect
+  shows landing instead of redirecting to /login. Browser-verified.
+- W-36 RegisterPage (`/register`): individual + organisation tabs → /identity/register(+organisation).
+  LoginPage links to /register. Browser-verified end-to-end (individual registration succeeds).
+- Context switcher DEFERRED to a dedicated auth-migration pass (DECISIONS.md) — frontend still on legacy
+  /auth/login; identity login lacks memberships; deferring avoids regressing the working login.
+- Registration endpoint rate-limited 5/hour (N16 control) — verified working; browser tests must use
+  fill_input (React-aware), not raw DOM value-setting (which caused a false 422).
+- tsc + vite build clean. Commit 8952e4e (+ this docs update).
+- Next: N15 remaining (onboarding W-40, WCAG/responsive audit) and the deferred context-switcher
+  auth-migration pass; then N16 hardening.
+
 ## 2026-12-12 06:10 +05:00 — N14 COMPLETE: Evaluation / Study Mode (Part 7, N14)
 
 - Schema (`app/models/study.py` + migration `nd2e6f1b8a4c`, 3 PLATFORM-scope tables, reversible —

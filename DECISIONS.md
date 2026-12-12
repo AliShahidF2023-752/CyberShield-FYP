@@ -3,6 +3,31 @@
 > Architectural and technical decisions. Append one entry per decision. Never delete past entries — add a correction entry instead.
 > Format: `## YYYY-MM-DD — <title>` then context, decision, rationale, alternatives considered.
 
+## 2026-12-12 — N15: context switcher deferred to a dedicated auth-migration pass
+
+**Context:** N15 asks for a context switcher (personal ↔ organisation) across the three portals. The
+backend already has the full N1 identity system (`/identity/login` returns `ctx` + a user dict;
+`/identity/switch-context` switches context and audits it). BUT the frontend still authenticates via
+the legacy `/auth/login` (single-context `User` with one `role` + `company_id`), and the identity
+login response does not yet include the user's memberships list — so the UI has nothing to render a
+switcher from. Wiring a switcher therefore requires (a) the backend login to return memberships and
+(b) migrating the frontend auth layer (login, User model, nav, routing) from `/auth/login` to
+`/identity/login`.
+
+**Decision:** Ship the low-risk, high-value N15 pieces now (public Landing W-35, Register W-36, both
+browser-verified) and defer the context switcher to a dedicated, carefully-tested auth-migration pass
+rather than rushing it alongside other N15 work. The legacy `/auth/login` flow keeps working
+(verified 200) so nothing regresses.
+
+**Rationale:** The migration prompt is explicit: "Never delete working features… migrations reversible."
+A half-wired context switcher over a half-migrated auth layer risks breaking the working login for
+every role. Deferring keeps the system stable and makes the switcher a single, reviewable change.
+
+**Alternatives considered:** (1) Build the switcher against `/auth/login` alone (rejected: no membership
+data, would be a fake switcher). (2) Migrate frontend auth to identity in the same milestone as the
+landing/register pages (rejected: too large, high regression risk for the login flow that all 16
+milestones depend on). (3) Defer to a focused pass (chosen).
+
 ## 2026-12-09 — M1: Native install, no Docker
 
 **Context:** Spec §3 mandates native install (no Docker). Existing old repo (`~/Desktop/projectfinalyear`) used Docker Compose but is complete (Aug 2026) and serves as reference only.
