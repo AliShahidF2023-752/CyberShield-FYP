@@ -12,6 +12,20 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 30–31: consecutive clean passes (counter 14→16).** Iteration 30 Reports page: 9
+  report types (Campaign Results, Employee Risk, Team Awareness, Department, Organisation, CSR
+  Digital Safety, Estimated Cost Saving, Executive Summary, Individual Readiness V2, Organisation
+  Readiness V2) + Format (PDF/CSV/JSON) + Generate + Recent reports with Download; generated an
+  Individual Readiness (V2) — report file carries title, "Illustrative readiness index … not a
+  verified security rating" disclaimer, readiness_index 68, label "Developing" (spec 1.4-safe),
+  sections/strengths/weaknesses/next_steps/department_comparison, and **no** forbidden labels
+  (Critical/High/At Risk/Safe). Iteration 31 URL Scanner: verdict "No strong indicators found"
+  (never "Safe"), Score 5/100, Confidence low, "no_https (+5)" reasoning, "Start a Resilience
+  Journey with this link" CTA (spec 1.2a), salted-hash privacy note (rule-based, no AI badge
+  needed); AI Assistant: local-processing badge ("Processed on this deployment's local model"),
+  RAG citations, asked "How do I recognise a phishing email?" → local LLM answered with citations
+  [1][2]. **Baseline 631/2 + E2E 6/6 held (E2E re-run with RATE_LIMIT_ENABLED=false after
+  browser-logins exhausted the in-memory limiter — harness issue, not product).**
 - **Iterations 28–29: consecutive clean passes (counter 12→14).** Iteration 28 org-admin surface:
   admin dashboard (Security overview — employees tested 3/8%, click rate, credential submission,
   reporting rate; no forbidden risk labels), Risk Analytics (title + "illustrative resilience
