@@ -237,6 +237,12 @@ export default function IncidentPage() {
         Something happened? We&apos;ll walk you through it step by step — understand, assess,
         contain, secure, verify, document, and learn.
       </p>
+      {/* N-5 local-processing disclosure: the LLM only rephrases/answers WITHIN an
+          authored playbook; it never invents steps. Runs on the local model. */}
+      <span className="mb-4 inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
+        <span className="material-symbols-outlined text-[14px]">public</span>
+        Processed on this deployment's local model
+      </span>
 
       {/* N-6 disclaimer — always visible */}
       <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">

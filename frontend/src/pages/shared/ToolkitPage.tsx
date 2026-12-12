@@ -94,10 +94,16 @@ export default function ToolkitPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <h1 className="text-2xl font-semibold text-navy">Defense Toolkit</h1>
-      <p className="mb-6 text-sm text-[var(--muted-foreground)]">
+      <p className="mb-2 text-sm text-[var(--muted-foreground)]">
         Ten tools to check, harden and understand your digital life. Everything here is
         private to you — your organisation never sees these results unless you share them.
       </p>
+      {/* N-5 local-processing disclosure: the analyser tools run on the deployment's
+          local model (with deterministic fallbacks); nothing is sent to a cloud service. */}
+      <span className="mb-6 inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
+        <span className="material-symbols-outlined text-[14px]">public</span>
+        Processed on this deployment's local model
+      </span>
 
       {error && (
         <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
