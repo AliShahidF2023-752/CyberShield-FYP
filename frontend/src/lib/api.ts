@@ -81,4 +81,20 @@ async function refreshToken(): Promise<string | null> {
   }
 }
 
+/**
+ * Extract a human-readable error message from an API error.
+ * FastAPI returns {detail: ...} (string or list of validation errors).
+ */
+export function apiErrorMessage(e: unknown, fallback = "Something went wrong"): string {
+  const err = e as { response?: { data?: { detail?: unknown } }; message?: string };
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === "string" && detail) return detail;
+  if (Array.isArray(detail) && detail.length) {
+    const first = detail[0] as { msg?: string };
+    if (first?.msg) return first.msg;
+  }
+  if (err?.message) return err.message;
+  return fallback;
+}
+
 export default api;

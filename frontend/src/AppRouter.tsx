@@ -44,6 +44,8 @@ import IncidentPage from "./pages/shared/IncidentPage";
 import ToolkitPage from "./pages/shared/ToolkitPage";
 import GamificationPage from "./pages/shared/GamificationPage";
 import VerifyCertificatePage from "./pages/VerifyCertificatePage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
+import AcceptInvitationPage from "./pages/AcceptInvitationPage";
 import ReportsPage from "./pages/shared/ReportsPage";
 import SettingsPage from "./pages/admin/SettingsPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
@@ -78,6 +80,8 @@ const router = createBrowserRouter([
   { path: "/denied", element: <DeniedPage /> },
   // PUBLIC certificate verification (no auth) — N10 Part 5.5.
   { path: "/verify/:code", element: <VerifyCertificatePage /> },
+  { path: "/verify-email", element: <VerifyEmailPage /> },
+  { path: "/accept-invitation", element: <AcceptInvitationPage /> },
   { path: "/", element: <RootRedirect /> },
 
   // Catch-all 404 — any unmatched route shows a branded page instead of
