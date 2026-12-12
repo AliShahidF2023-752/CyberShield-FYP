@@ -12,6 +12,12 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 41: clean pass (counter 25→26).** Audit Log (/admin/audit): "Append-only trail —
+  entries cannot be edited or deleted" + Export CSV/JSON + rows (Time/Actor/Action/Resource/Detail)
+  with auth.login entries. MFA setup (W-39, N-9): TOTP secret shown once + otpauth:// URI + 8
+  recovery codes ("store them safely") + "Enter a code … to confirm" + Enable MFA. employee1 left
+  in pending-MFA state (mfa_enabled false, secret not persisted until Enable clicked — correct).
+  **Regression after this iteration: pytest 631 passed / 2 skipped (baseline held).**
 - **Iterations 39–40: consecutive clean passes (counter 23→25).** Iteration 39 org settings
   (W-65) in the OrgCulturePage Settings tab: Member visibility (Aggregate only / Direct manager /
   Admin sees individual + "Personal-context data is never visible regardless"), External lookups
