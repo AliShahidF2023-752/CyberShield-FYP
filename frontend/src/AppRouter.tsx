@@ -12,6 +12,8 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SessionExpiredPage from "./pages/SessionExpiredPage";
 import DeniedPage from "./pages/DeniedPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import LandingPage from "./pages/LandingPage";
+import RegisterPage from "./pages/RegisterPage";
 import ManagerDashboardPage from "./pages/ManagerDashboardPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import CampaignResultsPage from "./pages/admin/CampaignResultsPage";
@@ -45,7 +47,8 @@ function RootRedirect() {
   if (user) {
     return <Navigate to={homeForRole(user.role)} replace />;
   }
-  return <Navigate to="/login" replace />;
+  // N15: unauthenticated visitors land on the public landing page (W-35).
+  return <LandingPage />;
 }
 
 /** Wrap page content in the AppShell sidebar layout. */
@@ -55,6 +58,7 @@ function WithShell({ children }: { children: React.ReactNode }) {
 
 const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
+  { path: "/register", element: <RegisterPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
   { path: "/session-expired", element: <SessionExpiredPage /> },
   { path: "/denied", element: <DeniedPage /> },

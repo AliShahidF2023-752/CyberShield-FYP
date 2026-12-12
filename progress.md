@@ -7,7 +7,25 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N14 — Evaluation / Study Mode** ✅ **COMPLETE** (HEAD see git log). See handover below.
+**N15 — Frontend and Brand Consolidation** 🔄 **IN PROGRESS** (public pages done; portals/context/WCAG next).
+
+### N15 progress (2026-12-12)
+**Done so far:**
+- **W-35 LandingPage** (`/` for unauthenticated): public landing/about with the tagline
+  "Beyond Awareness. Towards Cyber Resilience.", a "What CyberShield is / is NOT" section
+  (spec 1.4/1.5), and sign-in / get-started CTAs. RootRedirect now shows the landing page for
+  logged-out visitors (was redirecting to /login). Browser-verified.
+- **W-36 RegisterPage** (`/register`): individual + organisation registration tabs, wired to
+  /identity/register and /identity/register-organisation. Browser-verified end-to-end (individual
+  registration succeeds). LoginPage now links to /register.
+- tsc + vite build clean.
+
+**Remaining N15 (next):** context switcher (personal ↔ org), onboarding flow (W-40), accept-
+invitation + consent (W-38), design-system application audit across all new screens, WCAG 2.1 AA
+checks, responsive (phone width), empty/loading/error states.
+
+**Note:** the registration endpoint is rate-limited 5/hour (N16 security control) — verified working;
+browser tests must use fill_input (React-aware) not raw DOM value-setting.
 
 ### N14 handover (2026-12-12)
 **Done:**

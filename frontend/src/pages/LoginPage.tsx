@@ -115,6 +115,13 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <p className="mt-4 text-center text-sm text-slate-500">
+          No account?{" "}
+          <Link to="/register" className="font-medium text-navy hover:underline">
+            Create one
+          </Link>
+        </p>
+
         <p className="mt-6 text-xs text-center text-slate-400">
           Local AI only — no company data leaves this machine.
         </p>
