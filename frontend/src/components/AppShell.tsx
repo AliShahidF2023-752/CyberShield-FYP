@@ -39,6 +39,11 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/team/notifications", label: "Notifications", icon: "notifications", roles: ["team_manager"] },
   // Employee
   { path: "/my/dashboard", label: "My dashboard", icon: "person", roles: ["employee"] },
+  { path: "/my/twin", label: "My Twin", icon: "monitoring", roles: ["employee"] },
+  { path: "/my/journey", label: "Resilience journey", icon: "route", roles: ["employee"] },
+  { path: "/my/learning", label: "Learning Center", icon: "school", roles: ["employee"] },
+  { path: "/my/assessments", label: "Assessments", icon: "quiz", roles: ["employee"] },
+  { path: "/my/scenarios", label: "Simulation Lab", icon: "science", roles: ["employee"] },
   { path: "/my/scanner", label: "URL scanner", icon: "link", roles: ["employee"] },
   { path: "/my/assistant", label: "AI assistant", icon: "smart_toy", roles: ["employee"] },
   { path: "/my/incidents", label: "Incident companion", icon: "medical_services", roles: ["employee"] },

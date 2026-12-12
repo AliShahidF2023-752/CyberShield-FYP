@@ -1,0 +1,214 @@
+/**
+ * TwinPage (W-41 Personal dashboard / W-42 Twin detail) — N15/N16.
+ *
+ * Shows the Personal Cybersecurity Twin: overall readiness index (with the
+ * mandatory illustrative-index disclaimer), the 13 dimensions with per-kind
+ * (knowledge/behaviour/practice) scores + confidence, strengths/weaknesses, and
+ * the adaptive recommendations (each with its reason).
+ *
+ * Never shows a single number that could be read as "technically secure" — the
+ * per-kind breakdown and confidence are always visible (spec 4.6).
+ */
+
+import { useEffect, useState } from "react";
+import { api } from "../../lib/api";
+
+interface Dimension {
+  dimension: string;
+  score: number | null;
+  confidence: string;
+  trend: number | null;
+  evidence_count: number;
+  kinds_observed: string[];
+  kinds_missing: string[];
+  status: string;
+  // kind_scores is a dict {kind: score} from the backend (twin.py kind_scores: dict[str, float]).
+  kind_scores: Record<string, number> | null;
+  top_evidence?: { explanation?: string; value?: number; kind?: string }[];
+}
+interface TwinProfile {
+  overall_index: number | null;
+  assessed_dimensions: number;
+  total_dimensions: number;
+  evidence_count: number;
+  calc_version: string;
+  disclaimer: string;
+  per_dimension: Dimension[];
+}
+interface Recommendation {
+  dimension: string;
+  kind: string;
+  reason: string;
+  title?: string;
+}
+
+const DIM_LABELS: Record<string, string> = {
+  phishing_recognition: "Phishing recognition",
+  social_engineering_awareness: "Social engineering",
+  password_security: "Password security",
+  authentication_mfa: "Authentication / MFA",
+  email_security: "Email security",
+  mobile_security: "Mobile security",
+  browser_web_safety: "Browser / web safety",
+  privacy_social_media: "Privacy / social media",
+  financial_fraud_awareness: "Financial fraud",
+  cloud_account_security: "Cloud account security",
+  ai_deepfake_threat_awareness: "AI / deepfake threats",
+  incident_response_preparedness: "Incident response",
+  backup_recovery: "Backup / recovery",
+};
+
+function readinessLabel(score: number | null): string {
+  if (score === null) return "Not assessed";
+  if (score < 40) return "Needs focus";
+  if (score < 60) return "Building";
+  if (score < 75) return "Developing";
+  if (score < 90) return "Strong";
+  return "Resilient";
+}
+
+export default function TwinPage() {
+  const [profile, setProfile] = useState<TwinProfile | null>(null);
+  const [recs, setRecs] = useState<Recommendation[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [p, r] = await Promise.all([
+          api.get<TwinProfile>("/twin"),
+          api.get<Recommendation[]>("/twin/recommendations").catch(() => ({ data: [] })),
+        ]);
+        setProfile(p.data);
+        setRecs(r.data || []);
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : "Could not load your Twin");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) return <div className="p-6 text-[var(--muted-foreground)]">Loading your Twin…</div>;
+  if (err)
+    return (
+      <div className="p-6" role="alert">
+        <p className="text-error">{err}</p>
+      </div>
+    );
+  if (!profile) return null;
+
+  const assessed = profile.per_dimension.filter((d) => d.status === "assessed");
+  const strengths = [...assessed].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 3);
+  const weaknesses = [...assessed].sort((a, b) => (a.score ?? 0) - (b.score ?? 0)).slice(0, 3);
+
+  return (
+    <div className="mx-auto max-w-5xl p-6">
+      <h1 className="text-2xl font-semibold text-navy">Your Cybersecurity Twin</h1>
+      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+        {profile.assessed_dimensions} of {profile.total_dimensions} dimensions assessed ·{" "}
+        {profile.evidence_count} evidence items
+      </p>
+
+      {/* Overall index + mandatory disclaimer */}
+      <div className="mt-4 rounded-card border border-border bg-card p-5">
+        <div className="flex items-baseline gap-3">
+          <span className="text-4xl font-bold text-navy">
+            {profile.overall_index ?? "—"}
+          </span>
+          <span className="text-sm text-[var(--muted-foreground)]">
+            {readinessLabel(profile.overall_index)}
+          </span>
+        </div>
+        <p className="mt-2 text-xs text-[var(--muted-foreground)]">{profile.disclaimer}</p>
+      </div>
+
+      {/* Strengths / weaknesses */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-card border border-border bg-card p-4">
+          <h2 className="text-sm font-semibold text-navy">Strengths</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {strengths.map((d) => (
+              <li key={d.dimension}>
+                {DIM_LABELS[d.dimension] ?? d.dimension} — {d.score} ({d.confidence})
+              </li>
+            ))}
+            {strengths.length === 0 && (
+              <li className="text-[var(--muted-foreground)]">No assessed dimensions yet.</li>
+            )}
+          </ul>
+        </div>
+        <div className="rounded-card border border-border bg-card p-4">
+          <h2 className="text-sm font-semibold text-navy">Needs focus</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {weaknesses.map((d) => (
+              <li key={d.dimension}>
+                {DIM_LABELS[d.dimension] ?? d.dimension} — {d.score} ({d.confidence})
+              </li>
+            ))}
+            {weaknesses.length === 0 && (
+              <li className="text-[var(--muted-foreground)]">No assessed dimensions yet.</li>
+            )}
+          </ul>
+        </div>
+      </div>
+
+      {/* All 13 dimensions with per-kind breakdown */}
+      <h2 className="mt-6 text-lg font-semibold text-navy">Dimensions</h2>
+      <div className="mt-2 space-y-3">
+        {profile.per_dimension.map((d) => (
+          <div key={d.dimension} className="rounded-card border border-border bg-card p-4">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-navy">
+                {DIM_LABELS[d.dimension] ?? d.dimension}
+              </span>
+              <span className="text-sm text-[var(--muted-foreground)]">
+                {d.status === "assessed" ? `${d.score} · ${readinessLabel(d.score)}` : "Not assessed"}
+              </span>
+            </div>
+            {d.status === "assessed" && (
+              <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                {(["knowledge", "behaviour", "practice"] as const).map((kind) => {
+                  const ksScore = d.kind_scores ? d.kind_scores[kind] : undefined;
+                  const observed = d.kinds_observed.includes(kind);
+                  return (
+                    <span
+                      key={kind}
+                      className={`rounded px-2 py-0.5 ${
+                        observed
+                          ? "bg-primary-container text-on-primary-container"
+                          : "bg-canvas text-[var(--muted-foreground)]"
+                      }`}
+                    >
+                      {kind}: {observed && ksScore !== undefined ? ksScore : "Not observed"}
+                    </span>
+                  );
+                })}
+                <span className="text-[var(--muted-foreground)]">confidence: {d.confidence}</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Recommendations with reasons */}
+      {recs.length > 0 && (
+        <>
+          <h2 className="mt-6 text-lg font-semibold text-navy">Recommended next actions</h2>
+          <div className="mt-2 space-y-2">
+            {recs.map((r, i) => (
+              <div key={i} className="rounded-card border border-border bg-card p-3 text-sm">
+                <span className="font-medium text-navy">
+                  {DIM_LABELS[r.dimension] ?? r.dimension}
+                </span>
+                {r.title ? ` — ${r.title}` : ""}
+                <p className="mt-1 text-xs text-[var(--muted-foreground)]">{r.reason}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

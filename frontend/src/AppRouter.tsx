@@ -21,6 +21,11 @@ import CampaignResultsPage from "./pages/admin/CampaignResultsPage";
 import TemplatesModulesPage from "./pages/shared/TemplatesModulesPage";
 import MyDashboardPage from "./pages/shared/MyDashboardPage";
 import UrlScannerPage from "./pages/shared/UrlScannerPage";
+import TwinPage from "./pages/shared/TwinPage";
+import JourneyPage from "./pages/shared/JourneyPage";
+import LearningPage from "./pages/shared/LearningPage";
+import ScenariosPage from "./pages/shared/ScenariosPage";
+import AssessmentsPage from "./pages/shared/AssessmentsPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
 import PlatformAdminPage from "./pages/shared/PlatformAdminPage";
 import StudyPage from "./pages/shared/StudyPage";
@@ -126,6 +131,11 @@ const router = createBrowserRouter([
         element: <RequireRole roles={["employee", "company_admin", "super_admin"]} />,
         children: [
           { path: "/my/dashboard", element: <WithShell><MyDashboardPage /></WithShell> },
+          { path: "/my/twin", element: <WithShell><TwinPage /></WithShell> },
+          { path: "/my/journey", element: <WithShell><JourneyPage /></WithShell> },
+          { path: "/my/learning", element: <WithShell><LearningPage /></WithShell> },
+          { path: "/my/scenarios", element: <WithShell><ScenariosPage /></WithShell> },
+          { path: "/my/assessments", element: <WithShell><AssessmentsPage /></WithShell> },
           { path: "/my/scanner", element: <WithShell><UrlScannerPage /></WithShell> },
           { path: "/my/assistant", element: <WithShell><AssistantPage /></WithShell> },
           { path: "/my/incidents", element: <WithShell><IncidentPage /></WithShell> },
