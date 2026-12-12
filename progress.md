@@ -84,6 +84,16 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Toolkit analyser old-schema bug — BUG FOUND + FIXED (counter reset to 1):** the toolkit's
+  `VerdictBlock` (used by the Email Phishing Analyser + Suspicious URL Analyser tools) read the
+  **old** risk-engine shape (`findings`/`score`), but the backend `/toolkit/email` + `/toolkit/url`
+  return the **new** shared AnalyserResult schema (`indicators` with verified|assumed basis,
+  `missing_evidence`, `verify_safely`, `recommended_actions`, `limitations`) — so the tools rendered
+  almost nothing. Rewrote `VerdictBlock` to render the new schema (verdict + confidence, indicators
+  with verified/assumed tags, Verify safely, Recommended actions, Missing evidence, limitations),
+  with a legacy `findings` fallback for old screens. Browser-verified: the email analyser now shows
+  Indicators + verified tags + Verify safely + Recommended actions + Missing evidence. Baseline held
+  627/2. **Counter reset to 1.**
 - **RAG KB never ingested — BUG FOUND + FIXED (counter reset to 1):** the Security Assistant
   always refused every question because the `document_embeddings` table was empty — the seed
   script never ingested `data/kb/`. Added KB ingestion to `scripts/seed.py` (calls
