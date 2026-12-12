@@ -7,7 +7,63 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N7 — Threat-to-Resilience Engine** ✅ **COMPLETE** (commits pending). See handover below.
+**N8 — Incident Companion** ✅ **COMPLETE** (HEAD 784caa1). See handover below.
+
+### N8 handover (2026-12-12)
+**Done:**
+- 11 authored incident playbooks (`app/data/playbooks/incident_playbooks_v1.py`), one per category
+  (link clicked, credentials entered, account takeover, stolen social, financial scam, suspicious app,
+  malware, lost device, unauthorised activity, data disclosure, ransomware). Each has triage questions,
+  urgency, ordered containment, per-platform securing, verification, what-NOT-to-do, escalation
+  (generic, no invented numbers), prevention. N-6 disclaimer on every playbook. `validate_playbooks()`
+  enforces schema + the no-credential-request rule.
+- Incident schema (`app/models/incident.py` + migration `n7f0a4b8e2c5`, 3 tables, reversible — verified
+  upgrade->downgrade->upgrade on live DB; applied to live + test DBs): incident_playbooks (PLATFORM),
+  incident_reports (PERSONAL), incident_steps (PERSONAL append-only workflow progress).
+- Seed `scripts/seed_incidents.py` (idempotent; 11 playbooks seeded to live DB).
+- IncidentService (`app/services/incident_service.py`): eight-state workflow machine (understand ->
+  assess -> prioritise -> guide -> secure -> verify -> document -> educate; server-enforced order —
+  cannot skip, cannot go back, educate terminal), playbook access (DB with seed-module fallback),
+  incident lifecycle, append-only step audit, narrative recording.
+- API (`app/api/v1/incidents.py`, 9 routes): categories, playbook, start, list, detail, advance,
+  narrative, HTML export (what happened + timeline + disclaimer), opt-in share via share_grants.
+  Personal scope: other users get 404.
+- Frontend `frontend/src/pages/shared/IncidentPage.tsx` + `/my/incidents` route + 'Incident companion'
+  nav item. 11-category picker, playbook preview, 8-state workflow rail, state-specific guidance,
+  document-step narrative, export + opt-in share, incident list + timeline. N-6 disclaimer always visible.
+- **BUG FIX (pre-existing, latent):** pages referenced `var(--accent)`, `var(--border)`, `var(--card)`,
+  `var(--muted-foreground)`, `var(--background)`, `var(--foreground)` but `index.css` only defined
+  `--color-*` theme tokens, so these resolved to unset (transparent bg / low-contrast text). Added a
+  `:root` block mapping the bare vars to the theme tokens. Fixed the invisible primary buttons on the
+  Incident page AND the same latent bug on UrlScanner/Assistant/Settings pages.
+
+**Commits:** schema+playbooks+seed (feat N8 part 1), service+API+tests (feat N8 part 2), frontend+CSS
+fix (feat N8 part 3, HEAD 784caa1).
+
+**Baseline after N8:** pytest **510 passed / 2 skipped** (was 486 after N7 — +24: 13 unit
+test_incident_service + 11 integration test_incident_api; never dropped); ruff clean; mypy 144 files
+clean; bandit clean; tsc + vite build clean.
+
+**Verified in browser** (employee1@acme.example via localhost:5173): full workflow understand->educate
+closes the incident, narrative saves (status documented->closed), export returns complete HTML record
+with disclaimer + 8-step timeline, opt-in share shows grant, privacy boundary holds, 11 categories all
+listed.
+
+**Decisions:** IncidentStep serves as the personal-scope audit trail (audit_logs is company-scoped and
+NOT NULL company_id, so it cannot record personal incidents — same pattern as cases/twin). ShareGrant
+owner_user_id FKs to the N1 `users` table while active auth uses legacy `user_accounts`; the N1 migration
+backfills users from user_accounts preserving the same UUID, so test fixtures mirror each user into both
+tables. LLM only rephrases/answers WITHIN a playbook (cannot invent steps outside it) — deterministic
+playbook content is served; LLM rephrasing deferred (consistent with N6/N7 deterministic-first).
+
+**Next:** N9 — see Part 7 of the direction-update prompt. Re-read
+`2_Build_Prompts/CyberShield_Direction_Update_Prompt.md` before starting.
+
+**Commands:** backend `uvicorn app.main:app --host 0.0.0.0 --port 8001` (0.0.0.0 so the browser's
+IPv6 `localhost` resolves — 127.0.0.1 binding fails browser fetch); frontend `npm run dev` :5173;
+**open the app at http://localhost:5173 (NOT 127.0.0.1:5173)** so the origin matches the CORS allowlist
+(`http://localhost:5173`); seed incidents `python -m scripts.seed_incidents`; tests `pytest -q`
+(kill :8001 first).
 
 ### N7 handover (2026-12-12)
 **Done:**

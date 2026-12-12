@@ -2,6 +2,46 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N8] 2026-12-12 — Incident Companion (direction update Part 6.4)
+
+### Added
+- **11 authored incident playbooks** (`app/data/playbooks/incident_playbooks_v1.py`), one per
+  category: suspicious link clicked, password entered on fraudulent site, suspected account takeover,
+  stolen social account, financial scam, suspicious application, suspected malware, lost/stolen device,
+  unauthorised account activity, accidental confidential-data disclosure, suspected ransomware. Each
+  has triage questions, urgency, ordered containment, per-platform securing, verification,
+  what-NOT-to-do, escalation (generic — no invented numbers), prevention lessons. N-6 disclaimer on
+  every playbook. `validate_playbooks()` enforces the schema + the no-credential-request rule.
+- **Incident schema** (`app/models/incident.py` + migration `n7f0a4b8e2c5`, 3 tables, reversible,
+  applied to live + test DBs): incident_playbooks (PLATFORM), incident_reports (PERSONAL),
+  incident_steps (PERSONAL append-only workflow progress).
+- **Seed** `scripts/seed_incidents.py` (idempotent; 11 playbooks).
+- **IncidentService** (`app/services/incident_service.py`): eight-state workflow machine (understand
+  -> assess -> prioritise -> guide -> secure -> verify -> document -> educate; server-enforced order —
+  no skipping, no backwards, educate terminal); playbook access; incident lifecycle; append-only step
+  audit; narrative recording.
+- **Incidents API** (`app/api/v1/incidents.py`, 9 routes): categories, playbook, start, list, detail,
+  advance, narrative, HTML export (what happened + timeline + disclaimer), opt-in share via
+  share_grants. Personal scope: cross-user access is 404.
+- **Frontend** `frontend/src/pages/shared/IncidentPage.tsx` + `/my/incidents` route + 'Incident
+  companion' nav item: 11-category picker, playbook preview, 8-state workflow rail, state-specific
+  guidance, document-step narrative, export + opt-in share, incident list + timeline. N-6 disclaimer
+  always visible.
+- **Tests**: `test_incident_service.py` (13 unit: workflow machine, 11 playbooks validate,
+  no-credential rule, disclaimer), `test_incident_api.py` (11 integration: full journey, skip rejected
+  409, export, share, privacy boundary).
+
+### Fixed
+- **Latent CSS design-token bug**: pages referenced bare `var(--accent)`, `var(--border)`, `var(--card)`,
+  `var(--muted-foreground)`, `var(--background)`, `var(--foreground)` but `index.css` only defined
+  `--color-*` theme tokens, so these resolved to unset (transparent backgrounds / low-contrast text —
+  primary buttons were invisible). Added a `:root` block mapping the bare vars to the theme tokens.
+  Fixes the Incident page AND the same latent bug on UrlScanner/Assistant/Settings pages.
+
+### Baseline
+pytest **510 passed / 2 skipped** (was 486 after N7 — +24; never dropped); ruff clean; mypy 144 files
+clean; bandit clean; tsc + vite build clean. Verified end-to-end in the browser.
+
 ## [N7] 2026-12-12 — Threat-to-Resilience Engine (direction update Part 6.1)
 
 ### Added

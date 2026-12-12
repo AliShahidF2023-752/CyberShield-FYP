@@ -288,3 +288,45 @@ only way anything writes to the Twin.
   3 twin dimensions); a journey always teaches something so there is a default.
 - Input validation at Discover: only the six input types; content capped at 256 KiB; attachments
   are never opened (text only).
+
+## 2026-12-12 — N8: Incident Companion — 11 playbooks, eight-state workflow, personal-scope audit
+
+**Context:** Part 6.4 is the Incident Companion: when something goes wrong, CyberShield walks the user
+through a guided incident across eight states (Understand, Assess, Prioritise, Guide, Secure, Verify,
+Document, Educate) using one of 11 authored playbooks. The LLM may only rephrase / answer follow-up
+questions WITHIN the chosen playbook — it can never invent steps outside it. Every guidance surface
+carries the N-6 disclaimer (informational only; never executes commands, never asks for credentials,
+not a replacement for professional incident response).
+
+**Decision:**
+- 11 playbooks authored as versioned seed data (`app/data/playbooks/incident_playbooks_v1.py`), one per
+  Part-6.4 category. `validate_playbooks()` enforces the schema and the no-credential-request rule
+  (no step may ask the user to enter/provide a password).
+- Schema (`app/models/incident.py` + migration `n7f0a4b8e2c5`, 3 tables, reversible, applied to live +
+  test DBs): incident_playbooks (PLATFORM), incident_reports (PERSONAL), incident_steps (PERSONAL,
+  APPEND-ONLY workflow progress).
+- The eight-state workflow is SERVER-ENFORCED in IncidentService (`app/services/incident_service.py`):
+  transitions only to the immediate next state; no skipping, no going backwards; `educate` is terminal.
+  Reaching `document` sets status=documented; reaching `educate` sets status=closed. Every transition is
+  audited in incident_steps.
+- **Personal-scope audit via incident_steps, NOT audit_logs.** audit_logs is company-scoped (TenantMixin,
+  `company_id` NOT NULL) and cannot record a personal incident with no company context. This mirrors the
+  cases/twin pattern (case_steps, twin evidence) — the append-only per-feature step table IS the audit
+  trail for personal scope.
+- **ShareGrant identity bridge.** ShareGrant.owner_user_id FKs to the N1 `users` table, while active auth
+  (`get_current_user`) returns legacy `UserAccount` (user_accounts). The N1 migration backfills `users`
+  from `user_accounts` preserving the SAME UUID, so the two tables share ids. Test fixtures therefore
+  mirror each user into BOTH tables. Opt-in sharing is the only path from personal to org data (N-1).
+- LLM only rephrases/answers WITHIN a playbook; the deterministic playbook content is what is served.
+  LLM rephrasing is deferred (consistent with the N6/N7 deterministic-first approach) — no invented
+  evaluation or accuracy claims.
+- Export is HTML (what happened + timeline + disclaimer); WeasyPrint is unavailable in this environment
+  so PDF falls back to HTML (already documented behaviour of the report generator).
+- **Frontend CSS design-token fix (latent bug).** Pages reference bare `var(--accent)`, `var(--border)`,
+  `var(--card)`, `var(--muted-foreground)`, `var(--background)`, `var(--foreground)`, but `index.css`
+  only defined `--color-*` theme tokens, so these resolved to unset (transparent backgrounds,
+  low-contrast text — primary buttons invisible). Added a `:root` block mapping the bare vars to the
+  theme tokens. This fixes the Incident page AND the same latent bug on UrlScanner/Assistant/Settings.
+
+**Baseline:** pytest 510 passed / 2 skipped (was 486 after N7 — +24; never dropped). ruff/mypy(144)/
+bandit clean; tsc + vite build clean. Verified end-to-end in the browser (employee1@acme.example).

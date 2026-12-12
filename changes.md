@@ -4,6 +4,30 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 03:05 +05:00 — N8 COMPLETE: Incident Companion (direction update Part 6.4)
+
+- 11 authored incident playbooks (`app/data/playbooks/incident_playbooks_v1.py`) + idempotent seed
+  (`scripts/seed_incidents.py`). validate_playbooks() enforces schema + no-credential-request rule.
+- Incident schema (`app/models/incident.py` + migration `n7f0a4b8e2c5`, 3 tables, reversible — verified
+  upgrade->downgrade->upgrade on live DB; applied to live + test DBs): incident_playbooks (PLATFORM),
+  incident_reports (PERSONAL), incident_steps (PERSONAL append-only).
+- IncidentService (`app/services/incident_service.py`): eight-state workflow machine (understand ->
+  assess -> prioritise -> guide -> secure -> verify -> document -> educate), server-enforced order,
+  educate terminal; playbook access; lifecycle; append-only step audit; narrative recording.
+- Incidents API (`app/api/v1/incidents.py`, 9 routes) + frontend IncidentPage (`/my/incidents`) + nav.
+  HTML export + opt-in share via share_grants. Personal scope (cross-user 404).
+- Tests: test_incident_service.py (13 unit) + test_incident_api.py (11 integration).
+- BUG FIX (latent): index.css only defined --color-* tokens but pages use bare var(--accent)/var(--border)/
+  var(--card)/var(--muted-foreground)/var(--background)/var(--foreground) -> unset (transparent/low-contrast,
+  invisible primary buttons). Added :root mapping block. Fixes Incident + UrlScanner/Assistant/Settings.
+- Baseline: pytest 510 passed / 2 skipped (was 486 after N7, +24; never dropped). ruff/mypy(144)/bandit
+  clean; tsc + vite build clean. Verified end-to-end in browser (employee1@acme.example via
+  localhost:5173 — note: open at localhost, not 127.0.0.1, to match the CORS allowlist; bind backend
+  0.0.0.0 so the browser's IPv6 localhost resolves).
+- Commits: N8 part 1 (schema+playbooks+seed), part 2 (service+API+tests), part 3 (frontend+CSS fix,
+  HEAD 784caa1), docs (progress/CHANGELOG/DECISIONS/changes).
+- Next: N9 (re-read 2_Build_Prompts/CyberShield_Direction_Update_Prompt.md Part 7 first).
+
 ## 2026-12-09 00:35 +05:00 — M1 COMPLETE: Foundation delivered
 
 **M1 Foundation milestone complete.** All deliverables verified and committed:
