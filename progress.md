@@ -84,6 +84,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Platform administration (N12) verified end-to-end (clean pass):** Platform Console + Platform
+  Administration exercised as super_admin: Create organisation (Iteration Test Org created), Invite
+  first admin (browser-invite2@acme.example created as COMPANY_ADMIN + temp password shown once),
+  all five admin tabs render (Analytics aggregates-only / Plans Starter+Professional / AI Config /
+  Security / Review Queue), and AI Config "Test connection" degrades gracefully when the local model
+  is down (N-3: shows "failed … Connection refused", no crash, stays on tab). The earlier apparent
+  invite failure was a test-harness React-state issue, not a product bug — the API returns 201 +
+  temp password and the browser flow creates the COMPANY_ADMIN. Baseline held 627/2. Counter stays 1.
 - **Org-side accept-invitation flow verified after the shadow-row fix (clean pass):** the previously
   UNVERIFIED org path now works end-to-end: `POST /identity/accept-invitation` for a new email
   creates the identity `users` row + the inert shadow `user_accounts` row (same UUID), the account
