@@ -12,6 +12,14 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 6 — leave-organisation UI built (counter reset to 1).** The iteration-4 endpoint had no
+  frontend (backend-complete/frontend-gap). Added an "Organisations" section to SettingsPage
+  (/my/settings): lists the user's active memberships with role, and a confirm-gated "Leave
+  organisation" → "Yes, leave" action calling `DELETE /identity/memberships/{company_id}`; on success
+  the membership drops off the list and the empty state ("not a member of any organisation") shows.
+  Browser-verified end-to-end as employee1 (leave → Acme gone → empty state), then restored the
+  membership for later iterations. **Baseline 631 passed / 2 skipped**, E2E 6/6. Commit a4983db.
+  **Counter reset to 1.**
 - **Iteration 5 — company-admin dashboard scope bug + 1.4 disclaimer sweep (counter reset to 1).**
   Re-verified the N-1 privacy boundary across incidents/cases/twin/assessments: a company_admin gets
   404 on every cross-user personal item (read/advance/export/narrative) and only sees explicitly
