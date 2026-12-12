@@ -28,13 +28,16 @@ const VERDICT_COLORS: Record<string, string> = {
   malicious: "#dc2626",
 };
 
+// Spec 1.4: user-facing verdict labels. The internal enum may keep "safe", but
+// the UI never shows "Safe" — it shows "No strong indicators found". Risk tiers
+// are re-skinned to readiness-style language.
 const VERDICT_LABELS: Record<string, string> = {
-  safe: "Safe",
+  safe: "No strong indicators found",
   unknown: "Unknown",
-  low_risk: "Low Risk",
+  low_risk: "Low concern",
   suspicious: "Suspicious",
-  high_risk: "High Risk",
-  malicious: "Malicious",
+  high_risk: "High concern",
+  malicious: "Likely malicious",
 };
 
 export default function UrlScannerPage() {

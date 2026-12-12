@@ -32,12 +32,14 @@ interface RiskAnalytics {
   recent_trend: TrendEntry[];
 }
 
+// Spec 1.4: readiness language replaces risk labels in the UI. The DB tier enum
+// is unchanged; only these user-facing labels differ.
 const TIER_LABELS: Record<string, string> = {
-  critical: "Critical",
-  high_risk: "High Risk",
-  at_risk: "At Risk",
+  critical: "Needs focus",
+  high_risk: "Needs focus",
+  at_risk: "Building",
   developing: "Developing",
-  aware: "Aware",
+  aware: "Strong",
 };
 
 const TIER_ICONS: Record<string, string> = {

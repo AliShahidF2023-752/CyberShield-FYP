@@ -13,12 +13,13 @@ interface Settings {
   risk_thresholds: Record<string, number>;
 }
 
+// Spec 1.4: readiness bands replace risk bands in the UI (DB enum unchanged).
 const TIER_BANDS = [
-  { tier: "Critical", range: "0–34", color: "#dc2626" },
-  { tier: "High Risk", range: "35–49", color: "#ea580c" },
-  { tier: "At Risk", range: "50–64", color: "#d97706" },
+  { tier: "Needs focus", range: "0–34", color: "#dc2626" },
+  { tier: "Needs focus", range: "35–49", color: "#ea580c" },
+  { tier: "Building", range: "50–64", color: "#d97706" },
   { tier: "Developing", range: "65–79", color: "#65a30d" },
-  { tier: "Aware", range: "80–100", color: "#16a34a" },
+  { tier: "Strong", range: "80–100", color: "#16a34a" },
 ];
 
 export default function RiskPolicyPage() {
