@@ -139,3 +139,28 @@ Additional N0 calls:
     m16_hardening, auth_flow, learning_api). This keeps every test's user cleanup order-independent.
 26. **Route ordering**: `/assessments/statistics` and `/assessments/me/results` are declared BEFORE
     `/assessments/{slug}` so FastAPI does not capture the literal segments as a slug parameter.
+
+## N4 decisions (2026-12-12)
+27. **Twin scoring is deterministic with calc_version "twin-v1"** (Part 4.4): effective weight
+    w_i = weight_i * 0.5^(age_days/180) (180-day half-life); prior pseudo-evidence value 50 weight
+    1.0; per-kind scores over {knowledge, behaviour, practice}; dimension = weighted mean of observed
+    kinds (knowledge 0.4 / behaviour 0.3 / practice 0.3, renormalised); confidence <3 low, 3-8 medium,
+    >8 high; a dimension with zero evidence is "Not assessed" (no number); overall = mean of assessed
+    dimensions. verified_technical findings NEVER enter the index (they describe the item, not the user).
+28. **EvidenceService is the ONLY write path to twin_evidence** (Part 1.2a). Enforced by a contract
+    test (`tests/security/test_twin_contract.py`) that greps for direct TwinEvidence/TwinSnapshot
+    construction outside the evidence/twin services and fails if found. The legacy risk engine
+    (app/risk/) is exempt — Part 4.3 keeps it running and tested with its own formula.
+29. **Legacy adapter mapping** (Part 4.3): link_verification->phishing_recognition;
+    credential_hygiene->50% phishing_recognition + 50% password_security (two evidence rows);
+    attachment_safety->email_security; urgency/authority_resistance->social_engineering_awareness;
+    warning_compliance/safe_browsing->browser_web_safety; threat_reporting->incident_response_preparedness.
+    Risky events map to values 5-20 by severity; reported/safe events to 90-95. The backfill is
+    idempotent (source_id = legacy event id) and skips events whose employee has no linked account.
+30. **Recommendation engine is deterministic** (Part 4.5): ranks assessed dimensions by
+    (50 - score + low-confidence bonus); top 3 get a lesson (tagged to the dimension, not completed,
+    nearest difficulty band), else a toolkit tool, else an incident playbook; unassessed dimensions get
+    "Take the short topic assessment". Every recommendation stores a `reason`.
+31. **Twin API is personal-scope with no owner-id parameter** — cross-user access is structurally
+    impossible. Every score response carries the Part 1.4 disclaimer "Illustrative readiness index...
+    not a verified security rating."

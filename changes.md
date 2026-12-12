@@ -280,3 +280,23 @@
 ### Quality gates
 - pytest: 384 passed + 2 skipped (baseline never dropped; N2 was 375), ruff clean, mypy 122 files,
   bandit 0.
+
+---
+
+## Direction update — N4 Personal Cybersecurity Twin (2026-12-12)
+
+### Added
+- Twin schema: append-only twin_evidence + twin_snapshots (migration `n4c7d9e2f5a1`, 13 dimensions,
+  4 evidence kinds, origin personal/org).
+- Deterministic scoring engine (twin-v1): 180-day half-life decay, prior pseudo-evidence, per-kind
+  scores, renormalised kind weights, confidence bands, trend, "Not assessed"; verified_technical
+  excluded from the index.
+- EvidenceService: single write path to the Twin + legacy risk-event adapter.
+- Recommendation engine: deterministic, explainable reasons.
+- Twin API (5 routes): profile / dimension detail / recommendations / evidence export / snapshot;
+  personal-scope with the illustrative-index disclaimer.
+- Legacy backfill script (idempotent).
+
+### Quality gates
+- pytest: 398 passed + 2 skipped (baseline never dropped; N3 was 384), ruff clean, mypy 127 files,
+  bandit 0. Includes a contract test enforcing the single-write-path rule.

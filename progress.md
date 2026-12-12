@@ -4,10 +4,53 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T04:45:00+05:00
+2026-12-12T05:30:00+05:00
 
 ## Current milestone
-**N3 — Assessments** ✅ **COMPLETE** (commits 0f38795, 5e0e1a9, 0c4bbb4, 5d85a5a). See handover below.
+**N4 — Personal Cybersecurity Twin + Recommendations** ✅ **COMPLETE** (commits 1ed5e4b, df8ccbc, b03d393). See handover below.
+
+### N4 handover (2026-12-12)
+**Done:**
+- Twin schema: `app/models/twin.py` + migration `n4c7d9e2f5a1` (append-only twin_evidence +
+  twin_snapshots; 13 dimensions, 4 evidence kinds, origin personal/org). Reversible; applied to live
+  + test DBs (enum labels UPPERCASE per DECISIONS #15).
+- Scoring engine (`app/services/twin.py`): deterministic twin-v1 — 180-day half-life decay, prior
+  pseudo-evidence, per-kind scores, renormalised kind weights (0.4/0.3/0.3), confidence bands, trend,
+  "Not assessed" handling. verified_technical excluded from the index.
+- EvidenceService (`app/services/evidence.py`): single write path (Part 1.2a) + source-type kind
+  mapping + legacy adapter (credential_hygiene splits 50/50).
+- Recommendation engine (`app/services/recommendations.py`): deterministic, explainable reasons.
+- Twin API (`app/api/v1/twin.py`, 5 routes): profile / dimension detail / recommendations / evidence
+  export / snapshot. Personal-scope; illustrative-index disclaimer on every score.
+- Legacy backfill (`scripts/backfill_twin_evidence.py`): idempotent; currently 0 converted because the
+  demo employees 6-40 have no linked user account yet (expected — converts as accounts are claimed).
+- Tests: `test_twin_api.py` (11) + `test_twin_contract.py` (3, single-write-path enforcement).
+
+**Baseline:** 398 passed / 2 skipped (N3 was 384 / 2). ruff clean, mypy 127 source files clean,
+bandit clean.
+
+**Decisions:** DECISIONS.md #27-31 (twin-v1 formula, single-write-path contract, legacy mapping,
+deterministic recommendations, personal-scope API + disclaimer).
+
+**Next milestone:** N5 — Simulation Laboratory (Part 5.3): scenario_definitions schema + 26+ authored
+scenarios (13 categories x 2), scenario player + adaptive selector, decision logging, twin evidence,
+org assignment of scenario sets, LLM-generated draft scenarios with validation + fallback.
+
+**Open questions:**
+- Scenario player UI + adaptive selector UI are N15 frontend work; N5 delivers the schema + engine API.
+- The baseline assessment's "3 mini practical scenario items" (Part 5.2) will be added once N5
+  scenario content exists.
+- Org assignment of scenario sets reuses the existing assignment + Beat reminder machinery.
+
+**Commands to run:**
+```
+cd backend
+env -u PYTHONPATH .venv/bin/python -m scripts.backfill_twin_evidence   # idempotent legacy backfill
+env -u PYTHONPATH .venv/bin/python -m pytest -q                        # 398 passed / 2 skipped
+env -u PYTHONPATH .venv/bin/python -m ruff check app scripts tests
+env -u PYTHONPATH .venv/bin/python -m mypy app
+# backend on :8001, frontend Vite on :5173
+```
 
 ### N3 handover (2026-12-12)
 **Done:**

@@ -2,6 +2,33 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N4] 2026-12-12 — Personal Cybersecurity Twin + Recommendations (direction update Part 4)
+
+### Added
+- **Twin schema** (`app/models/twin.py` + migration `n4c7d9e2f5a1`, 2 append-only tables):
+  twin_evidence (13 dimensions, 4 evidence kinds, origin personal/org) and twin_snapshots
+  (calc_version twin-v1, per-dimension score/confidence/trend/evidence_count). Reversible.
+- **Scoring engine** (`app/services/twin.py`): deterministic (calc_version twin-v1). 180-day half-life
+  decay, prior pseudo-evidence, per-kind scores, renormalised kind weights, confidence bands, trend vs
+  30-days-ago, "Not assessed" for empty dimensions. verified_technical excluded from the index.
+- **EvidenceService** (`app/services/evidence.py`): the ONLY write path to twin_evidence (Part 1.2a),
+  with source-type kind mapping + default weights/values. Legacy adapter maps old security events to
+  Twin dimensions (credential_hygiene splits 50/50 across two dimensions).
+- **Recommendation engine** (`app/services/recommendations.py`): deterministic ranking by
+  (50 - score + confidence bonus); lessons/toolkit/playbooks/assessment with explainable reasons.
+- **Twin API** (`app/api/v1/twin.py`, 5 routes): profile, dimension detail, recommendations, evidence
+  export, snapshot. Personal-scope (no owner-id param); every score carries the illustrative-index
+  disclaimer.
+- **Legacy backfill** (`scripts/backfill_twin_evidence.py`): idempotent conversion of legacy
+  SecurityEvents to twin evidence (skips events whose employee has no linked account).
+- **Tests**: `tests/integration/test_twin_api.py` (11 tests: scoring determinism/bounds, decay,
+  verified_technical exclusion, not-assessed handling, API personal scope + disclaimer) and
+  `tests/security/test_twin_contract.py` (3 contract tests enforcing the single-write-path rule).
+
+### Baseline
+- Test suite: 398 passed / 2 skipped (was 384 / 2 after N3). ruff clean, mypy 127 files clean,
+  bandit clean.
+
 ## [N3] 2026-12-12 — Assessments (direction update Part 5.2)
 
 ### Added
