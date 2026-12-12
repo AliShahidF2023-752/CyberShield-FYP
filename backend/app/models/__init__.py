@@ -80,6 +80,17 @@ from app.models.learning import (
 from app.models.llm_call_log import LLMCallLog
 from app.models.notification import Notification, NotificationType
 from app.models.password_reset import PasswordResetToken
+from app.models.platform_admin import (
+    ContentReviewItem,
+    PlanTier,
+    PlatformAIConfig,
+    PlatformPlan,
+    PlatformSecuritySettings,
+    PlatformSubscription,
+    ReviewItemType,
+    ReviewStatus,
+    SubscriptionStatus,
+)
 from app.models.refresh_session import RefreshSession
 from app.models.report_job import ReportJob, ReportJobStatus, ReportType
 from app.models.resilience import (
@@ -186,6 +197,7 @@ __all__ = [
     "CompanySettings",
     "ConfidenceLevel",
     "ConsentStatus",
+    "ContentReviewItem",
     "ContentSource",
     "ContentStatus",
     "ContentVersion",
@@ -226,8 +238,13 @@ __all__ = [
     "NotificationType",
     "OrgLeaderboardSettings",
     "PasswordResetToken",
+    "PlanTier",
+    "PlatformAIConfig",
+    "PlatformPlan",
     "PlatformRole",
     "PlatformRoleRow",
+    "PlatformSecuritySettings",
+    "PlatformSubscription",
     "PointLedger",
     "PointReason",
     "QuestionBank",
@@ -241,6 +258,8 @@ __all__ = [
     "ReportJobStatus",
     "ReportType",
     "ResilienceCase",
+    "ReviewItemType",
+    "ReviewStatus",
     "RiskDimension",
     "RiskDimensionScore",
     "RiskProfile",
@@ -257,6 +276,7 @@ __all__ = [
     "ShareGrant",
     "Streak",
     "SubmittedByType",
+    "SubscriptionStatus",
     "TemplateVersion",
     "ToolkitRun",
     "ToolkitRunStatus",

@@ -4,6 +4,24 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 05:10 +05:00 — N12 COMPLETE: Platform Administration Portal (Part 6.7)
+
+- Schema (`app/models/platform_admin.py` + migration `nb2c7d0e3f8a`, 5 tables, reversible — verified
+  upgrade->downgrade->upgrade; applied live + test): platform_plans, platform_subscriptions (STUB),
+  platform_ai_config, platform_security_settings, content_review_items.
+- Seed (`scripts/seed_plans.py`): 4 plans. Super-admin via `scripts/create_super_admin.py`
+  (superadmin@acme.example; company_id NOT NULL on user_accounts so attached to acme).
+- PlatformAdminService: plans + subscription (seat limits), AI config (+ connection test never blocks,
+  N-3), security settings, content review workflow, platform analytics (aggregates only).
+- API (`app/api/v1/platform_admin.py`, 12 routes, super-admin guarded). Frontend PlatformAdminPage.
+- Tests: test_platform_admin_api.py (10 integration).
+- Baseline: pytest 579 passed / 2 skipped (was 569 after N11, +10; never dropped). ruff/mypy(157)/
+  bandit clean; tsc + vite build clean.
+- Browser-verified: analytics (real live aggregates), plans, AI connection test fails gracefully
+  (Connection refused, no crash), security toggles, review workflow (submit -> approve).
+- Bandit B310 fixed: AI connection test validates http/https scheme + # nosec.
+- Next: N13 (Reporting V2; re-read the direction-update prompt first).
+
 ## 2026-12-12 04:40 +05:00 — N11 COMPLETE: Organisation Security Culture Intelligence (Part 6.6)
 
 - Org culture settings on CompanySettings (`app/models/company_settings.py` + migration `na1b5c9d2e7f`,

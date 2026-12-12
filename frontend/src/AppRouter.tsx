@@ -19,6 +19,7 @@ import TemplatesModulesPage from "./pages/shared/TemplatesModulesPage";
 import MyDashboardPage from "./pages/shared/MyDashboardPage";
 import UrlScannerPage from "./pages/shared/UrlScannerPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
+import PlatformAdminPage from "./pages/shared/PlatformAdminPage";
 import OrganisationsPage from "./pages/shared/OrganisationsPage";
 import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
@@ -130,6 +131,7 @@ const router = createBrowserRouter([
         element: <RequireRole roles={["super_admin"]} />,
         children: [
           { path: "/platform/dashboard", element: <WithShell><PlatformConsolePage /></WithShell> },
+          { path: "/platform/admin", element: <WithShell><PlatformAdminPage /></WithShell> },
           { path: "/platform/organisations", element: <WithShell><OrganisationsPage /></WithShell> },
           { path: "/platform/templates", element: <WithShell><TemplatesModulesPage /></WithShell> },
         ],

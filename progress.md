@@ -7,7 +7,49 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N11 — Organisation Security Culture Intelligence** ✅ **COMPLETE** (HEAD see git log). See handover below.
+**N12 — Platform Administration Portal** ✅ **COMPLETE** (HEAD see git log). See handover below.
+
+### N12 handover (2026-12-12)
+**Done:**
+- Schema (`app/models/platform_admin.py` + migration `nb2c7d0e3f8a`, 5 tables, reversible — verified
+  upgrade->downgrade->upgrade; applied live + test): platform_plans, platform_subscriptions (STUB, no
+  payments), platform_ai_config, platform_security_settings, content_review_items.
+- Seed (`scripts/seed_plans.py`): 4 plans (Free/Starter/Professional/Enterprise). Super-admin created
+  via `scripts/create_super_admin.py` (superadmin@acme.example, attached to acme company — company_id
+  is NOT NULL on user_accounts).
+- PlatformAdminService (`app/services/platform_admin_service.py`): plans + subscription (seat limits),
+  AI config (provider/endpoints/models/feature flags + connection test that NEVER blocks, N-3),
+  security settings, content review workflow (submit/approve/changes/reject), platform analytics
+  (aggregates only — no personal data).
+- API (`app/api/v1/platform_admin.py`, 12 routes, super-admin guarded).
+- Frontend `PlatformAdminPage.tsx` (`/platform/admin` + 'Platform admin' nav): analytics/plans/ai/
+  security/review tabs.
+- **Tests**: test_platform_admin_api.py (10 integration: plans, subscribe + seat limit, AI config +
+  connection test, security settings, review workflow, analytics aggregates-only, employee 403).
+
+**Browser-verified** (superadmin@acme.example via localhost:5173): analytics (Organisations 1, Active
+users 53, Courses 21, Scenarios 26, Certificates 2, Incidents 3), plans (4 tiers), AI config (connection
+test fails gracefully "Connection refused" — never crashes, N-3), security toggles, review workflow
+(submit -> pending -> Approve -> approved).
+
+**Baseline after N12:** pytest **579 passed / 2 skipped** (was 569 after N11 — +10; never dropped);
+ruff clean; mypy 157 files clean; bandit clean (B310 fixed with scheme validation + nosec); tsc + vite
+build clean.
+
+**Decisions:** Subscription is a STUB (plans table, no payments — spec says "access/subscription stub
+(plans table, no payments)"). AI connection test restricts to http/https (never file:/) and never raises
+when the provider is down (N-3). Platform analytics are aggregates only (US-33 AC1). Super-admin is
+attached to a company because user_accounts.company_id is NOT NULL (the N1 `users` table allows
+company_id NULL for personal users, but the legacy auth table does not). Content review reuses the
+existing ContentStatus workflow pattern.
+
+**Next:** N13 — Reporting V2 (individual + organisation reports with the three exact sections:
+"Learning progress", "Simulated behaviour", "Independently verified technical findings" + the 1.4
+disclaimer). Re-read `2_Build_Prompts/CyberShield_Direction_Update_Prompt.md` before starting.
+
+**Commands:** backend `uvicorn app.main:app --host 0.0.0.0 --port 8001`; frontend `npm run dev` :5173;
+**open the app at http://localhost:5173 (NOT 127.0.0.1:5173)** to match the CORS allowlist; tests
+`pytest -q` (kill :8001 first).
 
 ### N11 handover (2026-12-12)
 **Done:**

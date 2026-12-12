@@ -2,6 +2,26 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N12] 2026-12-12 — Platform Administration Portal (direction update Part 6.7)
+
+### Added
+- **Schema** (`app/models/platform_admin.py` + migration `nb2c7d0e3f8a`, 5 tables, reversible, applied
+  to live + test DBs): platform_plans, platform_subscriptions (STUB, no payments), platform_ai_config,
+  platform_security_settings, content_review_items.
+- **Seed** (`scripts/seed_plans.py`): 4 plans. Super-admin via `scripts/create_super_admin.py`.
+- **PlatformAdminService** (`app/services/platform_admin_service.py`): plans + subscription (seat
+  limits), AI config (+ connection test that NEVER blocks, N-3), security settings, content review
+  workflow, platform analytics (aggregates only).
+- **Platform admin API** (`app/api/v1/platform_admin.py`, 12 routes, super-admin guarded).
+- **Frontend** `PlatformAdminPage.tsx` (`/platform/admin` + 'Platform admin' nav).
+- **Tests**: `test_platform_admin_api.py` (10 integration).
+
+### Baseline
+pytest **579 passed / 2 skipped** (was 569 after N11 — +10; never dropped); ruff clean; mypy 157 files
+clean; bandit clean (B310 fixed); tsc + vite build clean. Browser-verified: analytics (real live
+aggregates), plans, AI connection test fails gracefully, security toggles, review workflow
+(submit -> approve).
+
 ## [N11] 2026-12-12 — Organisation Security Culture Intelligence (direction update Part 6.6)
 
 ### Added
