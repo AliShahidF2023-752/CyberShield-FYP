@@ -84,6 +84,16 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Clean iteration pass — study mode + consent modal verified (no product bugs):** Study mode
+  (N14) exercised end-to-end via the API: create protocol → activate → register pseudonymous
+  participants → informed consent (blocked randomisation assigns arms) → measurements (valid
+  measure names only) → anonymised export (participant codes, no PII) → `analyze_study.py`
+  correctly **refuses <2 participants/arm** then runs real statistics (Mann-Whitney U, Cliff's
+  delta, descriptive stats) from real stored data only, with honest limitations — no invented
+  numbers. Consent modal verified for a real human: PENDING consent shows the privacy-notice
+  modal, native checkbox click enables "Accept and continue", accepting records GRANTED +
+  timestamp in the DB and dismisses the modal → dashboard. (The earlier 422/400 study errors were
+  wrong test payloads, not product defects.) Baseline held 627/2. Counter stays at 1.
 - **Org-level readiness report was always empty (counter reset to 1):** `organisation_v2` returned
   `readiness_index: null` and empty departments because every seeded `employees.user_id` was NULL —
   the seed created `Employee` and `UserAccount` rows but never linked them, so the report's
