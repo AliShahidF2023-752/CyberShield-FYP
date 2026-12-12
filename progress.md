@@ -12,6 +12,24 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 17–25: consecutive clean passes (counter 5→10).** Iteration 17 context switcher
+  re-verified (session had expired → re-login); iteration 18 settings MFA round-trip regression;
+  iteration 21 forgot-password flow browser-verified end-to-end (`/reset-password` → Mailpit token →
+  "Your password has been updated." → login with the new password → `/my/dashboard`; test account
+  reverted to Demo1234! with a second reset). Iteration 22 Incident Companion full 8-state guided
+  workflow (Understand→Assess→Prioritise→Guide→Secure→Verify→Document→Educate) with N-6 disclaimer,
+  local-model badge, Export record, share-with-org opt-in, professional-help panel and the
+  Start-a-Journey CTA on the Educate step; public certificate verification (valid code shows
+  title/type/issued + "not a professional accreditation", invalid code shows "No certificate found").
+  Iteration 23 all 10 toolkit tools present (spec 6.5) + Account Security Checklist (10 tickable
+  items) + Digital Safety Checkup ("Refresh checkup" pulls Twin + checklists). Iteration 24 all 4
+  learning paths (spec 5.1, W-45) + path detail with ordered items + "Enrol in this path" →
+  "Enrolled in this path." state persists. Iteration 25 Gamification (/my/progress): points/level/
+  streak/challenges + Badges + Certificates tabs; issued a certificate via the UI ("Request a
+  certificate" form) → verification code → `/verify/` shows "Valid certificate"; verify links use
+  full codes (display truncates to 12 chars, href complete); REVOKED certs show ⛔ and no verify
+  link; N-8 disclaimer on list + /verify. Test certificates cleaned up. **Baseline 631/2 held
+  throughout; E2E 6/6.**
 - **Iteration 16 — Twin evidence export built (counter reset to 1).** Spec 4.x requires "the user can
   see every evidence row and can export it," but TwinPage had no export control (the per-dimension
   detail page had one, the main Twin page did not). Added an "Export my Twin evidence (JSON)" button
