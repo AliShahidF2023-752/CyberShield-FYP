@@ -100,6 +100,27 @@ Run 2026-12-09 against the live stack (API :8001, Vite :5173, seeded DB, Mailpit
 
 Note: the login rate limiter (5/15 min per IP) is a real control; the bad-credentials test consumes one slot and self-skips at 429 rather than producing a false failure.
 
+### 4b. N16 acceptance journeys (2026-12-12)
+
+`frontend/e2e/n16-journeys.spec.ts` — the three N16 acceptance journeys (spec Part 7, N16),
+API-driven for reliability. Run against the live stack with a **fresh rate-limiter state**
+(restart the backend first — the shared 5/15 min login limiter is a real control, and the full
+E2E suite performs more logins than the limit allows in one window):
+
+| Journey | Result |
+|---|---|
+| 1. Individual Threat-to-Resilience (banking SMS): submit → analyse (verdict never "Safe") → stage machine → resumable journey | **Passed** |
+| 2. Org insight with k-suppression, never personal data: org-culture dashboard + departments + privacy boundary | **Passed** |
+| 3. Platform admin content review: review-queue read + submit + approve + non-super-admin denied (403) | **Passed** |
+
+**Honest note on the full-suite run:** when `npx playwright test` runs ALL specs together, the M16
+awareness-loop test can hit the shared login rate limiter (429 "Too many login attempts") because
+the combined suite exceeds 5 logins per 15-min window. This is a test-infrastructure interaction
+with a real security control, not a product bug. The N16 journeys pass reliably in isolation and
+with a fresh limiter; the M16 spec already documents this rate-limit sensitivity. Recommended E2E
+procedure: restart the backend (clears the in-memory limiter) before a full E2E run, or run specs
+in isolation.
+
 ## 5. Dependency audits
 
 - `npm audit` (frontend): run during M16b Playwright install — 0 vulnerabilities reported at install time. Re-run with `RUN_AUDIT=1 ./scripts/check.sh`.
