@@ -61,6 +61,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   before → after + disclaimer). Browser-verified end-to-end (submit → analyse → teach → practise →
   defend → improve → Complete → "Your readiness index moved from X to Y"). The signature
   Threat-to-Resilience journey is now complete end to end. Baseline held 627/2. **Counter reset to 1.**
+- **W-42 Twin dimension detail — BUG FOUND + FIXED (counter reset to 1):** the per-dimension detail
+  page (spec 4.6 / W-42) was **missing** — dimensions were display-only cards. Built
+  `TwinDimensionPage.tsx` (three kinds side by side with scores, full evidence history for the
+  dimension with an Export button, "what improvement would look like" from the recommendation
+  engine, trend), route `/my/twin/:dimension`, and made the TwinPage dimension cards clickable.
+  Browser-verified (clicked Phishing recognition → `/my/twin/phishing_recognition` shows
+  "68 · Developing · confidence low", KNOWLEDGE/BEHAVIOUR/PRACTICE cards, evidence history + Export).
+  Baseline held 627/2. **Counter reset to 1.**
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
