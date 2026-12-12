@@ -12,6 +12,20 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 36–38: consecutive clean passes (counter 19→23).** Iteration 36 Twin dimension
+  detail (spec 4.6): "Phishing recognition" 68 "Developing" confidence low + disclaimer +
+  KNOWLEDGE "Not observed" / BEHAVIOUR 60 / PRACTICE 75 side-by-side + Evidence history + Export;
+  Twin main page 8/13 assessed, 26 evidence; Settings (Profile / MFA / Privacy "What my
+  organisation can see" + "Export my data" / Organisations / Context). Data export is client-side
+  (Blob from /twin/evidence + /assessments/me/results with a privacy note); no account-delete
+  button (export-only — GDPR delete recorded as a known gap). Iteration 37 Assessment player:
+  Starting Snapshot with honest disclaimer ("not a comprehensive evaluation … confidence is Low"),
+  "server scores … you never see the answer key", 26 questions → submit → "26 of 26 correct ·
+  Passed · best attempt" + per-dimension breakdown (server-side scoring, no key leakage).
+  Iteration 38 Simulation Lab: 26 scenarios / 13 categories, "fictional organisations only";
+  voice-transcript scenario (difficulty 3/5, "rendered mock … nothing is sent outside") → decision
+  → Debrief ("1 of 1 decisions were safe", safest action, indicators) — transcript-based, no voice
+  synthesis (spec 5.3 compliant). **Baseline 631/2 + E2E 6/6 held.**
 - **Iterations 33–34: consecutive clean passes (counter 16→19).** Iteration 33 Study mode (N14)
   via the platform UI: page loads with the N14 disclaimer (pseudonymous participants, no direct
   identifiers, `analyze_study.py` refuses <2/arm and synthetic studies); 4 protocols listed (real
