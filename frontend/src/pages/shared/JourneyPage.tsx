@@ -71,6 +71,11 @@ export default function JourneyPage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [improveResult, setImproveResult] = useState<{
+    overall_index_before: number;
+    overall_index_after: number;
+    disclaimer: string;
+  } | null>(null);
 
   const loadCases = async () => {
     try {
@@ -128,6 +133,28 @@ export default function JourneyPage() {
       setJourney(j.data);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not advance the stage");
+    }
+  };
+
+  // IMPROVE: write twin evidence, snapshot, close, and show "What changed".
+  const completeJourney = async () => {
+    if (!journey) return;
+    setErr(null);
+    setBusy(true);
+    try {
+      const r = await api.post<{
+        overall_index_before: number;
+        overall_index_after: number;
+        disclaimer: string;
+      }>(`/cases/${journey.case.id}/improve`);
+      setImproveResult(r.data);
+      const j = await api.get<Journey>(`/cases/${journey.case.id}`);
+      setJourney(j.data);
+      await loadCases();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not complete the journey");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -308,13 +335,44 @@ export default function JourneyPage() {
                 </button>
               )
             )}
+            {/* IMPROVE stage: complete the journey (write evidence + close) */}
+            {currentStage === "improve" && !improveResult && (
+              <button
+                onClick={() => void completeJourney()}
+                disabled={busy}
+                className="rounded bg-navy px-4 py-1.5 text-sm font-medium text-white hover:bg-navy-dark disabled:opacity-50"
+              >
+                {busy ? "Completing…" : "Complete journey"}
+              </button>
+            )}
             <button
-              onClick={() => setJourney(null)}
+              onClick={() => {
+                setJourney(null);
+                setImproveResult(null);
+              }}
               className="rounded px-3 py-1.5 text-sm text-[var(--muted-foreground)] hover:underline"
             >
               New journey
             </button>
           </div>
+
+          {/* What changed (IMPROVE result) */}
+          {improveResult && (
+            <div className="mt-4 rounded-card border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold text-navy">What changed</h3>
+              <p className="mt-2 text-sm text-foreground">
+                Your readiness index moved from{" "}
+                <span className="font-semibold">{improveResult.overall_index_before}</span> to{" "}
+                <span className="font-semibold text-navy">
+                  {improveResult.overall_index_after}
+                </span>{" "}
+                after completing this journey. The affected dimensions were updated in your Twin.
+              </p>
+              <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                {improveResult.disclaimer}
+              </p>
+            </div>
+          )}
 
           {journey.recommendations && journey.recommendations.length > 0 && (
             <div className="mt-4">
