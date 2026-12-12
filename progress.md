@@ -84,6 +84,18 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Identity-model users could not log in (MAJOR, counter reset to 1):** a freshly-registered
+  individual (new `users`/`memberships` model) could NOT sign in through the UI. Root causes, all
+  fixed additively: (1) the frontend login hits the legacy `/auth/login`, which only knew
+  `user_accounts` — it now falls back to `identity.authenticate_identity` and sets the refresh
+  cookie; (2) `/auth/refresh` looked up `UserAccount` by user_id — it now falls back to the
+  identity model (users + membership) and returns a UserAccount-shaped view; (3) `get_current_user`
+  loaded `UserAccount` by JWT `sub` — it now resolves identity users into a UserAccount-shaped view
+  so all 23 org-scoped endpoints work for identity users; (4) the first-login consent notice
+  dead-ended for users with no roster entry (`GET /me/consent` showed it, `POST /me/consent` 404'd)
+  — now records consent on the membership or treats pure individuals as having nothing to consent to.
+  Verified end-to-end in the browser: register → verify email (Mailpit) → login → dashboard renders
+  ("My Cyber Resilience", Twin readiness, disclaimer). Baseline held 627/2. **Counter reset to 1.**
 - **Spec 1.2a persistent primary action — BUG FOUND + FIXED (counter reset to 1):** spec 1.2a UX
   requires a persistent primary action "Check something suspicious" in every portal so no module is
   reachable only from the sidebar. The personal portal now has a pinned "Check something suspicious"
