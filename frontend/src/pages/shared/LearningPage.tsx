@@ -64,7 +64,13 @@ export default function LearningPage() {
     <div className="mx-auto max-w-5xl p-6">
       <h1 className="text-2xl font-semibold text-navy">Learning Center</h1>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-        {categories.length} categories · {courses.length} courses
+        {categories.length} categories · {courses.length} courses{" "}
+        <button
+          onClick={() => (window.location.href = "/my/learning/paths")}
+          className="ml-2 text-navy underline"
+        >
+          or follow a learning path →
+        </button>
       </p>
 
       {/* Category filter */}

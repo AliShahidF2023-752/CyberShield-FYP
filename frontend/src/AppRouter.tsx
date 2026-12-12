@@ -31,6 +31,8 @@ import AssessmentsPage from "./pages/shared/AssessmentsPage";
 import AssessmentPlayerPage from "./pages/shared/AssessmentPlayerPage";
 import OrgVisibilityPage from "./pages/shared/OrgVisibilityPage";
 import TwinDimensionPage from "./pages/shared/TwinDimensionPage";
+import LearningPathsPage from "./pages/shared/LearningPathsPage";
+import LearningPathDetailPage from "./pages/shared/LearningPathDetailPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
 import PlatformAdminPage from "./pages/shared/PlatformAdminPage";
 import StudyPage from "./pages/shared/StudyPage";
@@ -140,6 +142,8 @@ const router = createBrowserRouter([
           { path: "/my/twin/:dimension", element: <WithShell><TwinDimensionPage /></WithShell> },
           { path: "/my/journey", element: <WithShell><JourneyPage /></WithShell> },
           { path: "/my/learning", element: <WithShell><LearningPage /></WithShell> },
+          { path: "/my/learning/paths", element: <WithShell><LearningPathsPage /></WithShell> },
+          { path: "/my/learning/paths/:slug", element: <WithShell><LearningPathDetailPage /></WithShell> },
           { path: "/my/learning/:slug", element: <WithShell><LessonPlayerPage /></WithShell> },
           { path: "/my/scenarios", element: <WithShell><ScenariosPage /></WithShell> },
           { path: "/my/scenarios/:slug", element: <WithShell><ScenarioPlayerPage /></WithShell> },
