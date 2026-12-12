@@ -12,6 +12,20 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 5 — company-admin dashboard scope bug + 1.4 disclaimer sweep (counter reset to 1).**
+  Re-verified the N-1 privacy boundary across incidents/cases/twin/assessments: a company_admin gets
+  404 on every cross-user personal item (read/advance/export/narrative) and only sees explicitly
+  shared incidents; org aggregates are k-suppressed with no forbidden risk labels. **BUG FOUND:**
+  `/department/dashboard` (ManagerDashboardPage, W-05) is reachable by company_admin/super_admin per
+  the route guard, but `_employee_scope` only accepted department/team managers → the endpoint 403'd
+  ("Manager access required") and the page showed "Could not load dashboard data". Fixed additively:
+  company_admin/super_admin now get a whole-company scope (`scope="company"`, "Whole organisation");
+  the page titles it "Organisation Dashboard". Also swept spec 1.4: added the illustrative-index
+  disclaimer to RiskAnalyticsPage, TwinDimensionPage, ManagerDashboardPage and RiskPolicyPage (renamed
+  "Resilience Policy"), and reworded "Flagged"/"Average risk score" → "Needs focus"/"Average
+  resilience score". OrgCulturePage + JourneyPage already carried the backend disclaimer. Browser-
+  verified all four screens. **Baseline 631 passed / 2 skipped**, E2E 6/6. Commit 02c04c6.
+  **Counter reset to 1.**
 - **Iteration 4 — leave-organisation built + test-infra fixes (counter reset to 1).** Part 3.1d said
   a member can leave an org; `leave_organisation` existed in the service but was exposed by NO
   endpoint and had no UI. Added `DELETE /identity/memberships/{company_id}` (owner-only; marks the
