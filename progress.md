@@ -84,6 +84,12 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Org-side accept-invitation flow verified after the shadow-row fix (clean pass):** the previously
+  UNVERIFIED org path now works end-to-end: `POST /identity/accept-invitation` for a new email
+  creates the identity `users` row + the inert shadow `user_accounts` row (same UUID), the account
+  logs in (`/my/dashboard`), and a personal-scope case can be created + analysed (stage
+  discover→analyse, analysis result present) — the shadow-row FK adapter satisfies personal writes
+  for org-side users too. Baseline held 627/2. Counter stays at 1.
 - **Clean iteration pass — study mode + consent modal verified (no product bugs):** Study mode
   (N14) exercised end-to-end via the API: create protocol → activate → register pseudonymous
   participants → informed consent (blocked randomisation assigns arms) → measurements (valid
