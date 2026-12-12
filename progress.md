@@ -29,6 +29,10 @@
   associated; fieldset+legend+progressbar+aria-live+4 aria-pressed buttons present).
 - **Responsive**: new pages use responsive Tailwind breakpoints (md:grid-cols, sm:flex-row) and
   single-column max-width containers — mobile-friendly by design.
+- **Empty/loading/error states audit** (N15): audited every screen. New screens (Landing/Register/
+  Onboarding) have appropriate states; AssistantPage already surfaces fetch errors as a chat message;
+  fixed NotificationsPage which silently swallowed fetch errors (`catch { // ignore }`) — now shows a
+  role=alert error banner. Browser-verified (notifications load cleanly, no false error).
 - tsc + vite build clean.
 
 **Remaining N15 (next):** context switcher (personal ↔ org — deferred to auth-migration pass, see

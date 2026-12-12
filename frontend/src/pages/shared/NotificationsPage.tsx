@@ -35,16 +35,19 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
+    setError(null);
     try {
       const response = await api.get<Notification[]>("/notifications", {
         params: { unread_only: unreadOnly },
       });
       setNotifications(response.data);
     } catch {
-      // ignore
+      // N15: surface fetch failures instead of silently ignoring them.
+      setError("Could not load notifications. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -90,6 +93,12 @@ export default function NotificationsPage() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="mb-4 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700" role="alert">
+          {error}
+        </div>
+      )}
 
       {loading ? (
         <p className="text-sm text-[var(--muted-foreground)]">Loading…</p>
