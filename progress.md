@@ -84,6 +84,17 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **W-37 Verify email + W-38 Accept invitation — BUGS FOUND + FIXED (counter reset to 1):** the
+  public email-verification and invitation-acceptance pages were **missing** — the backend
+  `/identity/verify-email` + `/identity/accept-invitation` endpoints existed but no UI. Built
+  `VerifyEmailPage.tsx` (reads `?token=*** POSTs it, shows the result) and
+  `AcceptInvitationPage.tsx` (consent screen with the N-2 visibility policy + policy version,
+  display-name/password fields, accept). Added an `apiErrorMessage` helper in `lib/api.ts` that
+  extracts the FastAPI `detail` (string or validation list) so API errors show human-readable
+  messages instead of raw axios text. Routes `/verify-email` + `/accept-invitation` (public).
+  Browser-verified (accept-invitation shows the consent screen + policy v1 + checkbox + accept;
+  verify-email endpoint returns the friendly "Invalid or expired verification token"). Baseline held
+  627/2. **Counter reset to 1.**
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
