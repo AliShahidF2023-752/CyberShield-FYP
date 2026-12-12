@@ -328,37 +328,149 @@ export default function OrgCulturePage() {
       )}
 
       {tab === "settings" && settings && (
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-5">
-          <div className="mb-3 text-sm font-semibold">Organisation settings</div>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-[var(--muted-foreground)]">Member visibility</span>
-              <span className="font-medium">{settings.members_visibility.replace(/_/g, " ")}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--muted-foreground)]">External lookups</span>
-              <span className="font-medium">
-                {settings.external_lookups_enabled ? "Enabled" : "Disabled (default)"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--muted-foreground)]">k-anonymity threshold</span>
-              <span className="font-medium">{settings.k_threshold}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--muted-foreground)]">Security contact</span>
-              <span className="font-medium">
-                {settings.security_contact_name ?? "—"}
-                {settings.security_contact_email ? ` (${settings.security_contact_email})` : ""}
-              </span>
+        <OrgSettingsEditor settings={settings} onSaved={load} />
+      )}
+    </div>
+  );
+}
+
+/** Editable W-65 organisation settings (visibility, external lookups, k, security contact). */
+function OrgSettingsEditor({
+  settings,
+  onSaved,
+}: {
+  settings: OrgSettings;
+  onSaved: () => void;
+}) {
+  const [membersVisibility, setMembersVisibility] = useState(settings.members_visibility);
+  const [externalLookups, setExternalLookups] = useState(settings.external_lookups_enabled);
+  const [kThreshold, setKThreshold] = useState(settings.k_threshold);
+  const [contactName, setContactName] = useState(settings.security_contact_name ?? "");
+  const [contactEmail, setContactEmail] = useState(settings.security_contact_email ?? "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setMsg(null);
+    setErr(null);
+    try {
+      await api.put("/org-culture/settings", {
+        members_visibility: membersVisibility,
+        external_lookups_enabled: externalLookups,
+        k_threshold: kThreshold,
+        security_contact_name: contactName || null,
+        security_contact_email: contactEmail || null,
+      });
+      setMsg("Settings saved — a new audited version was created.");
+      onSaved();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not save settings");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-5">
+      <div className="mb-3 text-sm font-semibold">Organisation settings</div>
+      <div className="space-y-4 text-sm">
+        <div>
+          <label className="mb-1 block text-sm font-medium">Member visibility</label>
+          <select
+            value={membersVisibility}
+            onChange={(e) => setMembersVisibility(e.target.value)}
+            className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+          >
+            <option value="aggregate_only">Aggregate only (most private)</option>
+            <option value="manager_individual">Direct manager sees individual org outcomes</option>
+            <option value="admin_individual">Admin sees individual org outcomes</option>
+          </select>
+          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+            Controls which org-context training/simulation outcomes managers and admins can see.
+            Personal-context data is never visible regardless of this setting.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-sm font-medium">External lookups</div>
+            <div className="text-xs text-[var(--muted-foreground)]">
+              Threat-intelligence / breach lookups (OFF by default, N-5). Sends only a domain or
+              hash, never message content.
             </div>
           </div>
-          <div className="mt-3 rounded bg-amber-50 p-3 text-xs text-amber-800">
-            Personal-context data (personal assessments, incidents, toolkit results, assistant
-            chats) is NEVER visible to the organisation, regardless of these settings.
+          <input
+            type="checkbox"
+            checked={externalLookups}
+            onChange={(e) => setExternalLookups(e.target.checked)}
+            className="h-5 w-5"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium">
+            k-anonymity threshold — {kThreshold}
+          </label>
+          <input
+            type="number"
+            min={3}
+            max={10}
+            value={kThreshold}
+            onChange={(e) => setKThreshold(Number(e.target.value))}
+            className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+          />
+          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+            Aggregates with fewer than k contributors are suppressed (3–10, default 5).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium">Security contact name</label>
+            <input
+              type="text"
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Security contact email</label>
+            <input
+              type="email"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+            />
           </div>
         </div>
+      </div>
+
+      {msg && (
+        <p className="mt-3 text-sm text-green-700" role="status">
+          {msg}
+        </p>
       )}
+      {err && (
+        <p className="mt-3 text-sm text-red-600" role="alert">
+          {err}
+        </p>
+      )}
+
+      <button
+        disabled={busy}
+        onClick={() => void save()}
+        className="mt-4 rounded bg-navy px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+      >
+        {busy ? "Saving…" : "Save settings"}
+      </button>
+
+      <div className="mt-3 rounded bg-amber-50 p-3 text-xs text-amber-800">
+        Personal-context data (personal assessments, incidents, toolkit results, assistant chats) is
+        NEVER visible to the organisation, regardless of these settings.
+      </div>
     </div>
   );
 }
