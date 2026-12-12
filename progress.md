@@ -84,6 +84,13 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Journey error messages were raw axios text (counter reset to 1):** the Resilience Journey's
+  submit / stage-advance / complete handlers showed "Request failed with status code 409" instead of
+  the server's friendly detail. Switched all three to the `apiErrorMessage` helper. Verified the full
+  journey lifecycle for a freshly-registered individual: Discover → Analyse → Teach → Practise →
+  Defend → Improve → "What changed", Twin updated 0 → 60 (3/13 dimensions, 3 evidence). The 409
+  itself was correct server behaviour (state-machine order enforced when stages were skipped).
+  Baseline held 627/2. **Counter reset to 1.**
 - **Personal-scope FK violation for new identity users (counter reset to 1):** after the login
   fix, a registered individual could log in but `POST /cases` (and any personal-scope write) failed
   with a ForeignKeyViolationError — every personal table (resilience_cases, twin_evidence,
