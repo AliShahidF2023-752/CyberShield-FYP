@@ -33,6 +33,7 @@ import OrgVisibilityPage from "./pages/shared/OrgVisibilityPage";
 import TwinDimensionPage from "./pages/shared/TwinDimensionPage";
 import LearningPathsPage from "./pages/shared/LearningPathsPage";
 import LearningPathDetailPage from "./pages/shared/LearningPathDetailPage";
+import PersonalSettingsPage from "./pages/shared/SettingsPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
 import PlatformAdminPage from "./pages/shared/PlatformAdminPage";
 import StudyPage from "./pages/shared/StudyPage";
@@ -150,6 +151,7 @@ const router = createBrowserRouter([
           { path: "/my/assessments", element: <WithShell><AssessmentsPage /></WithShell> },
           { path: "/my/assessments/:slug", element: <WithShell><AssessmentPlayerPage /></WithShell> },
           { path: "/my/visibility", element: <WithShell><OrgVisibilityPage /></WithShell> },
+          { path: "/my/settings", element: <WithShell><PersonalSettingsPage /></WithShell> },
           { path: "/my/scanner", element: <WithShell><UrlScannerPage /></WithShell> },
           { path: "/my/assistant", element: <WithShell><AssistantPage /></WithShell> },
           { path: "/my/incidents", element: <WithShell><IncidentPage /></WithShell> },
