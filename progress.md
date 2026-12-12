@@ -12,6 +12,19 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 39–40: consecutive clean passes (counter 23→25).** Iteration 39 org settings
+  (W-65) in the OrgCulturePage Settings tab: Member visibility (Aggregate only / Direct manager /
+  Admin sees individual + "Personal-context data is never visible regardless"), External lookups
+  (threat-intel/breach OFF by default N-5, "sends only a domain or hash, never message content"),
+  k-anonymity threshold (5, range 3–10), Security contact name + email, Save; plus Company Settings
+  (/admin/settings): Version 4 audited versioning, Timezone, Data retention (365d, 30–2555, audit
+  7 years), Approved simulation domains, Risk thresholds (flag_threshold 55), Feature flags.
+  Iteration 40 onboarding/identity screens: Onboarding (W-40) "Welcome to CyberShield" + starting
+  snapshot ("not a test — helps us personalise your learning") + Take/Skip; Verify email (W-37)
+  token validation + Back to sign in; Accept invitation (W-38) "You're invited" + N-2 consent-on-join
+  "What my organisation can see (policy v1)" listing data classes (Org training/simulation visible
+  to manager/admin, **Personal submissions never visible**) + "Your personal data stays personal" +
+  consent checkbox. **Baseline 631/2 + E2E 6/6 held.**
 - **Iterations 36–38: consecutive clean passes (counter 19→23).** Iteration 36 Twin dimension
   detail (spec 4.6): "Phishing recognition" 68 "Developing" confidence low + disclaimer +
   KNOWLEDGE "Not observed" / BEHAVIOUR 60 / PRACTICE 75 side-by-side + Evidence history + Export;
