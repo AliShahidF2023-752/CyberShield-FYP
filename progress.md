@@ -84,6 +84,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **RAG KB never ingested — BUG FOUND + FIXED (counter reset to 1):** the Security Assistant
+  always refused every question because the `document_embeddings` table was empty — the seed
+  script never ingested `data/kb/`. Added KB ingestion to `scripts/seed.py` (calls
+  `ingest_directory` for the seeded company after the risk data; policies/→policy, training/→training,
+  faq/→faq; wrapped so seeding never hard-fails on KB). Browser-verified after ingesting:
+  "What is our password policy?" → a real KB-grounded answer **with citations** ([1]
+  password_security.md, [2] security_faq.md, [3] phishing_policy.md). Baseline held 627/2.
+  **Counter reset to 1.**
 - **W-65 Org settings editable — BUG FOUND + FIXED (counter reset to 1):** the org-culture
   settings tab was **read-only** — it displayed the visibility policy / external lookups /
   k-threshold / security contact but had no edit controls, even though `PUT /org-culture/settings`
