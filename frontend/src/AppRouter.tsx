@@ -29,6 +29,7 @@ import ScenariosPage from "./pages/shared/ScenariosPage";
 import ScenarioPlayerPage from "./pages/shared/ScenarioPlayerPage";
 import AssessmentsPage from "./pages/shared/AssessmentsPage";
 import AssessmentPlayerPage from "./pages/shared/AssessmentPlayerPage";
+import OrgVisibilityPage from "./pages/shared/OrgVisibilityPage";
 import PlatformConsolePage from "./pages/shared/PlatformConsolePage";
 import PlatformAdminPage from "./pages/shared/PlatformAdminPage";
 import StudyPage from "./pages/shared/StudyPage";
@@ -142,6 +143,7 @@ const router = createBrowserRouter([
           { path: "/my/scenarios/:slug", element: <WithShell><ScenarioPlayerPage /></WithShell> },
           { path: "/my/assessments", element: <WithShell><AssessmentsPage /></WithShell> },
           { path: "/my/assessments/:slug", element: <WithShell><AssessmentPlayerPage /></WithShell> },
+          { path: "/my/visibility", element: <WithShell><OrgVisibilityPage /></WithShell> },
           { path: "/my/scanner", element: <WithShell><UrlScannerPage /></WithShell> },
           { path: "/my/assistant", element: <WithShell><AssistantPage /></WithShell> },
           { path: "/my/incidents", element: <WithShell><IncidentPage /></WithShell> },
