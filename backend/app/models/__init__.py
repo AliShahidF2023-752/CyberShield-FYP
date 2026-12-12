@@ -37,6 +37,12 @@ from app.models.identity import (
     User,
     UserStatus,
 )
+from app.models.incident import (
+    IncidentPlaybook,
+    IncidentReport,
+    IncidentStatus,
+    IncidentStep,
+)
 from app.models.learning import (
     Audience,
     BlockKind,
@@ -170,6 +176,10 @@ __all__ = [
     "EventType",
     "EvidenceKind",
     "EvidenceSource",
+    "IncidentPlaybook",
+    "IncidentReport",
+    "IncidentStatus",
+    "IncidentStep",
     "KnowledgeCheck",
     "KnowledgeCheckQuestion",
     "LLMCallLog",
