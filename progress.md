@@ -84,6 +84,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Legacy risk labels in 3 screens — BUG FOUND + FIXED (counter reset to 1):** spec 1.4 / Part 9
+  require readiness language (never "Critical/High Risk/At Risk", never "Safe"). Three screens still
+  showed the old labels: `UrlScannerPage` (W-22 verdicts "Safe"/"Low Risk"/"High Risk"/"Malicious"),
+  `RiskAnalyticsPage` (W-13/14 tier labels), `RiskPolicyPage` (tier bands). Re-skinned all three via
+  presentation maps — URL scanner: "No strong indicators found"/"Low concern"/"High concern"/"Likely
+  malicious"; risk tiers: "Needs focus"/"Building"/"Developing"/"Strong". DB enums unchanged (spec
+  1.4: keep enum values, add a presentation layer). Verified no user-facing "Critical/High Risk/At
+  Risk" remains in JSX. Baseline held 627/2. **Counter reset to 1.**
 - **Personal dashboard was the OLD risk view — BUG FOUND + FIXED (counter reset to 1):**
   `/my/dashboard` (W-41) still rendered the pre-migration "My Awareness" 9-dimension risk score
   with **"Critical"/"High Risk"/"At Risk"** tier labels — violating spec 1.4 (readiness language)
