@@ -84,6 +84,16 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Personal-scope FK violation for new identity users (counter reset to 1):** after the login
+  fix, a registered individual could log in but `POST /cases` (and any personal-scope write) failed
+  with a ForeignKeyViolationError — every personal table (resilience_cases, twin_evidence,
+  gamification, incidents, scenarios, assessments, toolkit, learning, study) carries a FK to
+  `user_accounts.id`, but new identity users live in `users`. Fixed additively: `register_individual`,
+  `register_organisation` and `accept_invitation` now create an inert **shadow `user_accounts` row
+  with the same uuid** (company_id = personal sentinel UUID(int=0) for individuals, the real company
+  for org accounts), satisfying the legacy FK without any schema change. Verified end-to-end: the
+  fresh user submits a banking SMS → `POST /cases` 201 → journey shows "Likely malicious · medium
+  confidence" + the 6-stage stepper. Baseline held 627/2. **Counter reset to 1.**
 - **Identity-model users could not log in (MAJOR, counter reset to 1):** a freshly-registered
   individual (new `users`/`memberships` model) could NOT sign in through the UI. Root causes, all
   fixed additively: (1) the frontend login hits the legacy `/auth/login`, which only knew
