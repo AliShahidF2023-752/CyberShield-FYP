@@ -38,9 +38,13 @@ export default function RiskPolicyPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-8">
-      <h1 className="text-2xl font-semibold text-navy">Risk Policy</h1>
-      <p className="mb-6 text-sm text-[var(--muted-foreground)]">
+      <h1 className="text-2xl font-semibold text-navy">Resilience Policy</h1>
+      <p className="mb-1 text-sm text-[var(--muted-foreground)]">
         Scoring tiers and flag threshold (settings version {settings?.version ?? "…"})
+      </p>
+      <p className="mb-6 text-xs text-[var(--muted-foreground)]">
+        Tier scores are illustrative resilience indicators derived from training and simulated
+        activity — not a verified security rating.
       </p>
 
       <div className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--card)] p-6">

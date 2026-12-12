@@ -62,7 +62,12 @@ export default function ManagerDashboardPage() {
   }
 
   const isDept = data.scope === "department";
-  const title = isDept ? "Department Dashboard" : "Team Dashboard";
+  const isCompany = data.scope === "company";
+  const title = isDept
+    ? "Department Dashboard"
+    : isCompany
+      ? "Organisation Dashboard"
+      : "Team Dashboard";
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-6">
@@ -71,8 +76,12 @@ export default function ManagerDashboardPage() {
         <div>
           <h1 className="text-2xl font-bold text-navy">{title}</h1>
           <p className="text-sm text-on-surface-variant mt-1">
-            {isDept ? "Department: " : "Team: "}
+            {isDept ? "Department: " : isCompany ? "Scope: " : "Team: "}
             <span className="font-medium text-navy">{data.scope_name}</span>
+          </p>
+          <p className="text-xs text-on-surface-variant mt-1">
+            Scores are illustrative resilience indicators derived from training and simulated
+            activity — not a verified security rating.
           </p>
         </div>
         {isDept && (
@@ -112,14 +121,14 @@ export default function ManagerDashboardPage() {
           icon="group"
         />
         <KPICard
-          label="Flagged employees"
+          label="Needs focus"
           value={data.flagged_employees}
           sublabel="Below score 55 with 2+ clicks"
           icon="flag"
           tone={data.flagged_employees > 0 ? "high" : "low"}
         />
         <KPICard
-          label="Average risk score"
+          label="Average resilience score"
           value={data.average_score}
           sublabel="Higher is more resilient"
           icon="monitoring"

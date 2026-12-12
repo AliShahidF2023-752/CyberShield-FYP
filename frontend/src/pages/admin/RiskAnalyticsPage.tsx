@@ -126,8 +126,12 @@ export default function RiskAnalyticsPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <h1 className="text-2xl font-semibold text-navy">Risk Analytics</h1>
-      <p className="mb-6 text-sm text-[var(--muted-foreground)]">
-        Organisation-wide risk posture — aggregates only, no personal data
+      <p className="mb-1 text-sm text-[var(--muted-foreground)]">
+        Organisation-wide resilience posture — aggregates only, no personal data
+      </p>
+      <p className="mb-6 text-xs text-[var(--muted-foreground)]">
+        These figures are illustrative resilience indicators derived from training activity — they
+        are not a verified security rating and must not be used as one.
       </p>
 
       {/* KPI cards */}
@@ -138,7 +142,7 @@ export default function RiskAnalyticsPage() {
         </div>
         <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-2xl font-bold text-red-600">{data.flagged_employees}</p>
-          <p className="text-xs text-[var(--muted-foreground)]">Flagged</p>
+          <p className="text-xs text-[var(--muted-foreground)]">Needs focus</p>
         </div>
         <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-2xl font-bold">{data.average_score}</p>

@@ -187,7 +187,7 @@ async def dashboard_overview(
 
 
 class ScopedOverview(BaseModel):
-    scope: str  # "department" or "team"
+    scope: str  # "department", "team" or "company"
     scope_name: str
     total_employees: int
     employees_tested: int
@@ -203,10 +203,20 @@ def _employee_scope(user: UserAccount) -> tuple[str, uuid.UUID, Any]:
     """Return (scope_kind, scope_value, employee_filter_column).
 
     Department managers scope by department_id; team managers by manager_id.
-    Raises 403 for roles that should not use this endpoint.
+    Company admins / super admins see the whole company (scope_value = the
+    company id, filtered by company_id). Raises 403 for roles that should not
+    use this endpoint.
     """
     from app.models.employee import Employee
 
+    if user.role in (UserRole.COMPANY_ADMIN, UserRole.SUPER_ADMIN):
+        # Whole-company scope: filter by company_id only.
+        if user.company_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No organisation context for this account",
+            )
+        return "company", user.company_id, Employee.company_id
     if user.role == UserRole.DEPARTMENT_MANAGER:
         if user.department_id is None:
             raise HTTPException(
@@ -238,6 +248,8 @@ async def dashboard_overview_scoped(
     if scope_kind == "department":
         dept_q = await session.execute(select(Department.name).where(Department.id == scope_value))
         scope_name = dept_q.scalar() or "Department"
+    elif scope_kind == "company":
+        scope_name = "Whole organisation"
     else:
         scope_name = user.name or "Team"
 

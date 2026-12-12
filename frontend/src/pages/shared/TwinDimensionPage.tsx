@@ -151,6 +151,10 @@ export default function TwinDimensionPage() {
           ? ` · trend ${dim.trend > 0 ? "+" : ""}${dim.trend} (30 days)`
           : ""}
       </p>
+      <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+        Illustrative readiness signal based on your training and practice. It is not a verified
+        security rating.
+      </p>
 
       {/* Three kinds side by side (spec 4.6 — never a single misleading number) */}
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
