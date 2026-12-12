@@ -86,6 +86,11 @@ export default function AssistantPage() {
         <p className="text-sm text-[var(--muted-foreground)]">
           AI-powered answers from your organisation's knowledge base — with citations
         </p>
+        {/* N-5 local-processing disclosure */}
+        <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
+          <span className="material-symbols-outlined text-[14px]">public</span>
+          Processed on this deployment's local model
+        </span>
       </div>
 
       {/* Chat area */}
