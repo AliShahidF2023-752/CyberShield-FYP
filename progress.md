@@ -45,6 +45,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   completes with "Lesson completed"; assessment player renders 26 baseline questions). Baseline held
   627/2 throughout. These were the last list-only pages; all three core players (scenario, lesson,
   assessment) now work.
+- **N-2 transparency page — BUG FOUND + FIXED (counter reset to 1):** the member-facing "What my
+  organisation can see" page (spec N-2) was **missing** — the backend `/identity/org-visibility`
+  endpoint existed and worked, but no frontend page rendered it. Built `OrgVisibilityPage.tsx`
+  (data-class table: class / visible-to / since, policy version, personal-never-visible note),
+  route `/my/visibility` + employee nav link "What my org can see". Browser-verified (title + policy
+  version + 3 data-class rows + personal-scope note). Baseline held 627/2. **Counter reset to 1.**
+  NOTE: the login rate limiter (5/15 min per IP, in-memory) was exhausted by repeated test logins —
+  this is the deliberate security control, cleared by a backend restart (documented in TEST_REPORT §4b).
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
