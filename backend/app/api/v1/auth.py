@@ -27,7 +27,11 @@ from app.schemas.auth import (
 from app.services.auth import AuthError, authenticate_user, logout, refresh_access_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-limiter = Limiter(key_func=get_remote_address)
+_settings = get_settings()
+limiter = Limiter(
+    key_func=get_remote_address,
+    enabled=_settings.rate_limit_enabled,
+)
 
 
 async def _try_identity_login(

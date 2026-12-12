@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.core.config import get_settings
 from app.core.db import get_session
 from app.models.company import Company
 from app.models.identity import Membership, MembershipStatus, User, UserStatus
@@ -43,7 +44,11 @@ from app.services.identity import (
 )
 
 router = APIRouter(prefix="/identity", tags=["identity"])
-limiter = Limiter(key_func=get_remote_address)
+_identity_settings = get_settings()
+limiter = Limiter(
+    key_func=get_remote_address,
+    enabled=_identity_settings.rate_limit_enabled,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -72,7 +77,6 @@ async def register_individual(
         return MessageResponse(message="If that email is available, registration succeeded.")
 
     # Send the verification email (best-effort).
-    from app.core.config import get_settings
     from app.core.mailer import get_mail_sender
 
     s = get_settings()

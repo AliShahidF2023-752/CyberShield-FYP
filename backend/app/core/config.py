@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     # 32 bytes, base64-encoded. Read by app.core.crypto.
     url_encryption_key: str = Field(default="", alias="URL_ENCRYPTION_KEY")
 
+    # Rate limiting (slowapi). In production keep the defaults; set
+    # RATE_LIMIT_ENABLED=false ONLY for automated E2E runs where the test
+    # harness performs many logins from one IP and would otherwise 429.
+    # This is a test-harness escape hatch, not a product weakening — the
+    # limiter is still constructed and enforced when enabled (the default).
+    rate_limit_enabled: bool = Field(default=True, alias="RATE_LIMIT_ENABLED")
+
 
 def get_settings() -> Settings:
     """Get application settings (singleton pattern)."""
