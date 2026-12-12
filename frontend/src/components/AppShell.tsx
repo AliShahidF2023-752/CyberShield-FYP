@@ -88,6 +88,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
+        {/* Spec 1.2a: a persistent primary action "Check something suspicious" so
+            the journey is never reachable only from the sidebar list. Shown for
+            personal users (employees), pinned above the nav. */}
+        {user.role === "employee" && (
+          <div className="shrink-0 border-b border-border p-4">
+            <Link
+              to="/my/journey"
+              className="flex w-full items-center justify-center gap-2 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            >
+              <span className="material-symbols-outlined text-[18px]">troubleshoot</span>
+              Check something suspicious
+            </Link>
+          </div>
+        )}
+
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4">
           {visibleItems.map((item) => {
             const isActive = location.pathname === item.path;
