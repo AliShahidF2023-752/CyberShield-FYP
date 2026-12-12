@@ -2,6 +2,27 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N16] 2026-12-12 — Hardening, Tests, Docs (part 1: quality gate + E2E + docs) — direction update Part 7, N16
+
+### Added
+- **Quality gate green** (`scripts/check.sh`): ruff check + format clean (app + tests), mypy clean,
+  bandit 0 issues, full suite **617 passed / 2 skipped**, frontend + extension tsc/vitest/build green.
+- **Coverage gates** for the new direction packages (twin, analyser, scenario, identity) measured in
+  check.sh; global floor 80%; per-package actuals vs targets recorded honestly in TEST_REPORT.md §2b.
+- **Playwright E2E — three N16 acceptance journeys** (`frontend/e2e/n16-journeys.spec.ts`), all
+  passing: (1) individual Threat-to-Resilience banking-SMS journey, (2) org k-suppression + privacy
+  boundary, (3) platform admin content review. Honest note on the shared login rate limiter in
+  TEST_REPORT.md §4b.
+- **New unit tests** `tests/unit/test_scenario_selector.py` (15 tests) for the adaptive-selector logic.
+- **Docs:** README rewritten to the new direction; `docs/COMPARISON.md` (honest positioning + required
+  disclaimer); `docs/MIGRATION.md` (old-to-new map); `docs/demo-script.md` new-direction 10-min demo;
+  TEST_REPORT.md §2b + §4b.
+
+### Fixed
+- **ToolkitPage.tsx** TS error (`field.note` unknown rendered as ReactNode) — now type-guarded.
+- **bandit B105** false positive on a point-reason enum — `# nosec B105`.
+- **ruff** cleanup across tests (import sorting, trailing newlines, unused args/vars, line length).
+
 ## [N15] 2026-12-12 — Frontend & Brand Consolidation (part 1: public pages + onboarding) — direction update Part 7, N15
 
 ### Added

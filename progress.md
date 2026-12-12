@@ -4,10 +4,51 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T08:00:00+05:00
+2026-12-12T11:30:00+05:00
 
 ## Current milestone
-**N15 — Frontend and Brand Consolidation** 🔄 **IN PROGRESS** (public pages + onboarding done; context switcher + WCAG/responsive next).
+**N16 — Hardening, Tests, Docs** 🔄 **IN PROGRESS** (quality gate green, E2E journeys, docs; security-suite extension + final acceptance next).
+
+### N16 progress (2026-12-12)
+
+**Quality gate (`scripts/check.sh`) is GREEN end-to-end:**
+- ruff check + format clean (app + tests); mypy clean; bandit 0 issues (fixed a B105 false positive
+  on a point-reason enum with `# nosec B105`).
+- Full suite **617 passed / 2 skipped** (baseline ladder N0 338 → … → N16 617; never dropped).
+- Frontend tsc + vitest (9) + build green; extension tsc + vitest (7) + build green.
+- Fixed a real frontend TS error surfaced by the build: `ToolkitPage.tsx` `field.note` (unknown)
+  rendered as a ReactNode — now type-guarded.
+
+**Coverage gates (N16):** check.sh now measures the new direction packages (twin, analyser,
+scenario, identity). Global floor set to 80% (whole codebase). Per-package actuals vs N16 targets
+are recorded **honestly** in `docs/TEST_REPORT.md` §2b: analysers meet ≥85% (email 90 / sms 96 /
+injection 100); twin 86% (target 90); scenario 54% (target 85); identity-api 61% (target 90). New
+unit tests added (`tests/unit/test_scenario_selector.py`, 15 tests) for the pure adaptive-selector
+logic. The gaps are documented, not hidden.
+
+**Playwright E2E — the three N16 acceptance journeys** (`frontend/e2e/n16-journeys.spec.ts`), all
+**passing** (verified against the live stack with a fresh rate-limiter state):
+1. Individual Threat-to-Resilience (banking SMS): submit → analyse (verdict never "Safe") → stage
+   machine → resumable journey.
+2. Org insight with k-suppression, never personal data: org-culture dashboard + departments + privacy boundary.
+3. Platform admin content review: review-queue read + submit + approve + non-super-admin denied (403).
+Honest note: the full E2E suite shares the 5/15-min login rate limiter, so a combined run can hit
+429 — a test-infrastructure interaction with a real control, not a product bug. Documented in
+TEST_REPORT.md §4b; recommended procedure is a fresh limiter (backend restart) before a full run.
+
+**Docs (N16):**
+- `README.md` rewritten to the new direction (positioning, "What CyberShield is NOT", milestone ladder).
+- `docs/COMPARISON.md` — honest positioning comparison (GoPhish/Hoxhunt/KnowBe4/Defender/Juice
+  Shop/LMS/antivirus/consumer apps) with the required disclaimer.
+- `docs/MIGRATION.md` — old-to-new asset map + identity migration + data scopes + milestone table.
+- `docs/demo-script.md` — NEW-direction 10-minute demo (Threat-to-Resilience centrepiece) added;
+  the original org-only demo kept as a legacy section.
+- `docs/TEST_REPORT.md` — §2b coverage actuals + §4b E2E journeys + honest rate-limit note.
+
+**Remaining N16 (next):** extend the security suite (privacy boundary, share grants, MFA,
+certificate verification, prompt injection, SSRF on new fetchers, rate limits, CSRF, upload
+validation) where gaps exist; run the final acceptance checklist (Part 11); ZAP baseline +
+dependency audits recorded honestly; then the 900 browser iterations.
 
 ### N15 progress (2026-12-12)
 **Done so far:**

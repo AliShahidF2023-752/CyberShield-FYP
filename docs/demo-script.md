@@ -4,10 +4,81 @@
 **Preconditions:** `./scripts/setup.sh` done once; Postgres + Redis + Mailpit running; `./scripts/dev.sh` started; database seeded (`backend/scripts/seed.py`).
 
 **Demo accounts (seeded, password `Demo1234!`):**
-- Admin: `admin@acme.example`
-- Managers/employees: seeded across departments (check `seed.py` for the roster)
+- Individual / employee: `employee1@acme.example`
+- Org admin: `admin@acme.example`
+- Platform super-admin: `superadmin@acme.example`
 
 ---
+
+# NEW-DIRECTION DEMO (preferred — the Threat-to-Resilience Engine)
+
+This script showcases the platform's signature innovation: the **Threat-to-Resilience Engine** and
+the dual-audience (individual + organisation) design.
+
+## Minute 0–1 · The problem & the platform (talk)
+- "CyberShield is a continuous cyber-resilience platform for individuals AND organisations. Beyond
+  Awareness. Towards Cyber Resilience. Its spine is the Threat-to-Resilience Engine: you bring a
+  suspicious experience, and it walks you Discover → Analyse → Teach → Practise → Defend → Improve.
+  A detection never ends with a verdict — it starts an improvement journey. All AI is local."
+- Open `http://localhost:5173` → the public landing page (W-35): tagline, "What CyberShield is NOT".
+
+## Minute 1–2 · Individual onboarding & the Twin
+- Log in as `employee1@acme.example`. Show the **personal dashboard** (W-41): the Personal
+  Cybersecurity Twin radar across 13 dimensions, readiness index with the illustrative-index
+  disclaimer, "Recommended next actions" with reasons.
+- Point at a dimension: knowledge / behaviour / practice shown side by side with confidence —
+  "never a single number that could be read as 'technically secure'."
+
+## Minute 2–5 · The Threat-to-Resilience journey (the centrepiece)
+- Open the Resilience Journey (W-49). Paste a suspicious **banking SMS**:
+  *"Your bank account will be suspended today. Verify immediately: http://secure-bank-verify.example/login"*.
+- **Analyse (W-50):** deterministic analyser flags urgency, impersonation pattern, lookalike domain
+  (verified) — and states uncertainty. Verdict is never "Safe"; verified vs assumed evidence is
+  separated. "It tells you what it verified and what it's assuming."
+- **Teach:** a lesson on banking-impersonation scams is suggested, personalised to the Twin level.
+- **Practise:** a *related-but-different* scenario (e.g. a fake bank email) is played; decisions are
+  recorded. "Same attack family, different channel — that's the variant rule."
+- **Defend:** guidance explains verifying via the bank's official channel and what to do if
+  credentials were disclosed (hand-off to the Incident Companion if needed).
+- **Improve (W-51):** "What changed" — before/after for the affected dimensions; the Twin updates;
+  points awarded per the no-gaming rules.
+
+## Minute 5–6 · Incident Companion (optional)
+- Start an incident (e.g. "suspicious link clicked"). Show the guided playbook (W-52/W-53): triage →
+  containment → securing steps → "what NOT to do" → export an incident record. "Guidance only — it
+  never executes commands or asks for credentials, and it's not a replacement for professional
+  response."
+
+## Minute 6–7 · Organisation culture intelligence
+- Log in as `admin@acme.example`. Open the **Security Culture dashboard** (W-61): readiness language
+  ("Developing", not "At Risk"), participation, weak knowledge areas.
+- Show **k-anonymity suppression**: a small department shows "Not enough data". "Managers never see
+  the content of personal submissions — only privacy-protected aggregates."
+- Show "What my organisation can see" (transparency page) and the org settings (visibility policy,
+  leaderboards off by default, external lookups off by default).
+
+## Minute 7–8 · Platform administration
+- Log in as `superadmin@acme.example`. Show the **platform admin portal** (W-66/67): content review
+  workflow (submit → approve), AI configuration (provider, connection test — fails gracefully when
+  the model is down), platform analytics (aggregates only, no personal data).
+
+## Minute 8–9 · Reporting & certificates (optional)
+- Generate a **Reporting V2** individual report: three exact sections — "Learning progress",
+  "Simulated behaviour", "Independently verified technical findings" — with the disclaimer.
+- Show a certificate + its public `/verify/{code}` page.
+
+## Minute 9–10 · Close (talk)
+- Recap: a suspicious message becomes a journey that teaches, practises, defends and improves — for
+  an individual, while the organisation sees only privacy-protected aggregates.
+- Security posture: personal/org/platform data scopes (N-1), local AI with fallbacks, k-anonymity,
+  append-only evidence, never asks for credentials.
+- Q&A.
+
+---
+
+# LEGACY DEMO (original organisation-only flow — kept for reference)
+
+**Preconditions:** same as above.
 
 ## Minute 0–1 · The problem & the platform (talk)
 - "Organisations train people against phishing — CyberShield does authorised simulations, explainable risk scores, adaptive training, and evidence reports. All AI is local; no company data leaves the machine."
