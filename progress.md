@@ -12,6 +12,17 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 26–27: consecutive clean passes (counter 10→12).** Iteration 26 campaign creation
+  3-step wizard (Details → Targets with consent note → Review & Launch with authorisation
+  confirmation); separation-of-duties enforced ("You cannot approve your own campaign" —
+  company_admin cannot self-approve); campaign detail shows workflow actions (Approve/Reject) +
+  response funnel (Delivered/Opened/Clicked/Submitted/Reported); draft campaign cleaned up (no
+  cancel/delete route by design — campaigns are immutable records). Iteration 27 Employees page
+  (40 employees, consent note, department filters, Import CSV); CSV import modal with file input +
+  Preview; validation works (missing `manager_email` header detected, invalid manager rejected
+  "not found or not a manager"); API-verified end-to-end (preview valid_rows → confirm imported:1,
+  skipped_duplicates:0, errors:[]); manager role must be DEPARTMENT_MANAGER/TEAM_MANAGER (enum
+  UPPERCASE); test employee + manager cleaned up. **Baseline 631/2 held; E2E 6/6.**
 - **Iterations 17–25: consecutive clean passes (counter 5→10).** Iteration 17 context switcher
   re-verified (session had expired → re-login); iteration 18 settings MFA round-trip regression;
   iteration 21 forgot-password flow browser-verified end-to-end (`/reset-password` → Mailpit token →
