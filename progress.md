@@ -84,6 +84,18 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Personal dashboard was the OLD risk view — BUG FOUND + FIXED (counter reset to 1):**
+  `/my/dashboard` (W-41) still rendered the pre-migration "My Awareness" 9-dimension risk score
+  with **"Critical"/"High Risk"/"At Risk"** tier labels — violating spec 1.4 (readiness language)
+  and 1.2a (first card must be "Continue your journey"/"Check something suspicious"). Added a
+  new-direction section to `MyDashboardPage` ("My Cyber Resilience" heading, "Check something
+  suspicious" primary action → /my/journey, Twin readiness index + "View your Cybersecurity Twin"
+  link + the illustrative-index disclaimer, "Recommended next actions" with reasons from
+  `/twin/recommendations`), and re-skinned the legacy tier labels via a `TIER_READINESS`
+  presentation map (critical/high_risk→"Needs focus", at_risk→"Building", etc.; DB enum unchanged).
+  Old awareness score kept below (additive, not deleted). Browser-verified: heading + primary action
+  + Twin link + disclaimer + recommendations, no "Critical", readiness labels shown. Baseline held
+  627/2. **Counter reset to 1.**
 - **Toolkit analyser old-schema bug — BUG FOUND + FIXED (counter reset to 1):** the toolkit's
   `VerdictBlock` (used by the Email Phishing Analyser + Suspicious URL Analyser tools) read the
   **old** risk-engine shape (`findings`/`score`), but the backend `/toolkit/email` + `/toolkit/url`
