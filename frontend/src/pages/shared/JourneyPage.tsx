@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 
 interface Indicator {
@@ -64,6 +65,7 @@ const VERDICT_LABEL: Record<string, string> = {
 };
 
 export default function JourneyPage() {
+  const [searchParams] = useSearchParams();
   const [inputType, setInputType] = useState("sms");
   const [content, setContent] = useState("");
   const [journey, setJourney] = useState<Journey | null>(null);
@@ -76,6 +78,19 @@ export default function JourneyPage() {
     overall_index_after: number;
     disclaimer: string;
   } | null>(null);
+
+  // Spec 1.2a reachability: analyser/tool result pages link here with the item
+  // (?url= or ?text=) so the journey starts pre-filled with the submitted threat.
+  useEffect(() => {
+    const url = searchParams.get("url");
+    const text = searchParams.get("text");
+    if (url) {
+      setInputType("url");
+      setContent(url);
+    } else if (text) {
+      setContent(text);
+    }
+  }, [searchParams]);
 
   const loadCases = async () => {
     try {

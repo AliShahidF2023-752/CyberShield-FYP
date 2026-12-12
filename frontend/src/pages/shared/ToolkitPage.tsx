@@ -367,6 +367,19 @@ function VerdictBlock({ result }: { result: Record<string, unknown> }) {
           ))}
         </ul>
       )}
+
+      {/* Spec 1.2a reachability: every analyser result offers the journey. */}
+      <div className="mt-4 border-t border-[var(--border)] pt-3">
+        <a
+          href="/my/journey"
+          className="inline-block rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        >
+          Start a Resilience Journey →
+        </a>
+        <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+          A detection never ends with a verdict — it starts an improvement journey.
+        </p>
+      </div>
     </div>
   );
 }
