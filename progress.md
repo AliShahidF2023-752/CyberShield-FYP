@@ -84,6 +84,16 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Org-level readiness report was always empty (counter reset to 1):** `organisation_v2` returned
+  `readiness_index: null` and empty departments because every seeded `employees.user_id` was NULL —
+  the seed created `Employee` and `UserAccount` rows but never linked them, so the report's
+  `employees.user_id → users → twin_snapshots` join found nothing. Fixed the seed (sets
+  `emp.user_id = acct.id`, explicit uuid so it's available pre-flush) AND added the same linkage as
+  an idempotent backfill to the N1 migration; ran the UPDATE on the live DB (40/40 linked). Now
+  `organisation_v2` returns readiness 66 "Developing" with per-department averages (k-anonymity
+  suppression still applies to sparse departments — honest, not a bug). individual_v2 verified too:
+  all three section headings + disclaimer present, readiness language only (spec 1.4).
+  Baseline held 627/2. **Counter reset to 1.**
 - **N-8 disclaimer missing on the certificates list (counter reset to 1):** spec N-8 requires
   certificates to state they never imply professional accreditation. The public `/verify/{code}`
   page carried the note, but the certificates list on `/my/progress` did not. Added the
