@@ -53,6 +53,14 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   version + 3 data-class rows + personal-scope note). Baseline held 627/2. **Counter reset to 1.**
   NOTE: the login rate limiter (5/15 min per IP, in-memory) was exhausted by repeated test logins —
   this is the deliberate security control, cleared by a backend restart (documented in TEST_REPORT §4b).
+- **Journey IMPROVE stage — BUG FOUND + FIXED (counter reset to 1):** the Resilience Journey's IMPROVE
+  stage was **not wired** to the backend `POST /cases/{id}/improve` (write twin evidence + snapshot +
+  close + "What changed"). The stage machine advanced to improve but there was no Complete action, so
+  the journey could never close and never showed the before/after. Added a "Complete journey" button at
+  the improve stage that calls `/improve` and renders the "What changed" view (readiness index
+  before → after + disclaimer). Browser-verified end-to-end (submit → analyse → teach → practise →
+  defend → improve → Complete → "Your readiness index moved from X to Y"). The signature
+  Threat-to-Resilience journey is now complete end to end. Baseline held 627/2. **Counter reset to 1.**
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
