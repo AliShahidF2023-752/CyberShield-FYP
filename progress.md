@@ -36,6 +36,15 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   "Play" button on each scenario card. Browser-verified end-to-end (play → debrief "1 of 1 decisions
   were safe" + indicators + safest action). Commit (scenario player). Baseline held 627/2.
   **Counter reset to 1 per the directive.**
+- **Same class of bug found + fixed (each reset the counter):** the Learning Center and Assessments
+  pages were also **list-only** with no player UI. Built `LessonPlayerPage.tsx` (W-44: course → lesson
+  list → blocks (text/callout/interactive/video) → knowledge check → mark complete; route
+  `/my/learning/:slug` + "Open course" buttons) and `AssessmentPlayerPage.tsx` (W-46: start attempt →
+  answer questions (no key shown) → submit → result with score/pass/per-dimension; route
+  `/my/assessments/:slug` + "Take assessment" buttons). Both browser-verified end-to-end (lesson
+  completes with "Lesson completed"; assessment player renders 26 baseline questions). Baseline held
+  627/2 throughout. These were the last list-only pages; all three core players (scenario, lesson,
+  assessment) now work.
 
 ### N16 completion (2026-12-12)
 - **Part 10 docs:** `docs/TRACEABILITY.md` (UC-35…UC-57 mapped to real test files) +
