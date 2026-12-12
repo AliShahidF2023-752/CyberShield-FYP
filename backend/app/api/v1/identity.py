@@ -446,3 +446,30 @@ async def list_memberships(
         }
         for membership, company in result.all()
     ]
+
+
+@router.delete("/memberships/{company_id}", response_model=MessageResponse)
+async def leave_membership(
+    company_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> MessageResponse:
+    """Leave an organisation (direction update Part 3.1d).
+
+    Marks the caller's membership as ``left`` (personal account + personal data
+    are preserved; org-origin data stays with the organisation per retention).
+    The caller can no longer switch into that org context, and it disappears
+    from the context switcher. Idempotent: leaving twice is a no-op message.
+    """
+    from app.services import identity as identity_service
+    from app.services.identity import IdentityError
+
+    try:
+        await identity_service.leave_organisation(
+            session, user_id=user.id, company_id=company_id
+        )
+    except IdentityError as e:
+        raise HTTPException(status_code=404, detail=e.message) from e
+    return MessageResponse(
+        message="You have left the organisation. Your personal account and data are unaffected."
+    )

@@ -39,9 +39,11 @@ def app(session_factory):
 
     application.dependency_overrides[get_session] = _override_session
 
-    from app.api.v1.auth import limiter
+    from app.api.v1.auth import limiter as auth_limiter
+    from app.api.v1.identity import limiter as identity_limiter
 
-    limiter.reset()
+    auth_limiter.reset()
+    identity_limiter.reset()
 
     return application
 
@@ -57,11 +59,16 @@ async def clean_identity(session_factory):
     """Clear identity/org tables before each test (FK-safe order)."""
     from app.models.company import Company
     from app.models.identity import Membership, ShareGrant, User
+    from app.models.user_account import UserAccount
 
     async with session_factory() as s:
         await s.execute(ShareGrant.__table__.delete())
         await s.execute(Membership.__table__.delete())
         await s.execute(User.__table__.delete())
+        # register_individual creates a shadow user_accounts row (same UUID,
+        # company_id = NULL sentinel); clear it too or uq_user_company_email
+        # collides on the next test that re-registers the same email.
+        await s.execute(UserAccount.__table__.delete())
         await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
@@ -193,6 +200,69 @@ async def test_switch_context_endpoint(client: AsyncClient, session_factory) -> 
     )
     assert r.status_code == 200
     assert r.json()["ctx"] == "org"
+
+
+@pytest.mark.asyncio
+async def test_leave_organisation(client: AsyncClient, session_factory) -> None:
+    """Part 3.1d: a member can leave an org. The membership becomes LEFT, the
+    org drops off the memberships list, and the personal account survives."""
+    from app.models.identity import MembershipStatus
+    from app.services import identity
+
+    async with session_factory() as s:
+        company, _user, _, _ = await identity.register_organisation(
+            s,
+            company_name="Leave Org",
+            admin_email="leave-api@leave.example",
+            admin_password=TEST_PW,
+            admin_name="Leave",
+        )
+        company_id = str(company.id)
+
+    # Log in (org context) to get a bearer token.
+    r = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "leave-api@leave.example", "password": TEST_PW, "company_id": company_id},
+    )
+    assert r.status_code == 200
+    token = r.json()["access_token"]
+    auth = {"Authorization": f"Bearer {token}"}
+
+    # The org is listed as an active membership.
+    r = await client.get("/api/v1/identity/memberships", headers=auth)
+    assert r.status_code == 200
+    assert any(m["company_id"] == company_id for m in r.json())
+
+    # Leave it.
+    r = await client.delete(f"/api/v1/identity/memberships/{company_id}", headers=auth)
+    assert r.status_code == 200
+
+    # It is gone from the active memberships list.
+    r = await client.get("/api/v1/identity/memberships", headers=auth)
+    assert not any(m["company_id"] == company_id for m in r.json())
+
+    # The membership row is LEFT (not deleted) and the user still exists.
+    async with session_factory() as s:
+        from app.models.identity import Membership, User
+
+        mem = (
+            await s.execute(
+                select(Membership).where(
+                    Membership.company_id == company_id,
+                )
+            )
+        ).scalars().first()
+        assert mem is not None
+        assert mem.status == MembershipStatus.LEFT
+        u = (
+            await s.execute(select(User).where(User.email == "leave-api@leave.example"))
+        ).scalar_one()
+        assert u is not None  # personal account preserved
+
+    # Leaving again: the membership is already LEFT, so there is no ACTIVE
+    # membership to leave — the service reports "No membership found" (404).
+    r = await client.delete(f"/api/v1/identity/memberships/{company_id}", headers=auth)
+    assert r.status_code == 404
 
 
 @pytest.mark.asyncio

@@ -371,14 +371,23 @@ async def accept_invitation(
 async def leave_organisation(
     session: AsyncSession, *, user_id: uuid.UUID, company_id: uuid.UUID
 ) -> None:
-    """Mark the membership as ``left``. Personal account + personal data are
-    preserved; org-origin data stays with the organisation per retention."""
+    """Mark an ACTIVE membership as ``left``. Personal account + personal data
+    are preserved; org-origin data stays with the organisation per retention.
+
+    Only an ACTIVE membership can be left — leaving an already-LEFT (or
+    suspended/pending) membership raises IdentityError so the endpoint returns
+    404 rather than silently re-marking it.
+    """
     result = await session.execute(
-        select(Membership).where(Membership.user_id == user_id, Membership.company_id == company_id)
+        select(Membership).where(
+            Membership.user_id == user_id,
+            Membership.company_id == company_id,
+            Membership.status == MembershipStatus.ACTIVE,
+        )
     )
     membership = result.scalar_one_or_none()
     if membership is None:
-        raise IdentityError("No membership found for this organisation")
+        raise IdentityError("No active membership found for this organisation")
     membership.status = MembershipStatus.LEFT
     membership.left_at = datetime.now(UTC)
     await session.commit()

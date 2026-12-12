@@ -42,6 +42,7 @@ async def test_user(session: AsyncSession):
     )
     await session.execute(RefreshSession.__table__.delete())
     await session.execute(UserAccount.__table__.delete())
+    await session.execute(text("TRUNCATE share_grants CASCADE"))
     await session.execute(Company.__table__.delete())
     await session.commit()
 
