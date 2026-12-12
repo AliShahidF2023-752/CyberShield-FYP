@@ -104,19 +104,30 @@ export default function ScenariosPage() {
       {/* Scenario list */}
       <div className="mt-4 space-y-2">
         {filtered.map((s) => (
-          <div key={s.id} className="rounded-card border border-border bg-card p-4">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-navy">{s.title}</span>
-              <span className="text-xs text-[var(--muted-foreground)]">
-                difficulty {s.difficulty}/5 · {s.channel}
-              </span>
+          <div
+            key={s.id}
+            className="flex items-center justify-between rounded-card border border-border bg-card p-4"
+          >
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-navy">{s.title}</span>
+                <span className="text-xs text-[var(--muted-foreground)]">
+                  difficulty {s.difficulty}/5 · {s.channel}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                {CAT_LABELS[s.category] ?? s.category}
+                {s.twin_dimensions && s.twin_dimensions.length > 0
+                  ? ` · targets ${s.twin_dimensions.join(", ")}`
+                  : ""}
+              </p>
             </div>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-              {CAT_LABELS[s.category] ?? s.category}
-              {s.twin_dimensions && s.twin_dimensions.length > 0
-                ? ` · targets ${s.twin_dimensions.join(", ")}`
-                : ""}
-            </p>
+            <button
+              onClick={() => (window.location.href = `/my/scenarios/${s.slug}`)}
+              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white"
+            >
+              Play
+            </button>
           </div>
         ))}
         {filtered.length === 0 && (
