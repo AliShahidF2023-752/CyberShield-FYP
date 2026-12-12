@@ -24,6 +24,9 @@ const REPORT_TYPES = [
   { value: "csr_digital_safety", label: "CSR Digital Safety" },
   { value: "estimated_cost_saving", label: "Estimated Cost Saving (ESTIMATE)" },
   { value: "executive_summary", label: "Executive Summary" },
+  // N13 — Reporting V2 (three-section reports with the 1.4 disclaimer)
+  { value: "individual_v2", label: "Individual Readiness (V2)" },
+  { value: "organisation_v2", label: "Organisation Readiness (V2)" },
 ];
 
 const FORMATS = ["pdf", "csv", "json"] as const;

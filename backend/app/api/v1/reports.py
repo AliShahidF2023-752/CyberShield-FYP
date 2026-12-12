@@ -23,6 +23,7 @@ from app.core.db import get_session
 from app.models.report_job import ReportJob, ReportJobStatus, ReportType
 from app.models.user_account import UserAccount, UserRole
 from app.reports.generator import ReportGenerator
+from app.services.reporting_v2_service import ReportingV2Service
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +54,14 @@ async def create_report(
 ) -> ReportJobResponse:
     """Create a report job (UC-30). CSV/JSON immediate; PDF via Celery."""
     # Scope check: employees can only request their own employee_risk report
-    if user.role == UserRole.EMPLOYEE and body.report_type != ReportType.EMPLOYEE_RISK:
+    # (plus the N13 individual_v2 report).
+    v2_types = (ReportType.INDIVIDUAL_V2, ReportType.ORGANISATION_V2)
+    if user.role == UserRole.EMPLOYEE and body.report_type not in (
+        ReportType.EMPLOYEE_RISK,
+        ReportType.INDIVIDUAL_V2,
+    ):
         raise HTTPException(
-            status_code=403, detail="Employees may only request personal risk reports"
+            status_code=403, detail="Employees may only request personal reports"
         )
 
     job = ReportJob(
@@ -68,8 +74,31 @@ async def create_report(
     db.add(job)
     await db.flush()
 
-    # Generate immediately for CSV/JSON; PDF goes through Celery (async task).
-    if body.format in ("csv", "json"):
+    # N13 Reporting V2: generate synchronously as JSON (the three-section payload
+    # with the 1.4 disclaimer). No Celery dependency for V2.
+    if body.report_type in v2_types:
+        service = ReportingV2Service(db)
+        if body.report_type == ReportType.INDIVIDUAL_V2:
+            # Individual report is scoped to the requesting user (N-1 boundary).
+            v2 = await service.individual_report(user.id)
+        else:
+            v2 = await service.organisation_report(user.company_id)
+        payload = service.to_dict(v2)
+        from app.reports.generator import REPORTS_DIR
+
+        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        from datetime import datetime
+
+        ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        basename = f"{body.report_type.value}_{ts}"
+        v2_filepath = REPORTS_DIR / f"{basename}.json"
+        import json as _json
+
+        v2_filepath.write_text(_json.dumps(payload, indent=2, default=str), encoding="utf-8")
+        job.output_path = str(v2_filepath)
+        job.status = ReportJobStatus.COMPLETED
+        job.completed_at = datetime.now(UTC)
+    elif body.format in ("csv", "json"):
         generator = ReportGenerator(db)
         filepath, fmt = await generator.generate(
             company_id=user.company_id,

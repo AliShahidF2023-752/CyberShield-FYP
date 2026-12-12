@@ -20,6 +20,9 @@ class ReportType(str, enum.Enum):
     CSR_DIGITAL_SAFETY = "csr_digital_safety"
     ESTIMATED_COST_SAVING = "estimated_cost_saving"
     EXECUTIVE_SUMMARY = "executive_summary"
+    # N13 — Reporting V2 (alongside the existing 8)
+    INDIVIDUAL_V2 = "individual_v2"
+    ORGANISATION_V2 = "organisation_v2"
 
 
 class ReportJobStatus(str, enum.Enum):

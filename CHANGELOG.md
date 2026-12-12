@@ -2,6 +2,26 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N13] 2026-12-12 — Reporting V2 (direction update Part 6.8)
+
+### Added
+- **report_type enum**: INDIVIDUAL_V2 + ORGANISATION_V2 (migration `nc5d1e4a9b3f`, UPPERCASE labels;
+  existing 8 types untouched).
+- **ReportingV2Service** (`app/services/reporting_v2_service.py`): individual + organisation reports
+  with the THREE exact sections ("Learning progress", "Simulated behaviour", "Independently verified
+  technical findings") + the 1.4 disclaimer. Individual: readiness profile, assessment results,
+  strengths/weaknesses, learning progress, next steps, history. Organisation: workforce readiness,
+  department comparison, completion, simulation performance, common gaps, interventions.
+- Generator delegates V2 types; API generates V2 synchronously as JSON. Employee scope allows
+  individual_v2 (N-1 boundary).
+- **Frontend**: ReportsPage lists the V2 types; `/my/reports` route + 'My reports' nav for employees.
+- **Tests**: `test_reporting_v2_api.py` (7 integration).
+
+### Baseline
+pytest **586 passed / 2 skipped** (was 579 after N12 — +7; never dropped); ruff clean; mypy 158 files
+clean; bandit clean; tsc + vite build clean. Browser-verified: employee individual_v2 (readiness 66
+"Developing", 3 sections, disclaimer), admin organisation_v2 (3 departments, 3 sections, disclaimer).
+
 ## [N12] 2026-12-12 — Platform Administration Portal (direction update Part 6.7)
 
 ### Added

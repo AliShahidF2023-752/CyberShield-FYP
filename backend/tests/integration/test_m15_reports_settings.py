@@ -324,7 +324,12 @@ class TestReportGeneration:
         await session.commit()
 
         generator = ReportGenerator(session)
+        # N13 added INDIVIDUAL_V2 / ORGANISATION_V2. The individual V2 report is
+        # user-scoped (needs a user_id) and is covered by dedicated N13 tests
+        # (test_reporting_v2_api.py); skip it in this legacy smoke test.
         for report_type in ReportType:
+            if report_type in (ReportType.INDIVIDUAL_V2,):
+                continue
             data = await generator.collect_data(org["company"].id, report_type, {})
             assert data.title, f"{report_type} produced no title"
             csv_text = generator.render_csv(data)

@@ -4,6 +4,24 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 05:40 +05:00 — N13 COMPLETE: Reporting V2 (Part 6.8)
+
+- report_type enum: INDIVIDUAL_V2 + ORGANISATION_V2 (migration `nc5d1e4a9b3f`, UPPERCASE labels per
+  DECISIONS.md #15; existing 8 untouched). Live DB enum recreated (0 rows) to fix a lowercase-label
+  mistake from the first migration run.
+- ReportingV2Service: individual + organisation reports with the THREE exact sections + 1.4
+  disclaimer. Individual scoped to requester (N-1). "Independently verified technical findings" stays
+  empty (no verified source in this build).
+- Generator delegates V2 types; API generates V2 synchronously as JSON (no Celery). Frontend:
+  ReportsPage lists V2 types; /my/reports route + nav for employees.
+- Tests: test_reporting_v2_api.py (7). M15 smoke test skips the user-scoped individual_v2 type.
+- Baseline: pytest 586 passed / 2 skipped (was 579 after N12, +7; never dropped). ruff/mypy(158)/
+  bandit clean; tsc + vite build clean.
+- Browser-verified: employee individual_v2 (readiness 66 "Developing", 3 sections, disclaimer,
+  verified_findings []); admin organisation_v2 (Acme Microfinance, 3 departments, 3 sections,
+  disclaimer).
+- Next: N14 (Evaluation/Study Mode; re-read the direction-update prompt first).
+
 ## 2026-12-12 05:10 +05:00 — N12 COMPLETE: Platform Administration Portal (Part 6.7)
 
 - Schema (`app/models/platform_admin.py` + migration `nb2c7d0e3f8a`, 5 tables, reversible — verified

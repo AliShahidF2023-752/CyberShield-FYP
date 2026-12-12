@@ -7,7 +7,48 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N12 — Platform Administration Portal** ✅ **COMPLETE** (HEAD see git log). See handover below.
+**N13 — Reporting V2** ✅ **COMPLETE** (HEAD see git log). See handover below.
+
+### N13 handover (2026-12-12)
+**Done:**
+- Schema: added INDIVIDUAL_V2 + ORGANISATION_V2 to the report_type enum (migration `nc5d1e4a9b3f`,
+  UPPERCASE labels per DECISIONS.md #15; applied live + test). The existing 8 types are untouched
+  (spec: "alongside the existing 8").
+- **ReportingV2Service** (`app/services/reporting_v2_service.py`): individual report (readiness
+  profile from TwinSnapshot, assessment results, strengths/weaknesses from per-dimension scores,
+  learning progress, next steps, history) + organisation report (workforce readiness, department
+  comparison, completion, simulation performance, common gaps, recommended interventions). Every
+  report has the THREE exact sections: "Learning progress", "Simulated behaviour",
+  "Independently verified technical findings" (empty unless a verified source exists) + the 1.4
+  disclaimer.
+- Generator delegates V2 types to the service (single entry point); API generates V2 synchronously
+  as JSON (no Celery dependency). Employee scope allows individual_v2 (N-1 boundary).
+- Frontend: ReportsPage lists the two V2 types; added `/my/reports` route + 'My reports' nav for
+  employees (individual report is user-scoped).
+- **Tests**: test_reporting_v2_api.py (7: section headings, disclaimer, individual 3-sections,
+  readiness/gaps, org report, existing-type compat, employee 403 on org report). M15 smoke test
+  updated to skip the user-scoped individual_v2 type.
+
+**Browser-verified** (localhost:5173): employee individual_v2 (subject "Employee 1", readiness 66
+"Developing", 3 exact sections, disclaimer, verified_findings []); admin organisation_v2 (subject
+"Acme Microfinance", 3 departments compared, 3 exact sections, disclaimer).
+
+**Baseline after N13:** pytest **586 passed / 2 skipped** (was 579 after N12 — +7; never dropped);
+ruff clean; mypy 158 files clean; bandit clean; tsc + vite build clean.
+
+**Decisions:** V2 reports generate synchronously as JSON (no Celery) for simplicity. The individual
+V2 report is scoped to the requesting user (N-1). "Independently verified technical findings" stays
+empty because this build has no deterministic external verification source (spec: "empty unless a
+verified source exists"). The report_type enum migration adds UPPERCASE labels; the live DB enum was
+recreated (0 rows) to fix a lowercase-label mistake from the first migration run.
+
+**Next:** N14 — Evaluation/Study Mode (research contribution: consent, pseudonymous codes, arms,
+instruments, analyze_study.py, docs/EVALUATION.md + STUDY_RESULTS.md). Re-read the direction-update
+prompt before starting.
+
+**Commands:** backend `uvicorn app.main:app --host 0.0.0.0 --port 8001`; frontend `npm run dev` :5173;
+**open the app at http://localhost:5173 (NOT 127.0.0.1:5173)** to match the CORS allowlist; tests
+`pytest -q` (kill :8001 first).
 
 ### N12 handover (2026-12-12)
 **Done:**

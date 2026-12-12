@@ -85,8 +85,57 @@ class ReportGenerator:
             ReportType.EXECUTIVE_SUMMARY: self._executive_summary,
         }
 
+        # N13 Reporting V2 types are handled by the ReportingV2Service and
+        # adapted into the ReportData shape here (single entry point).
+        if report_type in (ReportType.INDIVIDUAL_V2, ReportType.ORGANISATION_V2):
+            return await self._v2_report(company, report_type, parameters)
+
         generator = generators[report_type]
         return await generator(company, parameters)
+
+    async def _v2_report(
+        self, company: Company, report_type: ReportType, parameters: dict
+    ) -> ReportData:
+        """Adapt a Reporting V2 payload into the ReportData shape."""
+        from app.services.reporting_v2_service import (
+            SECTION_LEARNING_PROGRESS,
+            SECTION_SIMULATED_BEHAVIOUR,
+            SECTION_VERIFIED_FINDINGS,
+            ReportingV2Service,
+        )
+
+        service = ReportingV2Service(self.session)
+        if report_type == ReportType.INDIVIDUAL_V2:
+            user_id = parameters.get("user_id")
+            target = uuid.UUID(user_id) if user_id else None
+            if target is None:
+                raise ValueError("individual_v2 report requires a user_id parameter")
+            v2 = await service.individual_report(target)
+        else:
+            v2 = await service.organisation_report(company.id)
+
+        payload = service.to_dict(v2)
+        sections: list[dict] = []
+        for heading in (
+            SECTION_LEARNING_PROGRESS,
+            SECTION_SIMULATED_BEHAVIOUR,
+            SECTION_VERIFIED_FINDINGS,
+        ):
+            for row in payload["sections"].get(heading, []):
+                sections.append({"section": heading, **row})
+
+        return ReportData(
+            title=payload["title"],
+            report_type=payload["report_type"],
+            company_name=company.name,
+            generated_at=payload["generated_at"],
+            sections=sections,
+            summary={
+                "disclaimer": payload["disclaimer"],
+                "readiness_index": payload["readiness_index"],
+                "readiness_label": payload["readiness_label"],
+            },
+        )
 
     # ─── Individual report generators ──────────────────────────────────
 

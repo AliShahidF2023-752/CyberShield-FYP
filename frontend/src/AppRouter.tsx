@@ -123,6 +123,7 @@ const router = createBrowserRouter([
           { path: "/my/incidents", element: <WithShell><IncidentPage /></WithShell> },
           { path: "/my/toolkit", element: <WithShell><ToolkitPage /></WithShell> },
           { path: "/my/progress", element: <WithShell><GamificationPage /></WithShell> },
+          { path: "/my/reports", element: <WithShell><ReportsPage /></WithShell> },
           { path: "/my/notifications", element: <WithShell><NotificationsPage /></WithShell> },
         ],
       },
