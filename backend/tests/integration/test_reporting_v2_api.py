@@ -101,7 +101,7 @@ class TestReportingV2API:
             await s.execute(
                 text(
                     "TRUNCATE memberships, training_assignments, training_modules, "
-                    "employees, departments, twin_snapshots, user_accounts CASCADE"
+                    "employees, departments, twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -251,7 +251,7 @@ class TestReportingV2API:
             await s.execute(
                 text(
                     "TRUNCATE memberships, training_assignments, training_modules, "
-                    "employees, departments, twin_snapshots, user_accounts CASCADE"
+                    "employees, departments, twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -304,7 +304,7 @@ class TestReportingV2API:
             await s.execute(
                 text(
                     "TRUNCATE memberships, training_assignments, training_modules, "
-                    "employees, departments, twin_snapshots, user_accounts CASCADE"
+                    "employees, departments, twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -377,7 +377,7 @@ class TestReportingV2API:
             await s.execute(
                 text(
                     "TRUNCATE memberships, training_assignments, training_modules, "
-                    "employees, departments, twin_snapshots, user_accounts CASCADE"
+                    "employees, departments, twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -387,7 +387,7 @@ class TestReportingV2API:
     async def test_existing_report_type_still_works(self, client, session_factory):
         """The existing 8 report types are untouched (spec: alongside the 8)."""
         async with session_factory() as s:
-            await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
+            await s.execute(text("TRUNCATE memberships, user_accounts, share_grants CASCADE"))
             await s.execute(User.__table__.delete())
             await s.execute(Company.__table__.delete())
             await s.commit()
@@ -446,7 +446,7 @@ class TestReportingV2API:
 
         # Teardown.
         async with session_factory() as s:
-            await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
+            await s.execute(text("TRUNCATE memberships, user_accounts, share_grants CASCADE"))
             await s.execute(User.__table__.delete())
             await s.execute(Company.__table__.delete())
             await s.commit()

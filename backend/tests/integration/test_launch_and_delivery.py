@@ -12,6 +12,7 @@ from app.models.campaign_template import ApprovalStatus, CampaignTemplate, Scena
 from app.models.company import Company
 from app.models.department import Department
 from app.models.employee import ConsentStatus, Employee
+from app.models.identity import ShareGrant
 from app.models.user_account import UserAccount, UserRole
 from app.services.launch import LaunchGateError, LaunchService
 from app.services.tracking import generate_tracking_token
@@ -40,6 +41,7 @@ async def launched_setup(session: AsyncSession):
         Employee,
         UserAccount,
         Department,
+        ShareGrant,
         Company,
     ):
         await session.execute(model.__table__.delete())

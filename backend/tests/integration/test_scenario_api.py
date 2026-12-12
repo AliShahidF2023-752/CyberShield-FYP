@@ -74,6 +74,7 @@ async def auth_client(client: AsyncClient, session_factory):
         )
         await s.execute(ScenarioDefinition.__table__.delete())
         await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
 

@@ -11,6 +11,7 @@ import uuid
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.db import get_session
@@ -89,6 +90,7 @@ async def auth_client(client: AsyncClient, session_factory):
         ):
             await s.execute(tbl.delete())
         await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
 

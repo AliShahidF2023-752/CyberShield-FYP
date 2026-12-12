@@ -18,6 +18,9 @@ Endpoints:
 - POST /incidents/{id}/narrative        — Document step narrative
 - GET  /incidents/{id}/export           — export the incident record (HTML/PDF)
 - POST /incidents/{id}/share            — opt-in share with org security contact
+- GET  /incidents/shares                — list MY active share grants (N-1)
+- DELETE /incidents/shares/{grant_id}   — revoke a share grant (N-1)
+- GET  /incidents/org/shared            — org admin: incidents shared WITH my org
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_admin
 from app.core.db import get_session
 from app.data.playbooks.incident_playbooks_v1 import INCIDENT_DISCLAIMER
 from app.models.identity import ShareGrant
@@ -113,6 +116,69 @@ async def start_incident(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     await session.commit()
     return _report_out(report)
+
+
+@router.get("/shares")
+async def list_my_shares(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> list[dict]:
+    """List MY active share grants (N-1). Shows what I have shared with an
+    organisation and with whom, so I can revoke it."""
+    result = await session.execute(
+        select(ShareGrant)
+        .where(
+            ShareGrant.owner_user_id == user.id,
+            ShareGrant.revoked_at.is_(None),
+        )
+        .order_by(ShareGrant.created_at.desc())
+    )
+    return [
+        {
+            "share_grant_id": str(g.id),
+            "item_type": g.item_type,
+            "item_id": str(g.item_id),
+            "company_id": str(g.company_id) if g.company_id else None,
+            "shared_with_role": g.shared_with_role,
+            "created_at": g.created_at.isoformat(),
+        }
+        for g in result.scalars().all()
+    ]
+
+
+@router.get("/org/shared")
+async def org_shared_incidents(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> list[dict]:
+    """Org-admin view: incidents that employees explicitly shared WITH my
+    organisation via share_grants (N-1). Only active (non-revoked) grants whose
+    company_id matches the caller's org are returned. Personal incidents that
+    were never shared are NEVER visible here."""
+    if user.company_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No organisation context",
+        )
+    result = await session.execute(
+        select(ShareGrant, IncidentReport)
+        .join(IncidentReport, IncidentReport.id == ShareGrant.item_id)
+        .where(
+            ShareGrant.item_type == "incident_report",
+            ShareGrant.company_id == user.company_id,
+            ShareGrant.revoked_at.is_(None),
+        )
+        .order_by(ShareGrant.created_at.desc())
+    )
+    return [
+        {
+            "share_grant_id": str(g.id),
+            "shared_with_role": g.shared_with_role,
+            "shared_at": g.created_at.isoformat(),
+            "incident": _report_out(r),
+        }
+        for g, r in result.all()
+    ]
 
 
 @router.get("")
@@ -259,6 +325,7 @@ async def share_incident(
         owner_user_id=user.id,
         item_type="incident_report",
         item_id=report.id,
+        company_id=user.company_id,  # the org this incident is shared WITH
         shared_with_role=shared_with_role,
     )
     session.add(grant)
@@ -272,4 +339,31 @@ async def share_incident(
             "Incident shared with the organisation security contact. "
             "You can revoke this any time."
         ),
+    }
+
+
+@router.delete("/shares/{grant_id}")
+async def revoke_share(
+    grant_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> dict:
+    """Revoke one of MY share grants (N-1). Only the owner can revoke; the
+    grant is marked revoked_at (kept for audit, never deleted)."""
+    result = await session.execute(
+        select(ShareGrant).where(ShareGrant.id == grant_id)
+    )
+    grant = result.scalar_one_or_none()
+    if grant is None or grant.owner_user_id != user.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share not found")
+    if grant.revoked_at is not None:
+        return {"revoked": True, "share_grant_id": str(grant.id), "message": "Already revoked."}
+    from datetime import UTC, datetime
+
+    grant.revoked_at = datetime.now(UTC)
+    await session.commit()
+    return {
+        "revoked": True,
+        "share_grant_id": str(grant.id),
+        "message": "Share revoked. Your organisation can no longer see this item.",
     }

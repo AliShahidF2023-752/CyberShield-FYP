@@ -120,6 +120,30 @@ async def auth_client(client: AsyncClient, session_factory):
         )
         await s.commit()
 
+        # A company_admin for the org-view test (N-1 share_grants).
+        admin_id = uuid.uuid4()
+        admin = UserAccount(
+            id=admin_id,
+            company_id=company.id,
+            role=UserRole.COMPANY_ADMIN,
+            name="Admin",
+            email="admin@incident.example",
+            password_hash=hash_password(TEST_PW),
+            active=True,
+        )
+        s.add(admin)
+        s.add(
+            User(
+                id=admin_id,
+                email="admin@incident.example",
+                email_lower="admin@incident.example",
+                display_name="Admin",
+                password_hash=hash_password(TEST_PW),
+                status=UserStatus.ACTIVE,
+            )
+        )
+        await s.commit()
+
     async def _login(email: str) -> dict:
         resp = await client.post("/api/v1/auth/login", json={"email": email, "password": TEST_PW})
         token = resp.json()["access_token"]
@@ -286,3 +310,51 @@ class TestIncidentAPI:
         other_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
         resp = await auth_client.get(f"/api/v1/incidents/{report_id}", headers=other_headers)
         assert resp.status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_share_grant_lifecycle(self, auth_client, session_factory):  # noqa: ARG002
+        """N-1 share_grants: share an incident -> it appears in my shares and in
+        the org-admin shared view -> revoke -> it disappears from the org view.
+        A non-admin employee gets 403 on the org view."""
+        # Start + share an incident.
+        resp = await auth_client.post(
+            "/api/v1/incidents", json={"category": "financial_scam"}
+        )
+        report_id = resp.json()["id"]
+        resp = await auth_client.post(
+            f"/api/v1/incidents/{report_id}/share",
+            json={"shared_with_role": "company_admin"},
+        )
+        assert resp.status_code == 201
+        grant_id = resp.json()["share_grant_id"]
+
+        # My active shares include it.
+        resp = await auth_client.get("/api/v1/incidents/shares")
+        assert resp.status_code == 200
+        assert any(g["share_grant_id"] == grant_id for g in resp.json())
+
+        # Org admin sees the shared incident.
+        admin_login = await auth_client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@incident.example", "password": TEST_PW},
+        )
+        admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+        resp = await auth_client.get("/api/v1/incidents/org/shared", headers=admin_headers)
+        assert resp.status_code == 200
+        assert any(s["incident"]["id"] == report_id for s in resp.json())
+
+        # Revoke -> gone from the org view.
+        resp = await auth_client.delete(f"/api/v1/incidents/shares/{grant_id}")
+        assert resp.status_code == 200
+        assert resp.json()["revoked"] is True
+        resp = await auth_client.get("/api/v1/incidents/org/shared", headers=admin_headers)
+        assert not any(s["incident"]["id"] == report_id for s in resp.json())
+
+        # A non-admin employee cannot read the org view.
+        other_login = await auth_client.post(
+            "/api/v1/auth/login",
+            json={"email": "other2@incident.example", "password": TEST_PW},
+        )
+        other_headers = {"Authorization": f"Bearer {other_login.json()['access_token']}"}
+        resp = await auth_client.get("/api/v1/incidents/org/shared", headers=other_headers)
+        assert resp.status_code == 403

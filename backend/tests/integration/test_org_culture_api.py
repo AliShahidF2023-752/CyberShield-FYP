@@ -98,7 +98,7 @@ class TestOrgCultureAPI:
             await s.execute(
                 text(
                     "TRUNCATE memberships, departments, company_settings, "
-                    "twin_snapshots, user_accounts CASCADE"
+                    "twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -230,7 +230,7 @@ class TestOrgCultureAPI:
             await s.execute(
                 text(
                     "TRUNCATE memberships, departments, company_settings, "
-                    "twin_snapshots, user_accounts CASCADE"
+                    "twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -325,7 +325,7 @@ class TestOrgCultureAPI:
             await s.execute(
                 text(
                     "TRUNCATE memberships, departments, company_settings, "
-                    "twin_snapshots, user_accounts CASCADE"
+                    "twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -387,7 +387,7 @@ class TestOrgCultureAPI:
             await s.execute(
                 text(
                     "TRUNCATE memberships, departments, company_settings, "
-                    "twin_snapshots, user_accounts CASCADE"
+                    "twin_snapshots, user_accounts, share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())

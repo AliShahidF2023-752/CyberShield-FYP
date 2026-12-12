@@ -71,6 +71,7 @@ async def auth_client(client: AsyncClient, session_factory):
             )
         )
         await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
 
@@ -132,6 +133,7 @@ async def test_scoring_excludes_verified_technical(session_factory) -> None:
     async with session_factory() as s:
         await s.execute(text("TRUNCATE twin_evidence, twin_snapshots CASCADE"))
         await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
         comp = Company(name="X", slug="x-scoring", country="PK", timezone="Asia/Karachi")
@@ -170,6 +172,7 @@ async def test_scoring_excludes_verified_technical(session_factory) -> None:
         # cleanup
         await s.execute(text("TRUNCATE twin_evidence, twin_snapshots CASCADE"))
         await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
 
@@ -179,6 +182,7 @@ async def test_scoring_deterministic_and_bounded(session_factory) -> None:
     async with session_factory() as s:
         await s.execute(text("TRUNCATE twin_evidence, twin_snapshots CASCADE"))
         await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
         comp = Company(name="Y", slug="y-det", country="PK", timezone="Asia/Karachi")
@@ -211,6 +215,7 @@ async def test_scoring_deterministic_and_bounded(session_factory) -> None:
 
         await s.execute(text("TRUNCATE twin_evidence, twin_snapshots CASCADE"))
         await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
 

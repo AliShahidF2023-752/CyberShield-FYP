@@ -8,7 +8,7 @@ context switching, MFA setup/verify, and org-visibility.
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.db import get_session
@@ -62,6 +62,7 @@ async def clean_identity(session_factory):
         await s.execute(ShareGrant.__table__.delete())
         await s.execute(Membership.__table__.delete())
         await s.execute(User.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
     yield

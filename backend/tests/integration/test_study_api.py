@@ -79,7 +79,7 @@ class TestStudyAPI:
             await s.execute(
                 text("TRUNCATE study_measurements, study_participants, study_protocols CASCADE")
             )
-            await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
+            await s.execute(text("TRUNCATE memberships, user_accounts, share_grants CASCADE"))
             from app.models.identity import User
 
             await s.execute(User.__table__.delete())
@@ -145,7 +145,7 @@ class TestStudyAPI:
             await s.execute(
                 text("TRUNCATE study_measurements, study_participants, study_protocols CASCADE")
             )
-            await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
+            await s.execute(text("TRUNCATE memberships, user_accounts, share_grants CASCADE"))
             from app.models.identity import User
 
             await s.execute(User.__table__.delete())
@@ -276,7 +276,7 @@ class TestStudyAPI:
     async def test_employee_cannot_create_protocol(self, client: AsyncClient, session_factory):
         """Non-super-admin cannot create a protocol."""
         async with session_factory() as s:
-            await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
+            await s.execute(text("TRUNCATE memberships, user_accounts, share_grants CASCADE"))
             from app.models.identity import User
 
             await s.execute(User.__table__.delete())
@@ -346,7 +346,7 @@ class TestStudyAPI:
 
         # Teardown.
         async with session_factory() as s:
-            await s.execute(text("TRUNCATE memberships, user_accounts CASCADE"))
+            await s.execute(text("TRUNCATE memberships, user_accounts, share_grants CASCADE"))
             from app.models.identity import User
 
             await s.execute(User.__table__.delete())
