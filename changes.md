@@ -4,6 +4,19 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 08:15 +05:00 — N15 part 1b: Onboarding (W-40)
+
+- W-40 OnboardingPage (`/onboarding`, all authenticated roles): welcome → baseline assessment player
+  (26 questions, "starting snapshot", skippable but nudged) → results with the illustrative-index
+  disclaimer → next steps. Wired into AppRouter under RequireAuth.
+- Browser-verified end-to-end (employee1): answered 26/26, results page + disclaimer render correctly.
+- Browser-test gotcha: answer-option selectors must target content-area elements
+  (`button.w-full.rounded-lg.border`), NOT bare text matches (which caught the sidebar "Sign out"
+  button and ended the session).
+- Baseline: pytest 598 passed / 2 skipped (unchanged — onboarding is frontend-only). tsc + vite clean.
+- Next: N15 WCAG/responsive audit + empty/loading/error states; then deferred context-switcher
+  auth-migration; then N16 hardening.
+
 ## 2026-12-12 07:30 +05:00 — N15 part 1: public Landing + Register pages
 
 - W-35 LandingPage (`/` for logged-out): tagline + "What CyberShield is / is NOT" + CTAs. RootRedirect

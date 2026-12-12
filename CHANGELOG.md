@@ -2,7 +2,7 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
-## [N15] 2026-12-12 — Frontend & Brand Consolidation (part 1: public pages) — direction update Part 7, N15
+## [N15] 2026-12-12 — Frontend & Brand Consolidation (part 1: public pages + onboarding) — direction update Part 7, N15
 
 ### Added
 - **W-35 LandingPage** (`/` for logged-out visitors): public landing/about with the tagline
@@ -10,7 +10,10 @@
   and sign-in / get-started CTAs. RootRedirect now shows the landing page instead of redirecting to /login.
 - **W-36 RegisterPage** (`/register`): individual + organisation registration tabs wired to
   /identity/register and /identity/register-organisation. LoginPage links to /register.
-- tsc + vite build clean; both pages browser-verified (individual registration succeeds end-to-end).
+- **W-40 OnboardingPage** (`/onboarding`, all authenticated roles): guided first-run flow — welcome →
+  baseline assessment player (26 questions, "starting snapshot", skippable but nudged) → results with the
+  illustrative-index disclaimer → next steps. Wired into AppRouter under RequireAuth.
+- tsc + vite build clean; all three pages browser-verified (registration + full onboarding 26/26 succeed).
 
 ### Decisions
 - Context switcher (personal ↔ org) DEFERRED to a dedicated auth-migration pass — recorded in

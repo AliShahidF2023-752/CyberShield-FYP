@@ -14,6 +14,7 @@ import DeniedPage from "./pages/DeniedPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import LandingPage from "./pages/LandingPage";
 import RegisterPage from "./pages/RegisterPage";
+import OnboardingPage from "./pages/OnboardingPage";
 import ManagerDashboardPage from "./pages/ManagerDashboardPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import CampaignResultsPage from "./pages/admin/CampaignResultsPage";
@@ -74,6 +75,8 @@ const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
+      // Onboarding (W-40) — accessible to every authenticated role.
+      { path: "/onboarding", element: <WithShell><OnboardingPage /></WithShell> },
       // Company Admin (W-05..W-13)
       {
         element: <RequireRole roles={["company_admin", "super_admin"]} />,

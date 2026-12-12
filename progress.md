@@ -7,7 +7,7 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N15 — Frontend and Brand Consolidation** 🔄 **IN PROGRESS** (public pages done; portals/context/WCAG next).
+**N15 — Frontend and Brand Consolidation** 🔄 **IN PROGRESS** (public pages + onboarding done; context switcher + WCAG/responsive next).
 
 ### N15 progress (2026-12-12)
 **Done so far:**
@@ -18,14 +18,20 @@
 - **W-36 RegisterPage** (`/register`): individual + organisation registration tabs, wired to
   /identity/register and /identity/register-organisation. Browser-verified end-to-end (individual
   registration succeeds). LoginPage now links to /register.
+- **W-40 OnboardingPage** (`/onboarding`, all authenticated roles): guided first-run flow —
+  welcome → baseline assessment player (26 questions, "starting snapshot", skippable but nudged) →
+  results with the illustrative-index disclaimer → next steps. Browser-verified end-to-end (answered
+  26/26, results + disclaimer render). Wired into AppRouter under RequireAuth.
 - tsc + vite build clean.
 
-**Remaining N15 (next):** context switcher (personal ↔ org), onboarding flow (W-40), accept-
-invitation + consent (W-38), design-system application audit across all new screens, WCAG 2.1 AA
-checks, responsive (phone width), empty/loading/error states.
+**Remaining N15 (next):** context switcher (personal ↔ org — deferred to auth-migration pass, see
+DECISIONS.md), WCAG 2.1 AA checks, responsive (phone width), empty/loading/error states audit across
+new screens.
 
 **Note:** the registration endpoint is rate-limited 5/hour (N16 security control) — verified working;
-browser tests must use fill_input (React-aware) not raw DOM value-setting.
+browser tests must use fill_input (React-aware) not raw DOM value-setting. Browser test selectors must
+target content-area elements (e.g. `button.w-full.rounded-lg.border` for answer options), NOT bare
+text matches that catch sidebar buttons (Sign out etc.).
 
 ### N14 handover (2026-12-12)
 **Done:**
