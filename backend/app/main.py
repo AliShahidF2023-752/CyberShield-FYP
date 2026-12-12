@@ -22,6 +22,7 @@ from app.api.v1.campaigns import router as campaigns_router
 from app.api.v1.cases import router as cases_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.identity import router as identity_router
+from app.api.v1.incidents import router as incidents_router
 from app.api.v1.learning import router as learning_router
 from app.api.v1.me import router as me_router
 from app.api.v1.notifications import router as notifications_router
@@ -121,6 +122,7 @@ def create_app() -> FastAPI:
     app.include_router(twin_router, prefix=settings.api_v1_prefix)
     app.include_router(scenarios_router, prefix=settings.api_v1_prefix)
     app.include_router(cases_router, prefix=settings.api_v1_prefix)
+    app.include_router(incidents_router, prefix=settings.api_v1_prefix)
 
     @app.on_event("startup")
     async def on_startup() -> None:
