@@ -7,7 +7,49 @@
 2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N9 — Personal Defense Toolkit** ✅ **COMPLETE** (HEAD see git log). See handover below.
+**N10 — Gamification + Certificates** ✅ **COMPLETE** (HEAD see git log). See handover below.
+
+### N10 handover (2026-12-12)
+**Done:**
+- Schema (`app/models/gamification.py` + migration `n9c4e8a1b6d2`, 10 tables, reversible — verified
+  upgrade->downgrade->upgrade on live DB; applied to live + test DBs): point_ledger (append-only),
+  badges, user_badges, streaks, levels, challenges, challenge_progress, org_leaderboard_settings
+  (OFF by default), user_leaderboard_optouts, certificates (public verification code).
+- Seed data (`scripts/seed_gamification.py`): 14 badges, 7 levels, 4 challenges (idempotent).
+- GamificationService (`app/services/gamification_service.py`): points with daily cap (200) +
+  diminishing returns + idempotency (N-7: mastery/improvement only, never speed); levels derived from
+  lifetime points; streaks (>=1 meaningful action/day, one freeze/week); badges (idempotent);
+  challenges; certificates (random 128-bit URL-safe code, content hash, public verification,
+  revoke). Certificate footer: "not a professional accreditation".
+- API (`app/api/v1/gamification.py`, 12 routes incl. PUBLIC `/verify/{code}` — no auth).
+- Frontend `GamificationPage.tsx` (`/my/progress`, 'My progress' nav) + PUBLIC
+  `VerifyCertificatePage.tsx` (`/verify/:code`, no auth). Points/level/streak/challenges, badges
+  grid, certificate request + list + verify link.
+- **Tests**: test_gamification.py (9 unit) + test_gamification_api.py (13 integration).
+
+**Browser-verified** (employee1@acme.example via localhost:5173): progress tab (level/points/streak/
+challenges), badges tab (14 badges, earned state), certificates tab (issue -> public verify page at
+/verify/{code} works WITHOUT login, shows valid + title + footer, hides holder name by default;
+public-name cert shows the name; revoked cert shows revoked state). Points awarding updates level +
+streak + ledger. first_certificate badge auto-awarded on first certificate.
+
+**Baseline after N10:** pytest **559 passed / 2 skipped** (was 537 after N9 — +22: 9 unit + 13
+integration; never dropped); ruff clean; mypy 152 files clean; bandit clean (1 low false-positive on
+the 'lesson_first_pass' enum name); tsc + vite build clean.
+
+**Decisions:** Points daily cap 200 + 0.5x diminishing returns on repeat reasons (N-7). Leaderboards
+are opt-in + k-suppressed (schema present; UI deferred — org-facing aggregation needs the org admin
+scope). Certificate issuance records caller-asserted criteria (the service stores + verifies them;
+full auto-issuance from completion events is a future hook). Public verification is unauthenticated
+by design (spec 5.5). zxcvbn already recorded in THIRD_PARTY.md (N9); no new deps in N10.
+
+**Next:** N11 — Organisation Console + Privacy Boundary (Part 6.6/6.7): org dashboard, aggregated
+analytics, privacy boundary enforcement, share grants review. Re-read
+`2_Build_Prompts/CyberShield_Direction_Update_Prompt.md` before starting.
+
+**Commands:** backend `uvicorn app.main:app --host 0.0.0.0 --port 8001`; frontend `npm run dev` :5173;
+**open the app at http://localhost:5173 (NOT 127.0.0.1:5173)** to match the CORS allowlist; tests
+`pytest -q` (kill :8001 first).
 
 ### N9 handover (2026-12-12)
 **Done:**

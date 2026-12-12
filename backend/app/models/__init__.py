@@ -26,6 +26,20 @@ from app.models.company_settings import CompanySettings
 from app.models.department import Department
 from app.models.document_embedding import DocumentEmbedding
 from app.models.employee import ConsentStatus, Employee, EnrollmentStatus
+from app.models.gamification import (
+    Badge,
+    Certificate,
+    CertificateType,
+    Challenge,
+    ChallengeProgress,
+    Level,
+    OrgLeaderboardSettings,
+    PointLedger,
+    PointReason,
+    Streak,
+    UserBadge,
+    UserLeaderboardOptOut,
+)
 from app.models.identity import (
     LegacyUserMap,
     Membership,
@@ -103,6 +117,11 @@ from app.models.scenario import (
 )
 from app.models.security_event import EventSource, EventType, SecurityEvent
 from app.models.template_version import TemplateVersion
+from app.models.toolkit import (
+    ChecklistProgress,
+    ToolkitRun,
+    ToolkitRunStatus,
+)
 from app.models.training import (
     AssignmentStatus,
     ModuleTopic,
@@ -120,11 +139,6 @@ from app.models.twin import (
     TwinSnapshot,
 )
 from app.models.url_scan import ScanStatus, SubmittedByType, URLScan, URLVerdict
-from app.models.toolkit import (
-    ChecklistProgress,
-    ToolkitRun,
-    ToolkitRunStatus,
-)
 from app.models.user_account import UserAccount, UserRole
 
 __all__ = [
@@ -142,6 +156,7 @@ __all__ = [
     "AttemptAnswer",
     "Audience",
     "AuditLog",
+    "Badge",
     "BankQuestionType",
     "Base",
     "BlockKind",
@@ -162,6 +177,10 @@ __all__ = [
     "CaseStatus",
     "CaseStep",
     "CaseTwinUpdate",
+    "Certificate",
+    "CertificateType",
+    "Challenge",
+    "ChallengeProgress",
     "ChecklistProgress",
     "Company",
     "CompanySettings",
@@ -198,15 +217,19 @@ __all__ = [
     "Lesson",
     "LessonBlock",
     "LessonProgress",
+    "Level",
     "Membership",
     "MembershipRole",
     "MembershipStatus",
     "ModuleTopic",
     "Notification",
     "NotificationType",
+    "OrgLeaderboardSettings",
     "PasswordResetToken",
     "PlatformRole",
     "PlatformRoleRow",
+    "PointLedger",
+    "PointReason",
     "QuestionBank",
     "QuestionForm",
     "QuestionSource",
@@ -232,20 +255,23 @@ __all__ = [
     "ScenarioType",
     "SecurityEvent",
     "ShareGrant",
+    "Streak",
     "SubmittedByType",
     "TemplateVersion",
+    "ToolkitRun",
+    "ToolkitRunStatus",
     "TrainingAssignment",
     "TrainingAttempt",
     "TrainingModule",
     "TrainingQuestion",
-    "ToolkitRun",
-    "ToolkitRunStatus",
     "TwinEvidence",
     "TwinSnapshot",
     "URLScan",
     "URLVerdict",
     "User",
     "UserAccount",
+    "UserBadge",
+    "UserLeaderboardOptOut",
     "UserRole",
     "UserStatus",
 ]

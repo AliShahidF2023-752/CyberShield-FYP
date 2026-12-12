@@ -2,6 +2,29 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N10] 2026-12-12 — Gamification + Certificates (direction update Parts 5.4, 5.5)
+
+### Added
+- **Schema** (`app/models/gamification.py` + migration `n9c4e8a1b6d2`, 10 tables, reversible, applied
+  to live + test DBs): point_ledger (append-only), badges, user_badges, streaks, levels, challenges,
+  challenge_progress, org_leaderboard_settings (OFF by default, N-7), user_leaderboard_optouts,
+  certificates (public verification code).
+- **Seed data** (`scripts/seed_gamification.py`): 14 badges, 7 levels, 4 challenges (idempotent).
+- **GamificationService** (`app/services/gamification_service.py`): points with daily cap (200) +
+  diminishing returns + idempotency (N-7: mastery/improvement only, never speed); levels derived from
+  lifetime points; streaks (>=1 meaningful action/day, one freeze/week); badges (idempotent);
+  challenges; certificates (random 128-bit URL-safe code, content hash, public verification, revoke).
+- **Gamification API** (`app/api/v1/gamification.py`, 12 routes incl. PUBLIC `/verify/{code}`).
+- **Frontend** `GamificationPage.tsx` (`/my/progress` + 'My progress' nav) and PUBLIC
+  `VerifyCertificatePage.tsx` (`/verify/:code`, no auth).
+- **Tests**: `test_gamification.py` (9 unit) + `test_gamification_api.py` (13 integration).
+
+### Baseline
+pytest **559 passed / 2 skipped** (was 537 after N9 — +22; never dropped); ruff clean; mypy 152 files
+clean; bandit clean; tsc + vite build clean. Browser-verified: public certificate verification works
+without login, hides the holder name by default, shows revoked state, and awards the
+first_certificate badge.
+
 ## [N9] 2026-12-12 — Personal Defense Toolkit (direction update Part 6.5)
 
 ### Added

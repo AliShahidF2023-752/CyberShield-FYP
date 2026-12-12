@@ -4,6 +4,27 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-12 04:10 +05:00 — N10 COMPLETE: Gamification + Certificates (direction update Parts 5.4, 5.5)
+
+- Schema (`app/models/gamification.py` + migration `n9c4e8a1b6d2`, 10 tables, reversible — verified
+  upgrade->downgrade->upgrade; applied live + test): point_ledger (append-only), badges, user_badges,
+  streaks, levels, challenges, challenge_progress, org_leaderboard_settings (OFF default),
+  user_leaderboard_optouts, certificates (public verification code).
+- Seed data (`scripts/seed_gamification.py`): 14 badges, 7 levels, 4 challenges.
+- GamificationService (`app/services/gamification_service.py`): points (daily cap 200 + diminishing
+  returns + idempotency, N-7 mastery-only), levels from lifetime points, streaks (freeze/week),
+  badges, challenges, certificates (128-bit code, hash, public verify, revoke).
+- API (`app/api/v1/gamification.py`, 12 routes incl. PUBLIC /verify/{code}).
+- Frontend GamificationPage (/my/progress) + PUBLIC VerifyCertificatePage (/verify/:code).
+- Tests: test_gamification.py (9 unit) + test_gamification_api.py (13 integration).
+- Baseline: pytest 559 passed / 2 skipped (was 537 after N9, +22; never dropped). ruff/mypy(152)/
+  bandit clean; tsc + vite build clean.
+- Browser-verified: public verify works w/o login, hides name by default, shows revoked state,
+  awards first_certificate badge. Points update level/streak/ledger.
+- Enum gotcha hit + fixed: certificate_type needed UPPERCASE labels (DECISIONS.md #15); re-applied
+  migration on both DBs + re-seeded.
+- Next: N11 (Organisation Console + Privacy Boundary; re-read the direction-update prompt first).
+
 ## 2026-12-12 03:40 +05:00 — N9 COMPLETE: Personal Defense Toolkit (direction update Part 6.5)
 
 - Toolkit registry (`app/data/toolkit/registry.py`): 10 tools + validate_registry() (10 tools, valid

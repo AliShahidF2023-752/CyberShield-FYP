@@ -22,7 +22,7 @@ from app.data.playbooks.incident_playbooks_v1 import (
     WORKFLOW_STATES,
     get_playbook,
 )
-from app.models.incident import IncidentPlaybook, IncidentReport, IncidentStep, IncidentStatus
+from app.models.incident import IncidentPlaybook, IncidentReport, IncidentStatus, IncidentStep
 
 # Workflow states in order.
 _STATE_ORDER: list[str] = list(WORKFLOW_STATES)

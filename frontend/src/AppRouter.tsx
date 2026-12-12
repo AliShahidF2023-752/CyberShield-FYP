@@ -24,6 +24,8 @@ import AssistantPage from "./pages/shared/AssistantPage";
 import NotificationsPage from "./pages/shared/NotificationsPage";
 import IncidentPage from "./pages/shared/IncidentPage";
 import ToolkitPage from "./pages/shared/ToolkitPage";
+import GamificationPage from "./pages/shared/GamificationPage";
+import VerifyCertificatePage from "./pages/VerifyCertificatePage";
 import ReportsPage from "./pages/shared/ReportsPage";
 import SettingsPage from "./pages/admin/SettingsPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
@@ -53,6 +55,8 @@ const router = createBrowserRouter([
   { path: "/reset-password", element: <ResetPasswordPage /> },
   { path: "/session-expired", element: <SessionExpiredPage /> },
   { path: "/denied", element: <DeniedPage /> },
+  // PUBLIC certificate verification (no auth) — N10 Part 5.5.
+  { path: "/verify/:code", element: <VerifyCertificatePage /> },
   { path: "/", element: <RootRedirect /> },
 
   // Catch-all 404 — any unmatched route shows a branded page instead of
@@ -113,6 +117,7 @@ const router = createBrowserRouter([
           { path: "/my/assistant", element: <WithShell><AssistantPage /></WithShell> },
           { path: "/my/incidents", element: <WithShell><IncidentPage /></WithShell> },
           { path: "/my/toolkit", element: <WithShell><ToolkitPage /></WithShell> },
+          { path: "/my/progress", element: <WithShell><GamificationPage /></WithShell> },
           { path: "/my/notifications", element: <WithShell><NotificationsPage /></WithShell> },
         ],
       },
