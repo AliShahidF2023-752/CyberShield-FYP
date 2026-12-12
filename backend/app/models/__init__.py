@@ -70,6 +70,15 @@ from app.models.risk import (
     RiskScoreHistory,
     RiskTier,
 )
+from app.models.scenario import (
+    SCENARIO_CATEGORIES,
+    SCENARIO_CHANNELS,
+    ScenarioDecision,
+    ScenarioDefinition,
+    ScenarioSession,
+    ScenarioSource,
+    ScenarioStatus,
+)
 from app.models.security_event import EventSource, EventType, SecurityEvent
 from app.models.template_version import TemplateVersion
 from app.models.training import (
@@ -92,6 +101,8 @@ from app.models.url_scan import ScanStatus, SubmittedByType, URLScan, URLVerdict
 from app.models.user_account import UserAccount, UserRole
 
 __all__ = [
+    "SCENARIO_CATEGORIES",
+    "SCENARIO_CHANNELS",
     "TWIN_DIMENSIONS",
     "ApprovalStatus",
     "AssessmentAttempt",
@@ -167,6 +178,11 @@ __all__ = [
     "RiskScoreHistory",
     "RiskTier",
     "ScanStatus",
+    "ScenarioDecision",
+    "ScenarioDefinition",
+    "ScenarioSession",
+    "ScenarioSource",
+    "ScenarioStatus",
     "ScenarioType",
     "SecurityEvent",
     "ShareGrant",
