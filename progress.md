@@ -84,6 +84,11 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Spec 1.2a persistent primary action — BUG FOUND + FIXED (counter reset to 1):** spec 1.2a UX
+  requires a persistent primary action "Check something suspicious" in every portal so no module is
+  reachable only from the sidebar. The personal portal now has a pinned "Check something suspicious"
+  button in the app shell (employees), present on every personal page (verified on dashboard, twin,
+  learning, toolkit). Browser-verified. Baseline held 627/2. **Counter reset to 1.**
 - **Spec 1.2a reachability completed (assistant + incident) — BUG FOUND + FIXED (counter reset
   to 1):** the assistant's answers and the Incident Companion's Educate (result) stage also lacked
   the journey CTA. Added "Start a Resilience Journey" to the assistant answer bubble (not on
