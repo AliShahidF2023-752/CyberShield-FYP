@@ -90,15 +90,24 @@ export default function LearningPage() {
       {/* Course catalogue */}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {filtered.map((course) => (
-          <div key={course.id} className="rounded-card border border-border bg-card p-4">
+          <div
+            key={course.id}
+            className="flex flex-col rounded-card border border-border bg-card p-4"
+          >
             <h2 className="font-medium text-navy">{course.title}</h2>
-            <p className="mt-1 text-sm text-[var(--muted-foreground)]">{course.summary}</p>
+            <p className="mt-1 flex-1 text-sm text-[var(--muted-foreground)]">{course.summary}</p>
             {course.estimated_minutes != null && (
               <p className="mt-2 text-xs text-[var(--muted-foreground)]">
                 ~{course.estimated_minutes} min
                 {course.difficulty != null ? ` · difficulty ${course.difficulty}/5` : ""}
               </p>
             )}
+            <button
+              onClick={() => (window.location.href = `/my/learning/${course.slug}`)}
+              className="mt-3 self-start rounded bg-navy px-4 py-2 text-sm font-medium text-white"
+            >
+              Open course
+            </button>
           </div>
         ))}
         {filtered.length === 0 && (

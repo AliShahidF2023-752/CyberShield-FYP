@@ -24,6 +24,7 @@ import UrlScannerPage from "./pages/shared/UrlScannerPage";
 import TwinPage from "./pages/shared/TwinPage";
 import JourneyPage from "./pages/shared/JourneyPage";
 import LearningPage from "./pages/shared/LearningPage";
+import LessonPlayerPage from "./pages/shared/LessonPlayerPage";
 import ScenariosPage from "./pages/shared/ScenariosPage";
 import ScenarioPlayerPage from "./pages/shared/ScenarioPlayerPage";
 import AssessmentsPage from "./pages/shared/AssessmentsPage";
@@ -135,6 +136,7 @@ const router = createBrowserRouter([
           { path: "/my/twin", element: <WithShell><TwinPage /></WithShell> },
           { path: "/my/journey", element: <WithShell><JourneyPage /></WithShell> },
           { path: "/my/learning", element: <WithShell><LearningPage /></WithShell> },
+          { path: "/my/learning/:slug", element: <WithShell><LessonPlayerPage /></WithShell> },
           { path: "/my/scenarios", element: <WithShell><ScenariosPage /></WithShell> },
           { path: "/my/scenarios/:slug", element: <WithShell><ScenarioPlayerPage /></WithShell> },
           { path: "/my/assessments", element: <WithShell><AssessmentsPage /></WithShell> },
