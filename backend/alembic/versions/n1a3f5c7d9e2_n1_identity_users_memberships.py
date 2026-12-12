@@ -228,7 +228,20 @@ def upgrade() -> None:
                ua.created_at, ua.updated_at
         FROM user_accounts ua
         WHERE lower(ua.role::text) = 'super_admin'
-        ON CONFLICT (user_id, role) DO NOTHING
+        ON CONFLICT DO NOTHING
+        """
+    )
+    # Link roster entries to their login account so org-level reporting
+    # (employees.user_id -> users -> twin_snapshots) has data. Match on email
+    # within the same company (user_accounts has a unique (company_id, email)).
+    op.execute(
+        """
+        UPDATE employees e
+        SET user_id = ua.id
+        FROM user_accounts ua
+        WHERE ua.email = e.email
+          AND ua.company_id = e.company_id
+          AND e.user_id IS NULL
         """
     )
 

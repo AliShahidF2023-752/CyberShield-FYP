@@ -332,6 +332,7 @@ async def seed() -> None:
             # demo password so the portal is demoable; the rest exist for
             # invitation flows.
             acct = UserAccount(
+                id=uuid.uuid4(),  # explicit so emp.user_id can reference it before flush
                 company_id=company.id,
                 department_id=dept.id,
                 role=UserRole.EMPLOYEE,
@@ -341,6 +342,11 @@ async def seed() -> None:
                 active=True,
             )
             session.add(acct)
+            # N1/org-report linkage: claim the roster entry with the login account
+            # so org-level readiness reporting (employees.user_id -> users ->
+            # twin_snapshots) has data. The identity migration keeps users.id ==
+            # user_accounts.id (shadow row), so this single uuid links both.
+            emp.user_id = acct.id
 
         await session.flush()
 
