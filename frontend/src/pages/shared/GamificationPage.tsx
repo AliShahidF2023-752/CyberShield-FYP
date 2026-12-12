@@ -350,6 +350,14 @@ export default function GamificationPage() {
                 </div>
               </div>
             ))}
+            {/* N-8: certificates state exactly what was completed; they never imply
+                professional accreditation. Shown on the list too, not only /verify. */}
+            {certificates.length > 0 && (
+              <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+                These certificates record completion of CyberShield training. They are not a
+                professional accreditation.
+              </p>
+            )}
           </div>
         </div>
       )}
