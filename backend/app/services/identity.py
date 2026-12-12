@@ -115,9 +115,56 @@ async def register_individual(
     session.add(user)
     await session.flush()
 
+    # Migration adapter: personal-scope tables (resilience_cases, twin_evidence,
+    # gamification, incidents, scenarios, assessments, toolkit, learning, study)
+    # carry a FK to user_accounts.id. New identity users live in `users`, so we
+    # create an inert shadow user_accounts row with the SAME uuid (company_id =
+    # the personal-context sentinel UUID(int=0)) so those FKs are satisfied
+    # without changing any schema. The identity model stays the source of truth
+    # for auth; the shadow row only satisfies the legacy FK constraint.
+    await _ensure_shadow_user_account(session, user)
+
     token = await _store_verification_token(session, user.id)
     await session.commit()
     return user, token
+
+
+async def _ensure_shadow_user_account(
+    session: AsyncSession,
+    user: User,
+    *,
+    company_id: uuid.UUID | None = None,
+    role=None,
+) -> None:
+    """Create an inert user_accounts shadow row for a new identity user.
+
+    Idempotent: does nothing if a row with this id already exists. The shadow
+    row satisfies the legacy ``user_accounts.id`` foreign keys on personal-scope
+    tables; authentication still goes through the identity model. ``company_id``
+    defaults to the personal-context sentinel UUID(int=0); pass the real company
+    id for org-admin / invited-member accounts.
+    """
+    from app.models.user_account import UserAccount, UserRole
+
+    existing = await session.execute(
+        select(UserAccount).where(UserAccount.id == user.id)
+    )
+    if existing.scalar_one_or_none() is not None:
+        return
+
+    if role is None:
+        role = UserRole.EMPLOYEE
+    shadow = UserAccount(
+        id=user.id,
+        company_id=(company_id if company_id is not None else uuid.UUID(int=0)),
+        role=role,
+        name=user.display_name,
+        email=user.email,
+        password_hash=user.password_hash,
+        active=True,
+    )
+    session.add(shadow)
+    await session.flush()
 
 
 async def verify_email(session: AsyncSession, *, raw_token: str) -> User | None:
@@ -208,6 +255,14 @@ async def register_organisation(
     session.add(user)
     await session.flush()
 
+    # Migration adapter: inert shadow user_accounts row (same uuid) so the legacy
+    # FK on personal-scope tables is satisfied. Org admin -> real company + admin role.
+    from app.models.user_account import UserRole as _LegacyUserRole
+
+    await _ensure_shadow_user_account(
+        session, user, company_id=company.id, role=_LegacyUserRole.COMPANY_ADMIN
+    )
+
     membership = Membership(
         user_id=user.id,
         company_id=company.id,
@@ -263,6 +318,19 @@ async def accept_invitation(
         )
         session.add(user)
         await session.flush()
+
+        # Migration adapter: inert shadow user_accounts row (same uuid) so the
+        # legacy FK on personal-scope tables is satisfied for invited members.
+        from app.models.user_account import UserRole as _LegacyUserRole
+
+        _inv_role = {
+            "company_admin": _LegacyUserRole.COMPANY_ADMIN,
+            "department_manager": _LegacyUserRole.DEPARTMENT_MANAGER,
+            "team_manager": _LegacyUserRole.TEAM_MANAGER,
+        }.get(str(role.value) if hasattr(role, "value") else str(role), _LegacyUserRole.EMPLOYEE)
+        await _ensure_shadow_user_account(
+            session, user, company_id=company_id, role=_inv_role
+        )
 
     # Create (or reactivate) the membership for this company.
     existing_membership = await session.execute(
