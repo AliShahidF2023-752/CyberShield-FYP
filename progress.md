@@ -84,6 +84,12 @@ green. Now in the **900 browser-iteration phase** (counter resets on any bug fou
   link to the N-2 visibility page, context-switch note), route `/my/settings` + employee nav entry.
   Browser-verified (MFA setup shows secret + 8 recovery codes + otpauth URI; export button present).
   Baseline held 627/2. **Counter reset to 1.**
+- **Spec 1.2a reachability completed (assistant + incident) — BUG FOUND + FIXED (counter reset
+  to 1):** the assistant's answers and the Incident Companion's Educate (result) stage also lacked
+  the journey CTA. Added "Start a Resilience Journey" to the assistant answer bubble (not on
+  refusals) and to the incident Educate stage. Browser-verified both. Spec 1.2a reachability is now
+  complete across every analyser/tool/assistant/incident result screen. Baseline held 627/2.
+  **Counter reset to 1.**
 - **Spec 1.2a reachability gap — BUG FOUND + FIXED (counter reset to 1):** spec 1.2a requires
   "every analyser/tool result page contains a working 'Start a Resilience Journey' action", but the
   URL scanner result + the toolkit analyser `VerdictBlock` had no such CTA. Added "Start a Resilience
