@@ -335,3 +335,21 @@
 ### Quality gates
 - pytest: 463 passed + 2 skipped (baseline never dropped; N5 was 406), ruff clean, mypy 136 files,
   bandit 0.
+
+## N7 — Threat-to-Resilience Engine (2026-12-12)
+
+### What changed
+- Case schema (`app/models/resilience.py` + migration `n6e9f3a7c1d4`, 8 tables): resilience_cases
+  (six-stage journey), case_artifacts (AES-256-GCM encrypted, never plaintext), case_analyses,
+  case_steps (append-only), case_recommendations, case_practice_sessions, case_defense,
+  case_twin_updates. Reversible; applied to live + test DBs.
+- CaseService (`app/services/case_service.py`): server-enforced state machine (no skipping, cannot
+  jump to Improve, closed terminal); encrypted artifact storage; input validation.
+- Cases API (`app/api/v1/cases.py`, 8 routes): full journey DISCOVER->ANALYSE->...->IMPROVE;
+  ANALYSE runs the N6 deterministic analysers; IMPROVE writes twin evidence via EvidenceService +
+  snapshot + close; personal scope (cross-user 404).
+- Tests: test_case_service (14 unit), test_case_api (9 integration incl. banking-SMS acceptance flow).
+
+### Quality gates
+- pytest: 486 passed + 2 skipped (baseline never dropped; N6 was 463), ruff clean, mypy 140 files,
+  bandit 0.

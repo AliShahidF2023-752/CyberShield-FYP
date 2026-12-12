@@ -2,6 +2,30 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [N7] 2026-12-12 — Threat-to-Resilience Engine (direction update Part 6.1)
+
+### Added
+- **Case schema** (`app/models/resilience.py` + migration `n6e9f3a7c1d4`, 8 tables, reversible,
+  applied to live + test DBs): resilience_cases (PERSONAL six-stage journey), case_artifacts
+  (AES-256-GCM encrypted, never plaintext), case_analyses, case_steps (append-only audit),
+  case_recommendations (explainable), case_practice_sessions, case_defense, case_twin_updates.
+- **CaseService** (`app/services/case_service.py`): server-enforced state machine (discover ->
+  analyse -> teach -> practise -> defend -> improve -> closed; no skipping, no backwards, closed is
+  terminal); encrypted artifact storage; input validation (6 types, 256 KiB cap).
+- **Cases API** (`app/api/v1/cases.py`, 8 routes): DISCOVER submit, list, journey view, ANALYSE
+  (runs N6 deterministic analysers on decrypted content), stage advance, recommendation, defence,
+  IMPROVE (writes twin evidence via EvidenceService + snapshot + close, auto-advances remaining
+  stages). Personal scope: cross-user access is structurally impossible (404).
+- **Tests**: `test_case_service.py` (14 unit: state machine, encryption round trip, input
+  validation), `test_case_api.py` (9 integration: full banking-SMS journey, cannot-skip-to-Improve,
+  encrypted-not-plaintext, twin-evidence write, privacy boundary, invalid input).
+
+### Baseline
+pytest **486 passed / 2 skipped** (N6 was 463 / 2 — never dropped). ruff clean, mypy 140 source
+files clean, bandit clean.
+
+## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
+
 ## [N6] 2026-12-12 — Analysers + Assistant Upgrade (direction update Parts 6.2, 6.3, 6.6)
 
 ### Added

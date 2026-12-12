@@ -254,3 +254,37 @@ PRACTICE/VERIFIED_TECHNICAL). The file edit to UPPERCASE was applied during N4 b
 schema and the documented convention (memory: "enums store UPPERCASE .name so migrations use
 UPPERCASE labels"). Migrations are immutable once applied; this only corrects the source file
 to reflect reality — no DB change.
+
+## 2026-12-12 — N7: Threat-to-Resilience Engine — case schema + server-enforced state machine
+
+**Context:** Part 6.1 is the highest-priority FYP feature: the signature innovation where a user
+brings a suspicious digital experience and CyberShield walks it through six stages (Discover,
+Analyse, Teach, Practise, Defend, Improve), updating the Personal Cybersecurity Twin at the end.
+Part 1.2a: "the journey is the centre" — one CaseService owns the journey; EvidenceService is the
+only way anything writes to the Twin.
+
+**Decision:**
+- Schema (`app/models/resilience.py` + migration `n6e9f3a7c1d4`, 8 tables, reversible, applied to
+  live + test DBs): resilience_cases (PERSONAL, six-stage journey), case_artifacts (AES-256-GCM
+  encrypted content, SHA-256 hash, truncated preview — NEVER plaintext), case_analyses (structured
+  analyser result), case_steps (APPEND-ONLY stage audit log), case_recommendations (explainable,
+  stores `reason`), case_practice_sessions (links scenario_sessions, "related but different"),
+  case_defense (prevention vs incident_handoff), case_twin_updates (evidence links + what-changed).
+- State machine is SERVER-ENFORCED in CaseService (`app/services/case_service.py`): transitions
+  only to the immediate next stage; no skipping (cannot jump to Improve), no going backwards, a
+  closed case cannot transition. Every transition is audited in case_steps.
+- The journey is RESUMABLE: the `/improve` endpoint walks the case forward through any remaining
+  intermediate stages (Teach/Practise/Defend) in order before reaching Improve, so a user who
+  reaches the Improve decision point without manually stepping is handled (each auto-transition
+  audited with note="auto-advanced").
+- ANALYSE runs the N6 deterministic analysers (email/SMS/URL) on the DECRYPTED content in memory
+  only; the result is the shared AnalyserResult schema. No LLM in N7 analyse (the evidence-only LLM
+  explanation + post-validator is a later refinement; the deterministic result is authoritative).
+- IMPROVE writes twin evidence through EvidenceService (the single write path — Part 1.2a contract;
+  CaseService never computes a twin score itself), then records a snapshot and the case_twin_update
+  linkage. Evidence kind = behaviour, source = resilience_case, value 70 (completing a journey =
+  demonstrated improvement).
+- Dimension mapping from the analyser result is deterministic (verdict + indicator keywords -> up to
+  3 twin dimensions); a journey always teaches something so there is a default.
+- Input validation at Discover: only the six input types; content capped at 256 KiB; attachments
+  are never opened (text only).

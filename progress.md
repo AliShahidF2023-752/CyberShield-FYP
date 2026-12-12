@@ -4,10 +4,59 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-12T07:15:00+05:00
+2026-12-12T08:00:00+05:00
 
 ## Current milestone
-**N6 — Analysers + Assistant Upgrade** ✅ **COMPLETE** (commits pending). See handover below.
+**N7 — Threat-to-Resilience Engine** ✅ **COMPLETE** (commits pending). See handover below.
+
+### N7 handover (2026-12-12)
+**Done:**
+- Case schema (`app/models/resilience.py` + migration `n6e9f3a7c1d4`, 8 tables, reversible — verified
+  upgrade->downgrade->upgrade on live DB; applied to live + test DBs): resilience_cases (PERSONAL
+  six-stage journey), case_artifacts (AES-256-GCM encrypted content + SHA-256 hash + preview, never
+  plaintext), case_analyses, case_steps (append-only audit), case_recommendations (explainable),
+  case_practice_sessions, case_defense, case_twin_updates.
+- CaseService (`app/services/case_service.py`): server-enforced state machine (discover -> analyse
+  -> teach -> practise -> defend -> improve -> closed; no skipping, cannot jump to Improve, no
+  backwards, closed terminal); encrypted artifact storage; input validation (6 types, 256 KiB cap).
+- Cases API (`app/api/v1/cases.py`, 8 routes): DISCOVER submit, list, journey view, ANALYSE (runs
+  N6 deterministic email/SMS/URL analysers on decrypted content in memory), stage advance,
+  recommendation, defence, IMPROVE (writes twin evidence via EvidenceService — the single write path
+  — + snapshot + close; auto-advances remaining intermediate stages so the journey is resumable).
+  Personal scope: cross-user access structurally impossible (404).
+- Tests: `test_case_service.py` (14 unit), `test_case_api.py` (9 integration incl. the spec's
+  banking-SMS acceptance flow, encrypted-not-plaintext, privacy boundary).
+
+**Baseline:** 486 passed / 2 skipped (N6 was 463 / 2 — +23 new N7 tests, never dropped).
+ruff clean, mypy 140 source files clean, bandit clean.
+
+**Decisions:** DECISIONS.md (N7 section): server-enforced state machine, resumable journey
+(auto-advance to Improve), deterministic analyse (no LLM in N7), IMPROVE writes evidence through
+EvidenceService only, deterministic dimension mapping, encrypted artifacts.
+
+**Next milestone:** N8 — Incident Companion (Part 6.4): 11 playbooks, guided workflow UI states
+(Understand/Assess/Prioritise/Guide/Secure/Verify/Document/Educate), incident records + PDF export,
+opt-in sharing via share_grants, hand-off from cases (the case_defense.incident_report_id link is
+already wired). N7's case schema has the hand-off hook ready.
+
+**Open questions:**
+- Journey UI (stepper, resumable, six stages) is N15 frontend work; N7 delivers the schema +
+  CaseService + API. The Playwright E2E of the banking-SMS journey lands with N16 (or N15 when the
+  UI exists); N7 proves the full flow through the API in `test_case_api.py`.
+- The LLM plain-language explanation for the Analyse step (evidence-only, post-validated to cite
+  indicator ids) is a refinement; N7's deterministic analyser result is authoritative and complete.
+- Incident hand-off creates the incident_report link; the Incident Companion itself is N8.
+
+**Commands to run:**
+```
+cd backend
+# migrate (live + test): alembic uses settings.database_url; for test DB set DATABASE_URL to test URL
+env -u PYTHONPATH .venv/bin/python -m alembic upgrade head
+env -u PYTHONPATH .venv/bin/python -m pytest -q                # 486 passed / 2 skipped
+env -u PYTHONPATH .venv/bin/python -m ruff check app scripts tests
+env -u PYTHONPATH .venv/bin/python -m mypy app
+# backend on :8001, frontend Vite on :5173
+```
 
 ### N6 handover (2026-12-12)
 **Done:**
