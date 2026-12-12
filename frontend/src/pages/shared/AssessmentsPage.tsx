@@ -61,20 +61,31 @@ export default function AssessmentsPage() {
 
       <div className="mt-4 space-y-3">
         {assessments.map((a) => (
-          <div key={a.id} className="rounded-card border border-border bg-card p-4">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-navy">{a.name}</span>
-              <span className="rounded bg-canvas px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
-                {TYPE_LABELS[a.type] ?? a.type}
-              </span>
+          <div
+            key={a.id}
+            className="flex items-center justify-between rounded-card border border-border bg-card p-4"
+          >
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-navy">{a.name}</span>
+                <span className="rounded bg-canvas px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
+                  {TYPE_LABELS[a.type] ?? a.type}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-[var(--muted-foreground)]">{a.description}</p>
+              {a.type === "baseline" && (
+                <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                  A starting snapshot from a short questionnaire — not a comprehensive evaluation of
+                  your cybersecurity capabilities.
+                </p>
+              )}
             </div>
-            <p className="mt-1 text-sm text-[var(--muted-foreground)]">{a.description}</p>
-            {a.type === "baseline" && (
-              <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-                A starting snapshot from a short questionnaire — not a comprehensive evaluation of
-                your cybersecurity capabilities.
-              </p>
-            )}
+            <button
+              onClick={() => (window.location.href = `/my/assessments/${a.slug}`)}
+              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white"
+            >
+              Take assessment
+            </button>
           </div>
         ))}
         {assessments.length === 0 && (
