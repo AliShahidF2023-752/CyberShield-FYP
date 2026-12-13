@@ -12,6 +12,12 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 8 (post-reset #3): CLEAN PASS (counter →8).** Gamification for the NEW USER (W-58):
+  /my/progress → Level 1 Novice, 0 lifetime points, 100 to level 2, 0-day streak, 1 freeze/week, N-7 copy
+  "Points reward demonstrated learning and improvement — not speed or volume". Badges tab: 0 of 14 earned,
+  "First Steps" (completed first baseline) locked (correct — new user just took baseline, badge not yet
+  awarded). Journey wrote 3 resilience_case evidence rows. Gamification renders correctly for a fresh
+  account. **Baseline 634/2.**
 - **Iteration 7 (post-reset #3): CLEAN PASS (counter →7).** Resilience Journey full cycle for the NEW
   USER (W-51): submitted SMS → analyse (Likely malicious, medium confidence, verified indicators, missing
   evidence, verify-safely guidance) → teach → practise → defend → improve (What changed) → close. Case
