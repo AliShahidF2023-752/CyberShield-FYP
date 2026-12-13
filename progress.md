@@ -12,6 +12,16 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 46 (cont.): SECOND bug found+fixed — lesson completion never wrote Twin evidence
+  (counter reset →0).** Completing a lesson recorded `LessonProgress` but wrote **no** `twin_evidence`,
+  so the Twin never updated from learning (UI even promised "Your Twin has been updated"). Two root
+  causes: (1) `update_lesson_progress` wrote evidence only in the existing-progress branch — a FIRST
+  completion (new `LessonProgress`) skipped it → refactored to a single `just_completed` flag covering
+  both branches; (2) all 21 seeded lessons had empty `twin_dimensions_json` → added `CATEGORY_DIMENSIONS`
+  mapping (category code → Twin dims) in `seed_learning.py` + backfilled the live DB. Evidence:
+  `lesson_complete` → knowledge, weight 0.3, value 70, via EvidenceService. Verified: completing
+  lesson-ai-scams writes 2 knowledge rows. Added regression test (incl. idempotency). **Baseline now
+  632/2.** Commits c021e2e.
 - **Iteration 46: BUG FOUND+FIXED (counter reset 30→0).** Learning Center category filter was
   broken: `LearningPage.tsx` Course interface declared `category?: string` but the API returns
   `category_code`/`category_name`, so the filter compared `c.category` (always `undefined`) → every
