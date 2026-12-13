@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 259 (post-reset #4): CLEAN PASS (counter →259).** Org culture Departments tab (W-62):
+  department dropdown. **Baseline 635/2.**
 - **Iteration 258 (post-reset #4): CLEAN PASS (counter →258).** Org culture dashboard (W-61/N11):
   k-protected + readiness + weak areas. **Baseline 635/2.**
 - **Iteration 257 (post-reset #4): CLEAN PASS (counter →257).** Org culture RBAC denial: employee
