@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 38 (post-reset #3): CLEAN PASS (counter →38).** MFA Security Guide tool for the NEW USER
+  (W-55, toolkit tool 6): /my/toolkit → MFA Security Guide → "Compare SMS, authenticator apps, passkeys
+  and hardware keys for multi-factor authentication." **Baseline 634/2.**
 - **Iteration 37 (post-reset #3): CLEAN PASS (counter →37).** Account Security Checklist for the NEW
   USER (W-56, toolkit tool 5): /my/toolkit → Account Security Checklist → 10 checkboxes → ticked 3 →
   tool_use evidence written (5 rows total, up from 1). **Baseline 634/2.**
