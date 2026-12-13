@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 275 (post-reset #4): CLEAN PASS (counter →275).** Journey reachability from scan result
+  (spec 1.2a): analyser result → /my/journey. **Baseline 635/2.**
 - **Iteration 274 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →274).** URL scanner end-to-end:
   lookalike URL → Suspicious 57/100 + 4 deterministic indicators + journey link. **Baseline 635/2.**
 - **Iteration 273 (post-reset #4): CLEAN PASS (counter →273).** Journey page survives backend restart
