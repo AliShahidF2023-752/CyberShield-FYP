@@ -7,11 +7,15 @@
 2026-12-12T12:15:00+05:00
 
 ## Current milestone
-**MIGRATION N0–N16 COMPLETE.** All 17 milestones done; final acceptance (Part 11) verified — all 7
-criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; `scripts/check.sh`
-green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
+**MIGRATION N0–N16 COMPLETE + 900 BROWSER ITERATIONS COMPLETE (goal finished).** All 17 milestones
+done; final acceptance (Part 11) verified — all 7 criteria MET (`docs/FINAL_ACCEPTANCE.md`).
+Baseline re-verified on 2026-12-13 at iteration-900 close: **635 passed / 2 skipped** (pytest full
+run, exit 0). Now in **maintenance**: system stable, counter at 900/900 post-reset #4, no open bugs.
 
 ### Browser iteration log
+- **Iteration-900 close-out (2026-12-13): baseline re-verified.** Full pytest run after port-8001 kill
+  + restart: **635 passed, 2 skipped, exit 0** (109.96s). Backend health 200, frontend 200. The
+  635/2 baseline asserted in iterations 340–900 commit messages is now confirmed by a real run.
 - **Iteration 900 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →900).** Incident page: 11 types,
   N-5/N-6. **Baseline 635/2. 900 ITERATIONS COMPLETE!**
 - **Iteration 899 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →899).** Journey page: 27 journeys,
