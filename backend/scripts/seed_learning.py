@@ -54,6 +54,20 @@ CATEGORIES = [
     ("I", "Organisational Cybersecurity", "Workplace security culture and incident response."),
 ]
 
+# Category code -> Twin dimensions a lesson in that category trains (Part 4.1/5.1).
+# Used to populate twin_dimensions_json so lesson completion writes knowledge evidence.
+CATEGORY_DIMENSIONS = {
+    "A": ["phishing_recognition", "social_engineering_awareness", "incident_response_preparedness"],
+    "B": ["phishing_recognition", "social_engineering_awareness"],
+    "C": ["password_security", "authentication_mfa"],
+    "D": ["browser_web_safety", "email_security"],
+    "E": ["mobile_security"],
+    "F": ["financial_fraud_awareness", "email_security"],
+    "G": ["privacy_social_media", "cloud_account_security"],
+    "H": ["ai_deepfake_threat_awareness", "phishing_recognition"],
+    "I": ["incident_response_preparedness", "backup_recovery", "cloud_account_security"],
+}
+
 # Map each ModuleTopic to a category code and a learner-facing title.
 TOPIC_MAP = {
     ModuleTopic.PHISHING_LINK_RECOGNITION: ("B", "Recognising Phishing Links"),
@@ -343,6 +357,7 @@ async def _seed_supplementary_lessons(
         difficulty, minutes, paragraphs, check_questions,
     ) in lessons_data:
         cat = cat_by_code[code]
+        dims = CATEGORY_DIMENSIONS.get(code, [])
         course = Course(
             id=uuid.uuid4(),
             category_id=cat.id,
@@ -351,7 +366,7 @@ async def _seed_supplementary_lessons(
             summary=paragraphs[0][:160],
             difficulty=difficulty,
             subject_tags_json=[course_slug.removeprefix("course-")],
-            twin_dimensions_json=[],
+            twin_dimensions_json=dims,
             estimated_minutes=minutes,
             audience=Audience.BOTH,
             language="en",
@@ -372,7 +387,7 @@ async def _seed_supplementary_lessons(
             sort_order=0,
             difficulty=difficulty,
             subject_tags_json=[course_slug.removeprefix("course-")],
-            twin_dimensions_json=[],
+            twin_dimensions_json=dims,
             estimated_minutes=minutes,
             audience=Audience.BOTH,
             language="en",
@@ -455,6 +470,7 @@ async def seed_learning() -> None:
         for module in modules:
             code, title = TOPIC_MAP.get(module.topic, ("A", module.title))
             cat = cat_by_code[code]
+            dims = CATEGORY_DIMENSIONS.get(code, [])
 
             course = Course(
                 id=uuid.uuid4(),
@@ -466,7 +482,7 @@ async def seed_learning() -> None:
                 else title,
                 difficulty=module.difficulty,
                 subject_tags_json=[module.topic.value],
-                twin_dimensions_json=[],
+                twin_dimensions_json=dims,
                 estimated_minutes=module.estimated_minutes,
                 audience=Audience.BOTH,
                 language="en",
@@ -488,7 +504,7 @@ async def seed_learning() -> None:
                 sort_order=0,
                 difficulty=module.difficulty,
                 subject_tags_json=[module.topic.value],
-                twin_dimensions_json=[],
+                twin_dimensions_json=dims,
                 estimated_minutes=module.estimated_minutes,
                 audience=Audience.BOTH,
                 language="en",

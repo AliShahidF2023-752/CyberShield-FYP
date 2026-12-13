@@ -141,6 +141,7 @@ async def auth_client(client: AsyncClient, session_factory):
             slug="lesson-1",
             sort_order=0,
             difficulty=1,
+            twin_dimensions_json=["phishing_recognition", "password_security"],
             estimated_minutes=5,
             status="PUBLISHED",
             source="AUTHORED",
@@ -264,6 +265,38 @@ async def test_enroll_and_progress(auth_client: AsyncClient) -> None:
     )
     assert r.status_code == 200
     assert r.json()["lessons_completed"] == 1
+
+
+@pytest.mark.asyncio
+async def test_lesson_completion_writes_twin_evidence(auth_client: AsyncClient) -> None:
+    """Part 4.2/4.4: completing a lesson writes lesson_complete (knowledge)
+    evidence for each tagged Twin dimension via the single EvidenceService path."""
+    r = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/progress",
+        json={"last_block_sort_order": 1, "completed": True},
+    )
+    assert r.status_code == 200
+
+    r = await auth_client.get("/api/v1/twin/evidence")
+    assert r.status_code == 200
+    rows = r.json()
+    lesson_ev = [e for e in rows if e["source_type"] == "lesson_complete"]
+    dims = {e["dimension"] for e in lesson_ev}
+    # Both tagged dimensions get evidence, value 70, kind knowledge.
+    assert dims == {"phishing_recognition", "password_security"}
+    for e in lesson_ev:
+        assert e["value"] == 70
+        assert e["kind"] == "knowledge"
+
+    # Idempotent: completing again must NOT duplicate evidence.
+    r = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/progress",
+        json={"last_block_sort_order": 2, "completed": True},
+    )
+    assert r.status_code == 200
+    r = await auth_client.get("/api/v1/twin/evidence")
+    lesson_ev2 = [e for e in r.json() if e["source_type"] == "lesson_complete"]
+    assert len(lesson_ev2) == len(lesson_ev)
 
 
 @pytest.mark.asyncio

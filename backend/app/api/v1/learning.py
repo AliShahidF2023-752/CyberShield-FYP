@@ -44,7 +44,9 @@ from app.models.learning import (
     LessonBlock,
     LessonProgress,
 )
+from app.models.twin import TWIN_DIMENSIONS, EvidenceSource
 from app.models.user_account import UserAccount
+from app.services.evidence import EvidenceService
 
 router = APIRouter(prefix="/learning", tags=["learning-center"])
 
@@ -409,6 +411,7 @@ async def update_lesson_progress(
     )
     progress = pr.scalar_one_or_none()
     now = datetime.now(UTC)
+    just_completed = False
     if progress is None:
         progress = LessonProgress(
             id=uuid.uuid4(),
@@ -420,6 +423,7 @@ async def update_lesson_progress(
             completed_at=now if body.completed else None,
         )
         session.add(progress)
+        just_completed = bool(body.completed)
     else:
         progress.last_block_sort_order = max(
             progress.last_block_sort_order, body.last_block_sort_order
@@ -427,6 +431,26 @@ async def update_lesson_progress(
         if body.completed and not progress.completed:
             progress.completed = True
             progress.completed_at = now
+            just_completed = True
+
+    # Part 4.2/4.4: lesson_complete -> knowledge evidence for each tagged Twin
+    # dimension (weight 0.3, value 70). Single write path = EvidenceService.
+    # Fires once, on the transition into completed (new or existing progress).
+    if just_completed:
+        evidence_service = EvidenceService(session)
+        for dim in lesson.twin_dimensions_json or []:
+            if dim not in TWIN_DIMENSIONS:
+                continue
+            await evidence_service.record(
+                owner_id,
+                dim,
+                EvidenceSource.LESSON_COMPLETE,
+                70,
+                source_id=lesson.id,
+                explanation=f"Completed lesson: {lesson.title}",
+                occurred_at=now,
+                calc_meta={"lesson_slug": lesson.slug},
+            )
 
     await session.commit()
     return await _my_progress(session, owner_id)
