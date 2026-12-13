@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 12 (post-reset #3): CLEAN PASS (counter →12).** MFA challenge on login for the NEW USER
+  (W-39, N-9): logged out → login with password → MFA challenge ("This account uses multi-factor
+  authentication. Enter the 6-digit code... or one of your recovery codes") → generated valid TOTP →
+  submitted → redirected to /my/dashboard. MFA enforced at login for a fresh individual account. Full
+  MFA cycle (enroll → challenge → login) works. **Baseline 634/2.**
 - **Iteration 11 (post-reset #3): CLEAN PASS (counter →11).** MFA setup for the NEW USER (W-39, N-9):
   /my/settings → "Set up MFA" → TOTP secret shown once + otpauth:// URI → generated valid TOTP code →
   submitted → "MFA is enabled on this account." N-9 (MFA available to every account) works for a fresh
