@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 7 (post-reset #3): CLEAN PASS (counter →7).** Resilience Journey full cycle for the NEW
+  USER (W-51): submitted SMS → analyse (Likely malicious, medium confidence, verified indicators, missing
+  evidence, verify-safely guidance) → teach → practise → defend → improve (What changed) → close. Case
+  progressed through all 6 stages and closed correctly (stage=closed, status=closed). Journey state
+  machine works for a fresh account. **Baseline 634/2.**
 - **Iteration 6 (post-reset #3): CLEAN PASS (counter →6).** Resilience Journey for the NEW USER
   (W-49/50): submitted suspicious URL → analysis "Likely malicious · medium confidence" → verified
   indicators (urgency language, verification link language, bank impersonation) → "Missing evidence:
