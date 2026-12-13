@@ -292,6 +292,35 @@ class TestOrgCultureAPI:
         # With readiness 70 (>= 50) and no participation data, no intervention.
         assert isinstance(resp.json(), list)
 
+    async def test_department_dashboard_no_snapshots_does_not_crash(
+        self, org_client: AsyncClient, session_factory
+    ):
+        """Regression: a department whose members have NO twin snapshots must
+        not crash _aggregate_readiness (value is None -> int(None) TypeError).
+        The aggregate is returned suppressed/None-valued instead of raising."""
+        async with session_factory() as s:
+            # Remove every twin snapshot so the readiness aggregate has no data.
+            await s.execute(text("DELETE FROM twin_snapshots"))
+            await s.commit()
+
+        # Fetch the first department id, then its dashboard.
+        dept_resp = await org_client.get("/api/v1/org-culture/departments")
+        assert dept_resp.status_code == 200
+        depts = dept_resp.json()
+        assert len(depts) >= 1
+        resp = await org_client.get(f"/api/v1/org-culture/department/{depts[0]['id']}")
+        assert resp.status_code == 200
+        body = resp.json()
+        readiness = body["readiness"]
+        # No snapshots -> value is None and no label is computed (no crash).
+        assert readiness["value"] is None
+        assert "label" not in readiness or readiness.get("label") is None
+
+        # Interventions must also work (it iterates department dashboards).
+        resp = await org_client.get("/api/v1/org-culture/interventions")
+        assert resp.status_code == 200
+        assert isinstance(resp.json(), list)
+
     async def test_org_settings_defaults(self, org_client: AsyncClient):
         resp = await org_client.get("/api/v1/org-culture/settings")
         assert resp.status_code == 200

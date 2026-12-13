@@ -146,7 +146,7 @@ class OrgCultureService:
         avg = result.scalar()
         k = await self._k_threshold()
         suppressed = self._suppress(float(avg) if avg is not None else None, len(member_ids), k)
-        if suppressed["suppressed"]:
+        if suppressed["suppressed"] or suppressed["value"] is None:
             return suppressed
         return {
             **suppressed,
