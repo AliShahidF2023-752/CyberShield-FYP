@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 27 (post-reset #3): CLEAN PASS (counter →27).** Dashboard for the NEW USER after all
+  activity (W-41): /my/dashboard → "Test Individual", readiness 75 "Strong", "13 of 13 dimensions
+  assessed", "View your Cybersecurity Twin →", illustrative disclaimer, "Recommended next actions" with
+  explainable recommendation. Dashboard reflects the Twin + recommendations after baseline/lesson/
+  scenario/journey activity. **Baseline 634/2.**
 - **Iteration 26 (post-reset #3): CLEAN PASS (counter →26).** Context switcher (N15) for the NEW USER:
   the ContextSwitcher component returns null when memberships is empty ("Personal-only users get [] and
   see nothing"). The new user is an individual with no org, so no context switcher is shown — CORRECT
