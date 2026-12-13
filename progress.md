@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 146 (post-reset #4): CLEAN PASS (counter →146).** Team org-culture: k-anonymity
+  protected aggregates. **Baseline 635/2.**
 - **Iteration 145 (post-reset #4): CLEAN PASS (counter →145).** Org-culture Overview tab: readiness
   + weak areas + trend. **Baseline 635/2.**
 - **Iteration 144 (post-reset #4): CLEAN PASS (counter →144).** Org-culture Departments tab: dept
