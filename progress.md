@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 2 (post-reset #4): CLEAN PASS (counter →2).** Org culture Settings (W-65): member
+  visibility + external lookups OFF by default + k-threshold. **Baseline 635/2.**
 - **Iteration 1 (post-reset #4): CLEAN PASS (counter →1).** Org culture Interventions tab (W-62) after
   the fix: /admin/org-culture → Interventions → Engineering/Operations/Finance recommendations render.
   **Baseline 635/2.**
