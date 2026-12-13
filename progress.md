@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 337 (post-reset #4): CLEAN PASS (counter →337).** Session expired: 401 + auto-signout.
+  **Baseline 635/2.**
 - **Iteration 336 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →336).** Accept invitation: N-2
   transparency, consent-on-join. **Baseline 635/2.**
 - **Iteration 335 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →335).** Login page: tagline,
