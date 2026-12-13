@@ -85,7 +85,7 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-navy">CyberShield</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Cybersecurity awareness for your organisation
+            Beyond Awareness. Towards Cyber Resilience.
           </p>
         </div>
 
