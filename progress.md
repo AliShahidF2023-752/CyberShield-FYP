@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 58 (post-reset #3): CLEAN PASS (counter →58).** Learning center catalogue for the NEW
+  USER (W-43): /my/learning → "Learning Center" + "9 categories · 21 courses" + all 9 category filters.
+  **Baseline 634/2.**
 - **Iteration 57 (post-reset #3): CLEAN PASS (counter →57).** Dashboard for the NEW USER (W-41):
   /my/dashboard → "My Cyber Resilience" + "Check something suspicious" primary action + Twin 73
   "Developing" + disclaimer + "Recommended next actions" with reasons. **Baseline 634/2.**
