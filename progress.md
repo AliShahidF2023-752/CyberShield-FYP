@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 35 (post-reset #3): CLEAN PASS (counter →35).** Journey list for the NEW USER (W-51):
+  /my/journey → "Resilience Journey" + input types (SMS/email/URL/Other/incident) + "Paste the content" +
+  the closed case from iteration 7 (9e9e69fe, stage=closed, status=closed) persisted. **Baseline 634/2.**
 - **Iteration 34 (post-reset #3): CLEAN PASS (counter →34).** Assessment results for the NEW USER (W-46):
   /api/v1/assessments/me/results returns 200 with 2 results (baseline-starting-snapshot + topic-advanced,
   both scored). Results persisted (best + latest). **Baseline 634/2.**
