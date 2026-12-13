@@ -68,6 +68,7 @@ class RecommendationOut(BaseModel):
     reason: str
     priority: float
     target_id: str | None = None
+    href: str | None = None
 
 
 class EvidenceOut(BaseModel):

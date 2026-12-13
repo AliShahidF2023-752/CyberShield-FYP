@@ -76,6 +76,7 @@ interface Recommendation {
   reason?: string;
   action?: string;
   href?: string;
+  kind?: string;
 }
 
 /** Readiness level per spec 1.4 (never "Critical/High Risk/At Risk"). */
@@ -301,9 +302,18 @@ export default function MyDashboardPage() {
                   key={i}
                   className="rounded-lg border border-slate-200 p-3 text-sm"
                 >
-                  <span className="font-medium text-slate-800">
-                    {r.title ?? r.dimension ?? "Recommended action"}
-                  </span>
+                  {r.href ? (
+                    <a
+                      href={r.href}
+                      className="font-medium text-navy underline hover:text-navy-dark"
+                    >
+                      {r.title ?? r.dimension ?? "Recommended action"}
+                    </a>
+                  ) : (
+                    <span className="font-medium text-slate-800">
+                      {r.title ?? r.dimension ?? "Recommended action"}
+                    </span>
+                  )}
                   {r.reason && (
                     <span className="mt-1 block text-xs text-slate-500">
                       Why: {r.reason}

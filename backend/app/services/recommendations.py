@@ -75,6 +75,22 @@ async def _completed_lesson_ids(session: AsyncSession, owner_user_id: uuid.UUID)
     return {row for (row,) in result.all()}
 
 
+def _recommendation_href(kind: str, target_id: str | None) -> str | None:
+    """Map a recommendation kind to a learner-facing route (spec 1.2a: every
+    recommendation links to its target so it is actionable, not just informative)."""
+    if kind == "assessment":
+        return "/my/assessments"
+    if kind == "lesson":
+        return f"/my/learning?dimension={target_id}" if target_id else "/my/learning"
+    if kind == "toolkit":
+        return "/my/toolkit"
+    if kind == "playbook":
+        return "/my/incidents"
+    if kind == "scenario":
+        return "/my/scenarios"
+    return None
+
+
 async def recommend(
     session: AsyncSession,
     owner_user_id: uuid.UUID,
@@ -100,6 +116,7 @@ async def recommend(
                 "reason": f"Your {dim.replace('_', ' ')} dimension has not been assessed yet; "
                 "a short assessment establishes a baseline.",
                 "priority": 60.0,
+                "href": _recommendation_href("assessment", None),
             }
         )
 
@@ -120,6 +137,7 @@ async def recommend(
                     "reason": f"Your {dim.replace('_', ' ')} score ({score}) is below target; "
                     f"this lesson targets it at difficulty {band}.",
                     "priority": priority,
+                    "href": _recommendation_href("lesson", str(lesson.id)),
                 }
             )
             continue
@@ -134,6 +152,7 @@ async def recommend(
                     "title": tool,
                     "reason": f"Use the {tool} to strengthen {dim.replace('_', ' ')}.",
                     "priority": priority,
+                    "href": _recommendation_href("toolkit", None),
                 }
             )
             continue
@@ -148,6 +167,7 @@ async def recommend(
                     "reason": "Your incident-response preparedness is low; read a playbook "
                     "so you know what to do if something goes wrong.",
                     "priority": priority,
+                    "href": _recommendation_href("playbook", None),
                 }
             )
 
