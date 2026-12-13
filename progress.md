@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 13 (post-reset #4): CLEAN PASS (counter →13).** Department manager dashboard (W-61):
+  /department/dashboard → Engineering, readiness language, disclaimer. **Baseline 635/2.**
 - **Iteration 12 (post-reset #4): CLEAN PASS (counter →12).** Org notifications: filters + settings
   update notifications. **Baseline 635/2.**
 - **Iteration 11 (post-reset #4): CLEAN PASS (counter →11).** Org templates & modules: status filters
