@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 342 (post-reset #4): CLEAN PASS (counter →342).** Twin after lesson: 9/13 · 42 evidence,
+  per-kind scores. **Baseline 635/2.**
 - **Iteration 341 (post-reset #4): CLEAN PASS (counter →341).** Dashboard after lesson: index 68,
   9/13 dimensions assessed. **Baseline 635/2.**
 - **Iteration 340 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →340).** MFA setup: TOTP secret,
