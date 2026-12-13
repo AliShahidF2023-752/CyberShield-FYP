@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 294 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →294).** MFA Security Guide:
+  SMS/TOTP/passkeys/hardware comparison. **Baseline 635/2.**
 - **Iteration 293 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →293).** Data Breach Response
   Guidance: decision tree, N-5 external lookup disabled. **Baseline 635/2.**
 - **Iteration 292 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →292).** Privacy Assessment:
