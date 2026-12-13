@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 54 (post-reset #3): CLEAN PASS (counter →54).** Settings for the NEW USER (W-60):
+  /my/settings → Profile + MFA ("Available to every account", "MFA is enabled") + Privacy ("See exactly
+  what your organisation can see..."). **Baseline 634/2.**
 - **Iteration 53 (post-reset #3): CLEAN PASS (counter →53).** URL scanner for the NEW USER (W-22,
   /my/scanner): "URL Scanner" + rate-limit note + suspicious URL → "No strong indicators found" +
   "Score: 15/100 · Confidence: low" + "Why we think so". Verdict wording correct (never "Safe").
