@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 81 (post-reset #4): CLEAN PASS (counter →81).** My settings (W-60): MFA + privacy +
+  data export. **Baseline 635/2.**
 - **Iteration 80 (post-reset #4): CLEAN PASS (counter →80).** My notifications: empty state +
   filters. **Baseline 635/2.**
 - **Iteration 79 (post-reset #4): CLEAN PASS (counter →79).** Certificate verification (W-59):
