@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 292 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →292).** Privacy Assessment:
+  4-question questionnaire → score 80/100. **Baseline 635/2.**
 - **Iteration 291 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →291).** Digital Safety Checkup:
   consolidated Twin+checklists+toolkit, honest disclaimer. **Baseline 635/2.**
 - **Iteration 290 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →290).** Account Security
