@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 20 (post-reset #3): CLEAN PASS (counter →20).** Notifications page for the NEW USER
+  (W-60): /my/notifications → "Campaign results, risk alerts, training reminders and policy changes" +
+  "Unread only" / "Mark all read" filters + "No notifications." empty state (correct for a fresh account).
+  Notifications render correctly. **Baseline 634/2.**
 - **Iteration 19 (post-reset #3): CLEAN PASS (counter →19).** URL scanner for the NEW USER (W-22, spec
   1.4): /my/scanner (note: /my/url-scanner is a 404 — correct route is /my/scanner). Suspicious URL →
   "High concern" Score 73/100 confidence medium with indicators. Clean URL (google.com) → "Unknown"
