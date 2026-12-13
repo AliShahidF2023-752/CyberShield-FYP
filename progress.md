@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 128 (post-reset #4): CLEAN PASS (counter →128).** Register page (W-36): tagline +
+  Individual/Organisation tabs. **Baseline 635/2.**
 - **Iteration 127 (post-reset #4): CLEAN PASS (counter →127).** Context switcher (W-60): modal with
   org list + password confirm. **Baseline 635/2.**
 - **Iteration 126 (post-reset #4): CLEAN PASS (counter →126).** My reports: all types incl. V2 +
