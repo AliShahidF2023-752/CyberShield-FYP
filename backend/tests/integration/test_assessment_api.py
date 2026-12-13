@@ -212,6 +212,37 @@ async def test_submit_and_score(auth_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_submit_writes_twin_evidence(auth_client: AsyncClient) -> None:
+    """Part 4.2/4.4: submitting an assessment writes assessment_answer (knowledge)
+    evidence for each tagged twin dimension via the single EvidenceService path."""
+    start = await auth_client.post("/api/v1/assessments/test-baseline/start")
+    assert start.status_code == 200
+    questions = start.json()["questions"]
+    attempt_id = start.json()["attempt_id"]
+
+    # Answer all correctly (index 0).
+    answers = {q["id"]: 0 for q in questions}
+    r = await auth_client.post(
+        f"/api/v1/assessments/attempts/{attempt_id}/submit",
+        json={"answers": answers},
+    )
+    assert r.status_code == 200
+
+    r = await auth_client.get("/api/v1/twin/evidence")
+    assert r.status_code == 200
+    rows = r.json()
+    aa = [e for e in rows if e["source_type"] == "assessment_answer"]
+    dims = {e["dimension"] for e in aa}
+    # Both tagged dimensions get evidence, kind knowledge, value 90 (correct).
+    assert dims == {"phishing_recognition", "password_security"}
+    for e in aa:
+        assert e["kind"] == "knowledge"
+        assert e["value"] == 90
+    # 2 questions per dimension x 2 dimensions = 4 evidence rows.
+    assert len(aa) == 4
+
+
+@pytest.mark.asyncio
 async def test_my_results(auth_client: AsyncClient) -> None:
     start = await auth_client.post("/api/v1/assessments/test-baseline/start")
     questions = start.json()["questions"]

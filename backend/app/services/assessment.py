@@ -23,6 +23,8 @@ from app.models.assessment import (
     QuestionStatus,
     ReassessmentSchedule,
 )
+from app.models.twin import TWIN_DIMENSIONS, EvidenceSource
+from app.services.evidence import EvidenceService
 
 
 class AssessmentError(Exception):
@@ -225,6 +227,36 @@ async def submit_attempt(
     from datetime import timedelta
 
     sched_row.due_at = now + timedelta(days=sched_row.interval_days)
+
+    # Part 4.2/4.4: assessment_answer -> knowledge evidence per twin dimension.
+    # Value reflects correctness (correct=high, incorrect=low); weight = 1.0 x
+    # difficulty factor (0.8 easy / 1.0 medium / 1.2 hard). Single write path =
+    # EvidenceService. Skip "general" (untagged) questions.
+    evidence_service = EvidenceService(session)
+    _DIFF_FACTOR = {1: 0.8, 2: 0.8, 3: 1.0, 4: 1.2, 5: 1.2}
+    for qid in question_ids:
+        question = questions.get(qid)
+        if question is None:
+            continue
+        dim = question.twin_dimension
+        if not dim or dim not in TWIN_DIMENSIONS:
+            continue
+        chosen = answers.get(str(qid))
+        correct_index = (question.correct_json or {}).get("index")
+        is_correct = _is_correct(chosen, correct_index, question.type.value)
+        value = 90 if is_correct else 25
+        weight = 1.0 * _DIFF_FACTOR.get(question.difficulty, 1.0)
+        await evidence_service.record(
+            attempt.owner_user_id,
+            dim,
+            EvidenceSource.ASSESSMENT_ANSWER,
+            value,
+            weight=weight,
+            source_id=question.id,
+            explanation=f"Assessment: {'correct' if is_correct else 'incorrect'} on a {dim.replace('_', ' ')} question",
+            occurred_at=now,
+            calc_meta={"attempt_id": str(attempt.id), "question_difficulty": question.difficulty},
+        )
 
     await session.commit()
     return result_row
