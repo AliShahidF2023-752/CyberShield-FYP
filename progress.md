@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 40 (post-reset #3): CLEAN PASS (counter →40).** Digital Safety Checkup for the NEW USER
+  (W-57, toolkit tool 10): /my/toolkit → Digital Safety Checkup → "A consolidated review that pulls your
+  Twin, checklists and toolkit results into one report." + disclaimer ("This checkup reflects only your
+  own data. It is informational, not a guarantee of safety...") + Your Twin (Overall index 72/100,
+  Assessed dimensions 13/13) + Checklists. **Baseline 634/2.**
 - **Iteration 39 (post-reset #3): CLEAN PASS (counter →39).** Data Breach Response tool for the NEW
   USER (W-55, toolkit tool 9): /my/toolkit → Data Breach Response Guidance → "A decision tree for
   responding to a data breach. The optional breach-service range check is disabled by default." + N-5
