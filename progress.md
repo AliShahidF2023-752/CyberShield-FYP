@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 286 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →286).** Incident state machine:
+  Understand→Assess→Prioritise + opt-in org sharing. **Baseline 635/2.**
 - **Iteration 285 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →285).** Incident Companion:
   11 types + 8-state workflow + triage questions. **Baseline 635/2.**
 - **Iteration 284 (post-reset #4): CLEAN PASS — SMS JOURNEY COMPLETED (counter →284).** Banking-SMS
