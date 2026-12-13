@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 315 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →315).** Org admin dashboard:
+  Security overview + tiles + campaigns. **Baseline 635/2.**
 - **Iteration 314 (post-reset #4): CLEAN PASS (counter →314).** Context switch + RBAC: employee
   correctly denied org admin pages. **Baseline 635/2.**
 - **Iteration 313 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →313).** Settings: MFA, privacy,
