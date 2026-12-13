@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 121 (post-reset #4): CLEAN PASS (counter →121).** My notifications: empty state renders
+  correctly. **Baseline 635/2.**
 - **Iteration 120 (post-reset #4): CLEAN PASS (counter →120).** Landing page: root '/' redirects to
   role home (ROLE_HOME). **Baseline 635/2.**
 - **Iteration 119 (post-reset #4): CLEAN PASS (counter →119).** Platform admin Analytics tab (W-67):
