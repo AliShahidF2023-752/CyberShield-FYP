@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 541 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →541).** Knowledge check: 3
+  questions, pass mark 70%. **Baseline 635/2.**
 - **Iteration 540 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →540).** Lesson content: lesson
   blocks, knowledge check. **Baseline 635/2.**
 - **Iteration 539 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →539).** Lesson player: course
