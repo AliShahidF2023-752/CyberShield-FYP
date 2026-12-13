@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 13 (post-reset #3): CLEAN PASS (counter →13).** Personal reports for the NEW USER (N13,
+  W-60): /my/reports → report types include "Individual Readiness (V2)" + "Organisation Readiness (V2)"
+  (Reporting V2). Selected individual_v2 → Generate → "Recent reports" shows "Individual Readiness (V2) ·
+  completed · Download". Report generation works for a fresh individual account. "Every export is
+  audit-logged" copy present. **Baseline 634/2.**
 - **Iteration 12 (post-reset #3): CLEAN PASS (counter →12).** MFA challenge on login for the NEW USER
   (W-39, N-9): logged out → login with password → MFA challenge ("This account uses multi-factor
   authentication. Enter the 6-digit code... or one of your recovery codes") → generated valid TOTP →
