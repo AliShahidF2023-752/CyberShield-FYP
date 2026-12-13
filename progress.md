@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 62 (post-reset #3): CLEAN PASS (counter →62).** Public landing page (W-35): / → tagline
+  + "What CyberShield is" / "is not" + CTAs. **Baseline 634/2.**
 - **Iteration 61 (post-reset #3): CLEAN PASS (counter →61).** Baseline assessment for the NEW USER
   (W-40): /my/assessments → "CyberShield Starting Snapshot" + "not a comprehensive evaluation...
   confidence is Low until more evidence exists." **Baseline 634/2.**
