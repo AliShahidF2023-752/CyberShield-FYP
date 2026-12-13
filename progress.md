@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 44 (post-reset #3): CLEAN PASS (counter →44).** Suspicious URL Analyser for the NEW USER
+  (W-55, toolkit tool 2): /my/toolkit → Suspicious URL Analyser → "Check a link for phishing indicators
+  before you click." **Baseline 634/2.**
 - **Iteration 43 (post-reset #3): CLEAN PASS (counter →43).** Domain Intelligence Checker for the NEW
   USER (W-55, toolkit tool 3): /my/toolkit → Domain Intelligence Checker → "DNS records, registration/age
   (optional), TLS cert validity and issuer via a safe fetch. Unavailable fields are labelled." **Baseline 634/2.**
