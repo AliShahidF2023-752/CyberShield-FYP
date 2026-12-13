@@ -12,6 +12,13 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 16 (post-reset #3): CLEAN PASS (counter →16).** Incident Companion for the NEW USER
+  (W-52/53): /my/incidents → all 11 categories listed (Suspicious Link Clicked, Password Entered, Account
+  Takeover, Social Media, Financial Scam, App Installed, Malware, Lost Device, Unauthorised Activity, Data
+  Disclosure, Ransomware) → "Start guided incident" → workflow states (Understand/Assess/Prioritise/Guide/
+  Secure/Verify/Document/Educate) + triage question ("Did you enter any information on the page that
+  opened?") + N-6 disclaimer ("Guidance only... not a replacement for professional incident response").
+  Incident workflow works. **Baseline 634/2.**
 - **Iteration 15 (post-reset #3): CLEAN PASS (counter →15).** Certificate issue + verify for the NEW
   USER (W-58/59, spec 5.5): issued COMPETENCY certificate via API (201, verification_code
   0Ht8_9PCAmNy4gdbcSD_Og) → /verify/{code} shows "✅ Valid certificate", Title "Baseline Assessment",
