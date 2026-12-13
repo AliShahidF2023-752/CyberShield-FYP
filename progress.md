@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 41 (post-reset #3): CLEAN PASS (counter →41).** Mobile Security Checklist for the NEW
+  USER (W-56, toolkit tool 7): /my/toolkit → Mobile Security Checklist → "Harden your phone: lock screen,
+  updates, app permissions, find-my-device." + 8 checkboxes. **Baseline 634/2.**
 - **Iteration 40 (post-reset #3): CLEAN PASS (counter →40).** Digital Safety Checkup for the NEW USER
   (W-57, toolkit tool 10): /my/toolkit → Digital Safety Checkup → "A consolidated review that pulls your
   Twin, checklists and toolkit results into one report." + disclaimer ("This checkup reflects only your
