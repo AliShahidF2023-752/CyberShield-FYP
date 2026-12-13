@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 25 (post-reset #3): CLEAN PASS (counter →25).** Verify email page (W-37): /verify-email?token=...
+  handles invalid token gracefully (validation message + "Back to sign in", no crash). Valid token flow
+  verified in iteration 1 (new user → Mailpit → /verify-email → "Email verified"). **Baseline 634/2.**
 - **Iteration 24 (post-reset #3): CLEAN PASS (counter →24).** Reset password page (W-39):
   /reset-password → "Reset your password" + "Enter your work email and we will send you a secure reset
   link." + Email input + "Send reset link" + "Back to sign in". The login page "Forgot password?" link
