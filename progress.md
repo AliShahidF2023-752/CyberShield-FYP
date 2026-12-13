@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 619 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →619).** Scenario player: sandbox
+  UI, no real brands. **Baseline 635/2.**
 - **Iteration 618 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →618).** Session expiry: N15 auto-
   signout. **Baseline 635/2.**
 - **Iteration 617 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →617).** Learning paths: 4 paths
