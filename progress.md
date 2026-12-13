@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 28 (post-reset #3): CLEAN PASS (counter →28).** Twin page for the NEW USER after activity
+  (W-41/42): /my/twin → "13 of 13 dimensions assessed · 45 evidence items", readiness 75 "Strong",
+  "Export my Twin evidence (JSON)", illustrative disclaimer, Strengths list (AI/deepfake 80 medium,
+  Backup/recovery 77 low, Authentication...). Twin reflects all evidence (assessment + lesson + scenario
+  + journey) with per-dimension confidence. **Baseline 634/2.**
 - **Iteration 27 (post-reset #3): CLEAN PASS (counter →27).** Dashboard for the NEW USER after all
   activity (W-41): /my/dashboard → "Test Individual", readiness 75 "Strong", "13 of 13 dimensions
   assessed", "View your Cybersecurity Twin →", illustrative disclaimer, "Recommended next actions" with
