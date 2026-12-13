@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 1 (post-reset #3): CLEAN PASS (counter →1).** Topic exam end-to-end: /my/assessments →
+  "Advanced and Emerging Threats" topic exam → 48 radios (12 questions × 4, 3 dimensions × 4) → submit →
+  12/12 scored → "Passed · best attempt" → per-dimension breakdown. Topic exams work (N3). **Baseline 634/2.**
 - **Iteration 2 (post-reset #3): BUG FOUND+FIXED — topic exams missing (counter →0).** Only the baseline
   assessment was seeded; spec 5.2 requires "Topic exams per category". **Fix**: `select_questions()` now
   supports a `dimensions` rule; `seed_assessments.py` seeds 9 topic exams (one per category A–I, 4 questions
