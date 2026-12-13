@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 99 (post-reset #4): CLEAN PASS (counter →99).** Org audit log: append-only trail +
+  export. **Baseline 635/2.**
 - **Iteration 98 (post-reset #4): CLEAN PASS (counter →98).** Org campaigns: status filters +
   campaign table. **Baseline 635/2.**
 - **Iteration 97 (post-reset #4): CLEAN PASS (counter →97).** Org employees: consent required +
