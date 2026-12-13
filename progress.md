@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 50 (post-reset #4): CLEAN PASS (counter →50).** Org employees import: CSV upload +
+  validation (CSV only, max 5 MB). **Baseline 635/2.**
 - **Iteration 49 (post-reset #4): CLEAN PASS (counter →49).** Org admin dashboard (W-61):
   security overview + metrics. **Baseline 635/2.**
 - **Iteration 48 (post-reset #4): CLEAN PASS (counter →48).** Org culture overview tab (W-61):
