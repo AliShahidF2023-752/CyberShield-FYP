@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 5 (post-reset #4): CLEAN PASS (counter →5).** Org risk analytics (W-20, readiness
+  language): /admin/risk-analytics → "Needs focus" tier labels, no old Critical/High Risk/At Risk.
+  **Baseline 635/2.**
 - **Iteration 4 (post-reset #4): CLEAN PASS (counter →4).** Org employees: /admin/employees → 40
   employees + consent required + department filters + table. **Baseline 635/2.**
 - **Iteration 3 (post-reset #4): CLEAN PASS (counter →3).** Org campaigns: /admin/campaigns → status
