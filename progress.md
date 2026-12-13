@@ -12,6 +12,20 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 44–45: consecutive clean passes (counter 28→30).** Iteration 44 Incident Companion
+  (spec 6.4): all **11 categories** present (Suspicious Link Clicked, Password Entered On Fraudulent
+  Site, Suspected Account Takeover, Stolen Social Media Account, Financial Scam, Suspicious
+  Application Installed, Suspected Malware Infection, Lost Or Stolen Device, Unauthorised Account
+  Activity, Accidental Confidential Data Disclosure, Suspected Ransomware); N-6 disclaimer
+  ("Guidance only … not a replacement for professional incident response, forensics, or emergency
+  services") + N-5 local badge; guided workflow with all **8 states** (Understand/Assess/Prioritise/
+  Guide/Secure/Verify/Document/Educate) + triage questions + "Continue to Assess" + "Export record"
+  + "Share with org security (opt-in)" + "I need professional help" panel; **no step requests
+  credentials** (spec 6.4 test). Iteration 45 platform content management (W-66): /platform/templates
+  "Templates and modules" with status filter (All/Draft/Pending/Approved/Archived) + template cards;
+  platform organisations "Client organisations" (3 orgs · 3 active · 0 suspended, aggregates 40
+  employees / 11 managers / 13 campaigns / 0.0% avg click rate). AI config monitoring (W-67) and
+  study management (W-68) verified in iterations 32/33. **Baseline 631/2 + E2E 6/6 held.**
 - **Iterations 42–43: Resilience Journey (FYP signature feature) end-to-end (counter 26→28).**
   Iteration 42: Discover (paste fraudulent banking SMS) → Analyse ("Likely malicious · high
   confidence"; verified indicators urgency/account-blocked/verification-link/bank-impersonation;
