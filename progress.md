@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 7 (post-reset #2): CLEAN PASS (counter →7).** Landing/About (W-35): tagline "Beyond
+  Awareness. Towards Cyber Resilience.", "What CyberShield is" + "What CyberShield is NOT" (all 8 items:
+  not antivirus/EDR/SIEM/pen-testing/vuln-exploitation/network-monitoring/replacement for responders/no
+  guarantee). Register (W-36): Individual/Organisation tabs + email/password + tagline. **Baseline 633/2 held.**
 - **Iteration 6 (post-reset #2): CLEAN PASS (counter →6).** Settings (W-60): Profile, MFA (TOTP "Available
   to every account" N-9), Privacy, context switcher (personal + org), data export. "What my organisation
   can see" (N-2 transparency, /my/visibility): data-class table (Org training completion → manager/admin
