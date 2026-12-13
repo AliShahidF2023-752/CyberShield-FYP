@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 339 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →339).** Verify email: missing
+  token error state. **Baseline 635/2.**
 - **Iteration 338 (post-reset #4): CLEAN PASS (counter →338).** 404 page: page not found + go to login.
   **Baseline 635/2.**
 - **Iteration 337 (post-reset #4): CLEAN PASS (counter →337).** Session expired: 401 + auto-signout.
