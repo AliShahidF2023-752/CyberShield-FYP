@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 75 (post-reset #3): BUG FOUND+FIXED (counter →0).** Org culture department dashboard
+  crashed on `int(None)` when a department's members had no twin snapshots (`_aggregate_readiness`
+  called `readiness_label(int(suppressed["value"]))` with value None → TypeError → 500 on
+  /org-culture/interventions and /department/{id}). Fix: return the None-valued aggregate without
+  computing a label. Regression test added; baseline 634 → **635 passed / 2 skipped**. Commit 0576205.
 - **Iteration 74 (post-reset #3): CLEAN PASS (counter →74).** Org culture Departments (W-62, N-3):
   /org-culture/departments → 3 departments + Engineering dashboard (19 members, k-suppression logic
   correct). **Baseline 634/2.**
