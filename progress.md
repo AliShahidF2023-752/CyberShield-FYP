@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 9 (post-reset #2): CLEAN PASS (counter →9).** URL scanner (W-22): suspicious URL → "High
+  concern" (score 77/100, confidence medium) with indicators; clean URL → "Unknown / No suspicious
+  indicators found" (NOT "Safe", per spec 1.4); "Start a Resilience Journey with this link" reachability +
+  "A detection never ends with a verdict" principle; rate limit (20/hr) + salted-hash privacy note.
+  **Baseline 633/2 held.**
 - **Iteration 8 (post-reset #2): CLEAN PASS (counter →8).** Incident Companion (W-52/53): guided
   workflow through all 8 states (Understand/Assess/Prioritise/Guide/Secure/Verify/Document/Educate) +
   Export record (PDF) + Share with org security (opt-in) + N-6 disclaimer + N-5 local badge.
