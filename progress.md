@@ -12,6 +12,12 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 1–4 (post-reset #2): consecutive clean passes (counter 0→4).** Iteration 1 AI Assistant
+  (W-23, citations + refusal classifier), iteration 2 Defense Toolkit (W-54/55, 10 tools + browser-only
+  zxcvbn password tool), iteration 3 Gamification + certificate verification (W-58/59, N-8 disclaimer),
+  iteration 4 Org Security Culture dashboard (W-61/62/65): readiness 65.3 "Developing" (readiness
+  language), k-anonymity "Not enough data" suppression, weak knowledge areas, member-visibility settings
+  (Aggregate only / Direct manager / Admin) + external lookups + security contact. **Baseline 633/2 held.**
 - **Iteration 3 (post-reset #2): CLEAN PASS (counter →3).** Gamification (W-58): Level 1 Novice,
   lifetime points, streak with weekly freeze (N-7), challenges, Badges + Certificates tabs; issued a
   Course certificate (code JMo36HsU_JtF7DoCMEyJ2w). Certificate verification (W-59): public /verify/{code}
