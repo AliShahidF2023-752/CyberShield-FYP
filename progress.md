@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 224 (post-reset #4): CLEAN PASS (counter →224).** Platform portal RBAC: company_admin
+  denied /platform/dashboard (403 state). **Baseline 635/2.**
 - **Iteration 223 (post-reset #4): CLEAN PASS (counter →223).** Personal settings page (W-60/N1):
   MFA + leave-org + export + context. **Baseline 635/2.**
 - **Iteration 222 (post-reset #4): CLEAN PASS (counter →222).** Visibility page (W-60/N-2):
