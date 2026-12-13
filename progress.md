@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 49 (post-reset #3): CLEAN PASS (counter →49).** Scenario player + debrief for the NEW
+  USER (W-48): /my/scenarios → "Urgent voice note from a 'family member' needing money" (difficulty
+  3/5, voice_transcript) → "Safe practice — a rendered mock inside CyberShield. Nothing is sent
+  outside." → safe decision → Debrief "1 of 1 decisions were safe" + voice-cloning guidance. **Baseline 634/2.**
 - **Iteration 48 (post-reset #3): CLEAN PASS (counter →48).** Assessment player + result for the NEW
   USER (W-46): /my/assessments → Take assessment → "Advanced and Emerging Threats" topic exam → 12
   questions → Result 100, "12 of 12 correct · Passed · best attempt" + by-dimension breakdown +
