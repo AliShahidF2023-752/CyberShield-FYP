@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 60 (post-reset #3): CLEAN PASS (counter →60).** Certificate verification for the NEW
+  USER (W-59): /verify/<code> → "✅ Valid certificate" + Title + Type + Issued + N-8 disclaimer.
+  **Baseline 634/2.**
 - **Iteration 59 (post-reset #3): CLEAN PASS (counter →59).** Lesson player for the NEW USER (W-44):
   /my/learning → "AI-Assisted Scams" course → "How Attackers Use AI" lesson → blocks + knowledge check
   + progress. **Baseline 634/2.**
