@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 74 (post-reset #4): CLEAN PASS (counter →74).** Platform admin security tab: MFA +
+  rate limits + external lookups. **Baseline 635/2.**
 - **Iteration 73 (post-reset #4): CLEAN PASS (counter →73).** Platform admin AI config (W-67):
   local-only + provider + connection test. **Baseline 635/2.**
 - **Iteration 72 (post-reset #4): CLEAN PASS (counter →72).** Platform study management (W-68,
