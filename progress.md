@@ -12,6 +12,15 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 46: BUG FOUND+FIXED (counter reset 30→0).** Learning Center category filter was
+  broken: `LearningPage.tsx` Course interface declared `category?: string` but the API returns
+  `category_code`/`category_name`, so the filter compared `c.category` (always `undefined`) → every
+  category filter showed "No courses in this category yet" despite 21 courses across 9 categories.
+  **Fix**: interface → `category_code`/`category_name`; filter → `(c.category_code||"").toUpperCase()
+  === filter.toUpperCase()`; added `category_name` label on course cards. Verified: all 21 courses
+  show by default; filter "B · Phishing" → exactly 4 courses (matches API). TSC + vite build clean.
+  Commit 8c5249d. Iteration 46 itself reached the catalogue (9 categories · 21 courses + learning-path
+  link + A–I filters) before hitting the bug.
 - **Iterations 44–45: consecutive clean passes (counter 28→30).** Iteration 44 Incident Companion
   (spec 6.4): all **11 categories** present (Suspicious Link Clicked, Password Entered On Fraudulent
   Site, Suspected Account Takeover, Stolen Social Media Account, Financial Scam, Suspicious
