@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 17 (post-reset #3): CLEAN PASS (counter →17).** Personal Defense Toolkit for the NEW USER
+  (W-54/55, spec 6.5): /my/toolkit → all 10 tools present (Email Phishing, URL, Domain, Password, Account
+  Security, MFA, Mobile, Privacy, Breach, Digital Safety) + privacy note ("Everything here is private to
+  you — your organisation never sees these results unless you share them") + N-5 local badge. Toolkit
+  renders correctly for a fresh account. **Baseline 634/2.**
 - **Iteration 16 (post-reset #3): CLEAN PASS (counter →16).** Incident Companion for the NEW USER
   (W-52/53): /my/incidents → all 11 categories listed (Suspicious Link Clicked, Password Entered, Account
   Takeover, Social Media, Financial Scam, App Installed, Malware, Lost Device, Unauthorised Activity, Data
