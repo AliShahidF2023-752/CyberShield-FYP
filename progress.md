@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 45 (post-reset #4): CLEAN PASS (counter →45).** Org culture departments tab (W-62):
+  department dropdown. **Baseline 635/2.**
 - **Iteration 44 (post-reset #4): CLEAN PASS (counter →44).** My twin dimension detail (W-42):
   three kinds side by side + evidence history. **Baseline 635/2.**
 - **Iteration 43 (post-reset #4): CLEAN PASS (counter →43).** My learning paths (W-45): guided
