@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 50 (post-reset #3): CLEAN PASS (counter →50).** Resilience Journey full flow for the NEW
+  USER (W-49/50/51): /my/journey → SMS input → suspicious bank SMS → analyse "Likely malicious · high
+  confidence" + 4 verified indicators + missing evidence + verify-safely guidance → stages advanced
+  discover→analyse→teach→practise→defend→improve (independent, skippable per spec 6.1) → case at
+  'improve', 3 resilience_case evidence rows. **Baseline 634/2.**
 - **Iteration 49 (post-reset #3): CLEAN PASS (counter →49).** Scenario player + debrief for the NEW
   USER (W-48): /my/scenarios → "Urgent voice note from a 'family member' needing money" (difficulty
   3/5, voice_transcript) → "Safe practice — a rendered mock inside CyberShield. Nothing is sent
