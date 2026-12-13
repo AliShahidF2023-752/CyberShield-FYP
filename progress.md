@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 303 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →303).** Gamification: points,
+  levels, streaks, challenges, N-7 wording. **Baseline 635/2.**
 - **Iteration 302 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →302).** Path enrolment:
   "Enrolled in this path" + items listed. **Baseline 635/2.**
 - **Iteration 301 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →301).** Path detail: Beginner
