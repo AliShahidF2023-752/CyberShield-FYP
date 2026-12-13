@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 97 (post-reset #4): CLEAN PASS (counter →97).** Org employees: consent required +
+  department filters. **Baseline 635/2.**
 - **Iteration 96 (post-reset #4): CLEAN PASS (counter →96).** Org admin dashboard (W-61):
   security overview + metrics. **Baseline 635/2.**
 - **Iteration 95 (post-reset #4): CLEAN PASS (counter →95).** My twin dimension detail (W-42):
