@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 2 (post-reset #3): BUG FOUND+FIXED — topic exams missing (counter →0).** Only the baseline
+  assessment was seeded; spec 5.2 requires "Topic exams per category". **Fix**: `select_questions()` now
+  supports a `dimensions` rule; `seed_assessments.py` seeds 9 topic exams (one per category A–I, 4 questions
+  each, pass_mark 70); live DB backfilled; regression test added. Baseline 634/2. Commit 3264308.
+  (Also fixed earlier this iteration: dashboard recommendations now actionable links, commit 0bc8f21.)
 - **Iteration 1 (post-reset #3): CLEAN PASS (counter →1).** Baseline assessment for the NEW USER
   (iter11test): /my/assessments → "CyberShield Starting Snapshot" (correct disclaimer) → 26 questions →
   submit → 26/26 scored → Twin 13/13 dimensions, 26 evidence items (assessment_answer), readiness 76
