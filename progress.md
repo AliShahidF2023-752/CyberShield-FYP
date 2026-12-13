@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 6 (post-reset #3): CLEAN PASS (counter →6).** Resilience Journey for the NEW USER
+  (W-49/50): submitted suspicious URL → analysis "Likely malicious · medium confidence" → verified
+  indicators (urgency language, verification link language, bank impersonation) → "Missing evidence:
+  Sender information not provided" → "Verify safely" guidance (contact through official website/phone,
+  not links). Journey analyse stage works for a fresh account. **Baseline 634/2.**
 - **Iteration 5 (post-reset #3): CLEAN PASS (counter →5).** Scenario play for the NEW USER (W-47/48):
   /my/scenarios → "Urgent voice note from a 'family member'" (difficulty 3/5, voice_transcript) → safe
   action chosen → debrief "1 of 1 decisions were safe", "Voice cloning can fake trusted voices; always
