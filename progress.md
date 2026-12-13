@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 2 (post-reset #3): CLEAN PASS (counter →2).** Twin dimension detail (W-42):
+  /my/twin/phishing_recognition → score 83 "Strong" confidence medium, three kinds side-by-side
+  (KNOWLEDGE 83.5 / BEHAVIOUR Not observed / PRACTICE Not observed — spec 4.6, never a single number),
+  evidence history (6 rows, user can see every row — not a hidden surveillance profile), export,
+  illustrative disclaimer. **Baseline 634/2.**
 - **Iteration 1 (post-reset #3): CLEAN PASS (counter →1).** Topic exam end-to-end: /my/assessments →
   "Advanced and Emerging Threats" topic exam → 48 radios (12 questions × 4, 3 dimensions × 4) → submit →
   12/12 scored → "Passed · best attempt" → per-dimension breakdown. Topic exams work (N3). **Baseline 634/2.**
