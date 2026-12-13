@@ -339,16 +339,22 @@ export default function JourneyPage() {
 
           {/* Stage advance + recommendations */}
           <div className="mt-4 flex flex-wrap gap-2">
-            {STAGES.filter((s) => STAGES.indexOf(s) > STAGES.indexOf(currentStage as never)).map(
-              (s) => (
-                <button
-                  key={s}
-                  onClick={() => void advance(s)}
-                  className="rounded border border-border bg-card px-3 py-1.5 text-sm hover:bg-canvas"
-                >
-                  Go to {s}
-                </button>
-              )
+            {currentStage !== "closed" &&
+              STAGES.filter((s) => STAGES.indexOf(s) > STAGES.indexOf(currentStage as never)).map(
+                (s) => (
+                  <button
+                    key={s}
+                    onClick={() => void advance(s)}
+                    className="rounded border border-border bg-card px-3 py-1.5 text-sm hover:bg-canvas"
+                  >
+                    Go to {s}
+                  </button>
+                ),
+              )}
+            {currentStage === "closed" && (
+              <p className="text-sm text-[var(--muted-foreground)]">
+                This journey is complete. Start a new one to keep improving.
+              </p>
             )}
             {/* IMPROVE stage: complete the journey (write evidence + close) */}
             {currentStage === "improve" && !improveResult && (
