@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 1 (post-reset #3): CLEAN PASS (counter →1).** New-user flow end-to-end: registered
+  (iter11test@example.com) → Mailpit verification email → /verify-email token → "Email verified" → login →
+  personal dashboard "Test Individual", Twin 0/13 (fresh), "Check something suspicious" primary action,
+  explainable recommendation ("Take the short topic assessment — Why: phishing recognition not assessed").
+  Onboarding → personal dashboard correct (W-40/41). **Baseline 633/2 held.**
 - **Iteration 11: BUG FOUND+FIXED — login page used old positioning (counter →0).** The login page
   subtitle still said "Cybersecurity awareness for your organisation" (OLD product positioning). Spec 1.4
   mandates the new tagline everywhere. **Fix**: changed to "Beyond Awareness. Towards Cyber Resilience."
