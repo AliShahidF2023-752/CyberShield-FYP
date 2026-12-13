@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 29 (post-reset #3): CLEAN PASS (counter →29).** Learning Center for the NEW USER (W-43):
+  /my/learning → "9 categories · 21 courses or follow a learning path →" + category filters (A Fundamentals
+  through I Organisational Cybersecurity) + course cards. Learning Center renders correctly with all
+  9 categories + 21 courses. **Baseline 634/2.**
 - **Iteration 28 (post-reset #3): CLEAN PASS (counter →28).** Twin page for the NEW USER after activity
   (W-41/42): /my/twin → "13 of 13 dimensions assessed · 45 evidence items", readiness 75 "Strong",
   "Export my Twin evidence (JSON)", illustrative disclaimer, Strengths list (AI/deepfake 80 medium,
