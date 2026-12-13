@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 94 (post-reset #4): CLEAN PASS (counter →94).** My learning paths (W-45): guided
+  sequences + enrol. **Baseline 635/2.**
 - **Iteration 93 (post-reset #4): CLEAN PASS (counter →93).** My scanner (W-22): rate limit +
   salted hashes + "What we check". **Baseline 635/2.**
 - **Iteration 92 (post-reset #4): CLEAN PASS (counter →92).** My assistant (W-23): N-5 badge +
