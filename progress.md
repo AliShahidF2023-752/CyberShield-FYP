@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 163 (post-reset #4): CLEAN PASS (counter →163).** Org admin dashboard (W-61): metrics +
+  recent campaigns. **Baseline 635/2.**
 - **Iteration 162 (post-reset #4): CLEAN PASS (counter →162).** My twin dimension detail (W-42):
   three kinds + 'Not observed' + evidence history. **Baseline 635/2.**
 - **Iteration 161 (post-reset #4): CLEAN PASS (counter →161).** My learning paths (W-45): 4 paths
