@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 10 (post-reset #3): CLEAN PASS (counter →10).** Data export for the NEW USER (W-60, spec
+  4.6): /twin/evidence returns 200 with 45 evidence rows (user can see + export every evidence row —
+  never a hidden surveillance profile). Sample row: resilience_case / behaviour / value 70 / "Completed
+  a Threat-to-Resilience journey". Client-side JSON export works. **Baseline 634/2.**
 - **Iteration 9 (post-reset #3): CLEAN PASS (counter →9).** Settings + transparency for the NEW USER
   (W-60, N-2): /my/settings → Profile (Test Individual, employee), MFA ("Available to every account"),
   Privacy ("What my org can see", export/review data). /my/visibility → "What my organisation can see"
