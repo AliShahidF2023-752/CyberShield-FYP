@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 15 (post-reset #3): CLEAN PASS (counter →15).** Certificate issue + verify for the NEW
+  USER (W-58/59, spec 5.5): issued COMPETENCY certificate via API (201, verification_code
+  0Ht8_9PCAmNy4gdbcSD_Og) → /verify/{code} shows "✅ Valid certificate", Title "Baseline Assessment",
+  Type "Competency", Issued date, N-8 disclaimer ("not a professional accreditation"). Full certificate
+  lifecycle (issue → public verify) works for a fresh account. **Baseline 634/2.**
 - **Iteration 14 (post-reset #3): CLEAN PASS (counter →14).** Certificate verification page (W-59, spec
   5.5): /verify/{code} is a PUBLIC page (no login required). Invalid code → "❌ No certificate found with
   this code." + N-8 disclaimer ("This certificate records completion of CyberShield training. It is not a
