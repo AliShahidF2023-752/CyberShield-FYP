@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 3 (post-reset #3): CLEAN PASS (counter →3).** Learning path enrolment (W-45) for the NEW
+  USER: /my/learning/paths → "Beginner Personal Safety" (3 items) → path detail → "Enrol in this path" →
+  "Enrolled in this path." → ordered items (Safe Browsing Basics, Credential Hygiene, Recognising Phishing
+  Links). Path enrolment works. **Baseline 634/2.**
 - **Iteration 2 (post-reset #3): CLEAN PASS (counter →2).** Twin dimension detail (W-42):
   /my/twin/phishing_recognition → score 83 "Strong" confidence medium, three kinds side-by-side
   (KNOWLEDGE 83.5 / BEHAVIOUR Not observed / PRACTICE Not observed — spec 4.6, never a single number),
