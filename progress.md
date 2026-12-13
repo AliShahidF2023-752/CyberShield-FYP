@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 4 (post-reset #3): CLEAN PASS (counter →4).** Lesson completion writes twin evidence (NEW
+  USER): completed "How Attackers Use AI" lesson → knowledge check answered → lesson_complete evidence
+  written (2 lesson_complete rows, up from 0). Twin evidence: 40 total (38 assessment_answer + 2
+  lesson_complete). Lesson → Twin works for a fresh account. **Baseline 634/2.**
 - **Iteration 3 (post-reset #3): CLEAN PASS (counter →3).** Learning path enrolment (W-45) for the NEW
   USER: /my/learning/paths → "Beginner Personal Safety" (3 items) → path detail → "Enrol in this path" →
   "Enrolled in this path." → ordered items (Safe Browsing Basics, Credential Hygiene, Recognising Phishing
