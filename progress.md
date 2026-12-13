@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 70 (post-reset #3): CLEAN PASS (counter →70).** Platform organisations:
+  /platform/organisations → "Client organisations" + 3 orgs + table. **Baseline 634/2.**
 - **Iteration 69 (post-reset #3): CLEAN PASS (counter →69).** Platform study management (W-68, N14):
   /platform/study → "Study Mode (Evaluation)" + pseudonymous + analysis refuses synthetic. **Baseline 634/2.**
 - **Iteration 68 (post-reset #3): CLEAN PASS (counter →68).** Platform content management (W-66):
