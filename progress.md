@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 24 (post-reset #3): CLEAN PASS (counter →24).** Reset password page (W-39):
+  /reset-password → "Reset your password" + "Enter your work email and we will send you a secure reset
+  link." + Email input + "Send reset link" + "Back to sign in". The login page "Forgot password?" link
+  correctly points to /reset-password. Reset password flow present. **Baseline 634/2.**
 - **Iteration 23 (post-reset #3): CLEAN PASS (counter →23).** Login page (W-39): /login → tagline "Beyond
   Awareness. Towards Cyber Resilience." (fixed in iteration 11) + "Local AI only — no company data leaves
   this machine." + Email/Password/Forgot password?/Sign in + "No account? Create one". Login page correct
