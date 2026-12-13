@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 340 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →340).** MFA setup: TOTP secret,
+  recovery codes, confirmation. **Baseline 635/2.**
 - **Iteration 339 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →339).** Verify email: missing
   token error state. **Baseline 635/2.**
 - **Iteration 338 (post-reset #4): CLEAN PASS (counter →338).** 404 page: page not found + go to login.
