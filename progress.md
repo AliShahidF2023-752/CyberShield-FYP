@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 26 (post-reset #3): CLEAN PASS (counter →26).** Context switcher (N15) for the NEW USER:
+  the ContextSwitcher component returns null when memberships is empty ("Personal-only users get [] and
+  see nothing"). The new user is an individual with no org, so no context switcher is shown — CORRECT
+  behavior (spec 3.1: individuals with no organisation see only the personal context). **Baseline 634/2.**
 - **Iteration 25 (post-reset #3): CLEAN PASS (counter →25).** Verify email page (W-37): /verify-email?token=...
   handles invalid token gracefully (validation message + "Back to sign in", no crash). Valid token flow
   verified in iteration 1 (new user → Mailpit → /verify-email → "Email verified"). **Baseline 634/2.**
