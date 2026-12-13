@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 33 (post-reset #3): CLEAN PASS (counter →33).** Toolkit history for the NEW USER (W-55):
+  saving the password strength check wrote tool_use evidence (1 row: dimension password_security, value
+  60 — spec 4.4 tool_use weight 0.2 value 60). Toolkit tool use → Twin evidence works. **Baseline 634/2.**
 - **Iteration 32 (post-reset #3): CLEAN PASS (counter →32).** Password strength tool for the NEW USER
   (W-55): /my/toolkit → Password Strength Education → typed passphrase → "Very strong" + "Save this check
   to my toolkit history". Browser-only (never sent to server). **Baseline 634/2.**
