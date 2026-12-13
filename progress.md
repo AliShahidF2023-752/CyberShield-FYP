@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 8 (post-reset #2): CLEAN PASS (counter →8).** Incident Companion (W-52/53): guided
+  workflow through all 8 states (Understand/Assess/Prioritise/Guide/Secure/Verify/Document/Educate) +
+  Export record (PDF) + Share with org security (opt-in) + N-6 disclaimer + N-5 local badge.
+  **Baseline 633/2 held.**
 - **Iteration 7 (post-reset #2): CLEAN PASS (counter →7).** Landing/About (W-35): tagline "Beyond
   Awareness. Towards Cyber Resilience.", "What CyberShield is" + "What CyberShield is NOT" (all 8 items:
   not antivirus/EDR/SIEM/pen-testing/vuln-exploitation/network-monitoring/replacement for responders/no
