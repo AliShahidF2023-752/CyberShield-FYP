@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 57 (post-reset #3): CLEAN PASS (counter →57).** Dashboard for the NEW USER (W-41):
+  /my/dashboard → "My Cyber Resilience" + "Check something suspicious" primary action + Twin 73
+  "Developing" + disclaimer + "Recommended next actions" with reasons. **Baseline 634/2.**
 - **Iteration 56 (post-reset #3): CLEAN PASS (counter →56).** Notifications for the NEW USER (W-60):
   /my/notifications → "Campaign results, risk alerts, training reminders and policy changes" + filters
   + "No notifications." empty state. **Baseline 634/2.**
