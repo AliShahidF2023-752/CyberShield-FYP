@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 51 (post-reset #3): CLEAN PASS (counter →51).** Incident Companion guided workflow for
+  the NEW USER (W-52/53): /my/incidents → "Suspicious Link Clicked" → Open → 8 workflow states →
+  advanced to "educate" (API confirms) + Export record + Share with org security (opt-in) + Timeline.
+  N-6 disclaimer rendered. **Baseline 634/2.**
 - **Iteration 50 (post-reset #3): CLEAN PASS (counter →50).** Resilience Journey full flow for the NEW
   USER (W-49/50/51): /my/journey → SMS input → suspicious bank SMS → analyse "Likely malicious · high
   confidence" + 4 verified indicators + missing evidence + verify-safely guidance → stages advanced
