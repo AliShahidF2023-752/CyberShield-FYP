@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 48 (post-reset #3): CLEAN PASS (counter →48).** Assessment player + result for the NEW
+  USER (W-46): /my/assessments → Take assessment → "Advanced and Emerging Threats" topic exam → 12
+  questions → Result 100, "12 of 12 correct · Passed · best attempt" + by-dimension breakdown +
+  disclaimer. Server scoring works. **Baseline 634/2.**
 - **Iteration 47 (post-reset #3): CLEAN PASS (counter →47).** Learning paths for the NEW USER (W-45):
   /my/learning/paths → "Guided sequences of courses and lessons. Enrol in a path to work through it in
   order." + Beginner Personal Safety (3 items), Phishing and Scams (4 items). **Baseline 634/2.**
