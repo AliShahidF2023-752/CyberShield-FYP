@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 440 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →440).** Incident page: 11 types,
+  N-5/N-6. **Baseline 635/2.**
 - **Iteration 439 (post-reset #4): CLEAN PASS (counter →439).** Session expiry: 30-min auto-signout
   (correct behavior). **Baseline 635/2.**
 - **Iteration 438 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →438).** Journey page: 27 journeys,
