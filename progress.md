@@ -12,6 +12,12 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 2 (post-reset #3): BUG FOUND+FIXED — dashboard recommendations not actionable (counter →0).**
+  "Recommended next actions" rendered as non-clickable text; spec 1.2a requires every recommendation to
+  link to its target. **Fix**: backend adds `href` per kind (assessment→/my/assessments, lesson→/my/learning,
+  toolkit→/my/toolkit, playbook→/my/incidents, scenario→/my/scenarios); RecommendationOut exposes href;
+  MyDashboardPage renders the title as an `<a>`. Verified: "Take the short topic assessment" → /my/assessments.
+  Commit 0bc8f21. (Iteration 1 post-reset was a clean pass.)
 - **Iteration 1 (post-reset #3): CLEAN PASS (counter →1).** New-user flow end-to-end: registered
   (iter11test@example.com) → Mailpit verification email → /verify-email token → "Email verified" → login →
   personal dashboard "Test Individual", Twin 0/13 (fresh), "Check something suspicious" primary action,
