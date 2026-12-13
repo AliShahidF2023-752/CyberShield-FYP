@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 11 (post-reset #3): CLEAN PASS (counter →11).** MFA setup for the NEW USER (W-39, N-9):
+  /my/settings → "Set up MFA" → TOTP secret shown once + otpauth:// URI → generated valid TOTP code →
+  submitted → "MFA is enabled on this account." N-9 (MFA available to every account) works for a fresh
+  individual account. **Baseline 634/2.**
 - **Iteration 10 (post-reset #3): CLEAN PASS (counter →10).** Data export for the NEW USER (W-60, spec
   4.6): /twin/evidence returns 200 with 45 evidence rows (user can see + export every evidence row —
   never a hidden surveillance profile). Sample row: resilience_case / behaviour / value 70 / "Completed
