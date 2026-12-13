@@ -54,11 +54,42 @@ async def select_questions(
     """
     rules = definition.question_selection_rules_json or {}
     per_dimension = int(rules.get("per_dimension", 0))
+    # Topic exams (spec 5.2): a fixed list of dimensions, `per_dimension` each.
+    dimensions_rule = rules.get("dimensions") or []
 
     base = select(QuestionBank).where(
         QuestionBank.active.is_(True),
         QuestionBank.status == QuestionStatus.REVIEWED,
     )
+
+    if dimensions_rule:
+        picked: list[QuestionBank] = []
+        chosen_ids = set()
+        for dimension in dimensions_rule:
+            chosen_for_dim = []
+            candidates = (form, QuestionForm.NONE, QuestionForm.A, QuestionForm.B)
+            seen_forms = set()
+            for preferred in candidates:
+                if len(chosen_for_dim) >= per_dimension:
+                    break
+                if preferred in seen_forms:
+                    continue
+                seen_forms.add(preferred)
+                q_result = await session.execute(
+                    base.where(
+                        QuestionBank.twin_dimension == dimension,
+                        QuestionBank.form == preferred,
+                    ).order_by(QuestionBank.id)
+                )
+                for row in q_result.scalars():
+                    if row.id in chosen_ids:
+                        continue
+                    chosen_for_dim.append(row)
+                    chosen_ids.add(row.id)
+                    if len(chosen_for_dim) >= per_dimension:
+                        break
+            picked.extend(chosen_for_dim)
+        return picked
 
     if per_dimension > 0 and definition.twin_dimensions_json:
         picked: list[QuestionBank] = []

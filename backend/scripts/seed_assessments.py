@@ -561,10 +561,86 @@ async def seed_assessments() -> None:
             )
         )
 
+        # Topic exams (spec 5.2): one per learning category, 4 questions each.
+        # Category -> the twin dimensions that category targets (mirrors the
+        # Learning Center category -> dimension mapping).
+        TOPIC_EXAMS = [
+            (
+                "topic-fundamentals",
+                "Cyber Security Fundamentals",
+                ["phishing_recognition", "social_engineering_awareness",
+                 "email_security", "browser_web_safety"],
+            ),
+            (
+                "topic-phishing",
+                "Phishing and Social Engineering",
+                ["phishing_recognition", "social_engineering_awareness",
+                 "financial_fraud_awareness", "ai_deepfake_threat_awareness"],
+            ),
+            (
+                "topic-accounts",
+                "Password and Account Security",
+                ["password_security", "authentication_mfa", "cloud_account_security"],
+            ),
+            (
+                "topic-browser",
+                "Internet and Browser Safety",
+                ["browser_web_safety", "email_security", "mobile_security"],
+            ),
+            (
+                "topic-mobile",
+                "Mobile Security",
+                ["mobile_security", "authentication_mfa", "privacy_social_media"],
+            ),
+            (
+                "topic-fraud",
+                "Financial and Online Fraud",
+                ["financial_fraud_awareness", "phishing_recognition",
+                 "social_engineering_awareness"],
+            ),
+            (
+                "topic-privacy",
+                "Privacy and Digital Identity",
+                ["privacy_social_media", "cloud_account_security", "browser_web_safety"],
+            ),
+            (
+                "topic-advanced",
+                "Advanced and Emerging Threats",
+                ["ai_deepfake_threat_awareness", "phishing_recognition",
+                 "social_engineering_awareness"],
+            ),
+            (
+                "topic-incident",
+                "Incident Response and Recovery",
+                ["incident_response_preparedness", "backup_recovery",
+                 "cloud_account_security"],
+            ),
+        ]
+        for slug, name, dims in TOPIC_EXAMS:
+            session.add(
+                AssessmentDefinition(
+                    id=uuid.uuid4(),
+                    name=name,
+                    slug=slug,
+                    type=AssessmentType.TOPIC,
+                    description=(
+                        f"A short topic exam covering {name.lower()}. It measures your "
+                        "knowledge in this area; a score is not a technical security rating."
+                    ),
+                    question_selection_rules_json={"dimensions": dims, "per_dimension": 4},
+                    time_limit_minutes=8,
+                    pass_mark=70,
+                    twin_dimensions_json=dims,
+                    status=QuestionStatus.REVIEWED,
+                    active=True,
+                )
+            )
+
         await session.commit()
         count = len(list((await session.execute(select(QuestionBank))).scalars()))
         print(f"Question bank seeded: {count} questions across {len(DIMENSIONS)} dimensions.")
         print("Baseline assessment definition created.")
+        print(f"Topic exams created: {len(TOPIC_EXAMS)}.")
 
 
 def main() -> None:

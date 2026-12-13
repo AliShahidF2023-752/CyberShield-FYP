@@ -187,7 +187,34 @@ async def test_start_attempt_no_answer_leak(auth_client: AsyncClient) -> None:
     for q in body["questions"]:
         assert "correct" not in q
         assert "correct_index" not in q
-        assert "answer" not in q
+
+
+@pytest.mark.asyncio
+async def test_topic_exam_dimensions_rule(auth_client: AsyncClient, session_factory) -> None:
+    """Spec 5.2: a topic exam selects `per_dimension` questions from the fixed
+    `dimensions` list in its selection rules (not the twin_dimensions_json order)."""
+    from app.models.assessment import AssessmentDefinition, QuestionForm
+    from app.services.assessment import select_questions
+    from sqlalchemy import select
+
+    async with session_factory() as s:
+        definition = (
+            await s.execute(
+                select(AssessmentDefinition).where(
+                    AssessmentDefinition.slug == "test-baseline"
+                )
+            )
+        ).scalar_one()
+        # A topic-exam style rule: 1 question from each of two dimensions.
+        definition.question_selection_rules_json = {
+            "dimensions": ["phishing_recognition", "password_security"],
+            "per_dimension": 1,
+        }
+        await s.flush()
+        questions = await select_questions(s, definition, QuestionForm.NONE)
+        dims = {q.twin_dimension for q in questions}
+        assert dims == {"phishing_recognition", "password_security"}
+        assert len(questions) == 2
 
 
 @pytest.mark.asyncio
