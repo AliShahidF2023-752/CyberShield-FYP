@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 6 (post-reset #2): CLEAN PASS (counter →6).** Settings (W-60): Profile, MFA (TOTP "Available
+  to every account" N-9), Privacy, context switcher (personal + org), data export. "What my organisation
+  can see" (N-2 transparency, /my/visibility): data-class table (Org training completion → manager/admin
+  since join), policy version v1, explicit note personal submissions never visible unless shared.
+  **Baseline 633/2 held.**
 - **Iteration 5 (post-reset #2): CLEAN PASS (counter →5).** Privacy boundary (N-1): browser — admin sees
   0 personal cases/incidents/toolkit runs (own-scoped); test suite `test_privacy_boundary_other_user_cannot_see`
   (cross-user 404), `test_list_cases_only_own`, `test_content_never_stored_plaintext` pass (20 case/twin
