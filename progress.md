@@ -12,6 +12,17 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 42–43: Resilience Journey (FYP signature feature) end-to-end (counter 26→28).**
+  Iteration 42: Discover (paste fraudulent banking SMS) → Analyse ("Likely malicious · high
+  confidence"; verified indicators urgency/account-blocked/verification-link/bank-impersonation;
+  Missing evidence "Sender information not provided"; Verify safely via official channel; Limitations
+  "Cannot verify sender authenticity" — matches the spec 6.1 output schema). Case saved (input_type
+  sms), stage buttons Go to teach/practise/defend/improve + New journey; resumable, stages
+  independent. Iteration 43: stage-order enforcement verified ("Invalid stage transition: practise
+  -> improve" — cannot skip to Improve, spec 6.1); correct order practise → defend → improve;
+  "Complete journey" → **"What changed": "Your readiness index moved from 69 to 69 after completing
+  this journey. The affected dimensions were updated in your Twin."** + illustrative-index
+  disclaimer; Twin evidence updated via EvidenceService. **Baseline 631/2 + E2E 6/6 held.**
 - **Iteration 41: clean pass (counter 25→26).** Audit Log (/admin/audit): "Append-only trail —
   entries cannot be edited or deleted" + Export CSV/JSON + rows (Time/Actor/Action/Resource/Detail)
   with auth.login entries. MFA setup (W-39, N-9): TOTP secret shown once + otpauth:// URI + 8
