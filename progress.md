@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 278 (post-reset #4): CLEAN PASS (counter →278).** Journey Practise stage: skippable,
+  stage-independent. **Baseline 635/2.**
 - **Iteration 277 (post-reset #4): CLEAN PASS (counter →277).** Journey Teach stage: resumable
   stepper + stage progression buttons. **Baseline 635/2.**
 - **Iteration 276 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →276).** Threat-to-Resilience
