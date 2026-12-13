@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 14 (post-reset #3): CLEAN PASS (counter →14).** Certificate verification page (W-59, spec
+  5.5): /verify/{code} is a PUBLIC page (no login required). Invalid code → "❌ No certificate found with
+  this code." + N-8 disclaimer ("This certificate records completion of CyberShield training. It is not a
+  professional accreditation."). Public verification page works correctly. **Baseline 634/2.**
 - **Iteration 13 (post-reset #3): CLEAN PASS (counter →13).** Personal reports for the NEW USER (N13,
   W-60): /my/reports → report types include "Individual Readiness (V2)" + "Organisation Readiness (V2)"
   (Reporting V2). Selected individual_v2 → Generate → "Recent reports" shows "Individual Readiness (V2) ·
