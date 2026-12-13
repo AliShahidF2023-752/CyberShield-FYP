@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 199 (post-reset #4): CLEAN PASS (counter →199).** Personal dashboard (W-41): index +
+  disclaimer + recommendations with reasons. (Also re-checked: unauthenticated /mfa/setup renders
+  the 404 guard — MFA is only reachable in-auth.) **Baseline 635/2.**
 - **Iteration 198 (post-reset #4): CLEAN PASS (counter →198).** Access denied / 404 page: not-found
   error state. **Baseline 635/2.**
 - **Iteration 197 (post-reset #4): CLEAN PASS (counter →197).** Session expired page: security
