@@ -12,6 +12,12 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 9 (post-reset #3): CLEAN PASS (counter →9).** Settings + transparency for the NEW USER
+  (W-60, N-2): /my/settings → Profile (Test Individual, employee), MFA ("Available to every account"),
+  Privacy ("What my org can see", export/review data). /my/visibility → "What my organisation can see"
+  with N-2 transparency text ("exactly which data classes your organisation can see, which roles, since
+  when. Your personal submissions are never visible unless you explicitly share"), Policy version v1,
+  data-class table. Settings + N-2 work. **Baseline 634/2.**
 - **Iteration 8 (post-reset #3): CLEAN PASS (counter →8).** Gamification for the NEW USER (W-58):
   /my/progress → Level 1 Novice, 0 lifetime points, 100 to level 2, 0-day streak, 1 freeze/week, N-7 copy
   "Points reward demonstrated learning and improvement — not speed or volume". Badges tab: 0 of 14 earned,
