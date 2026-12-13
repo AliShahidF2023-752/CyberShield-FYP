@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 46 (post-reset #3): CLEAN PASS (counter →46).** Twin dimension detail for the NEW USER
+  (W-42): /my/twin → Phishing recognition detail → "73 · Developing · confidence medium" + disclaimer +
+  KNOWLEDGE 82.9 / BEHAVIOUR 60 / PRACTICE "Not observed" (spec 4.6: three kinds side by side) +
+  Evidence history (8) + Export. **Baseline 634/2.**
 - **Iteration 45 (post-reset #3): CLEAN PASS (counter →45).** Achievements/progress for the NEW USER
   (W-58): /my/progress → "Points reward demonstrated learning and improvement — not speed or volume."
   (N-7) + Level 1 Novice + streak (1 freeze/week) + Challenges + Badges + Certificates tabs. Note: the
