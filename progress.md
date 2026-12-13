@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 302 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →302).** Path enrolment:
+  "Enrolled in this path" + items listed. **Baseline 635/2.**
 - **Iteration 301 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →301).** Path detail: Beginner
   Personal Safety 3 items + enrol button. **Baseline 635/2.**
 - **Iteration 300 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →300).** Learning Paths: 4 seeded
