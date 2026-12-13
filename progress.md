@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 238 (post-reset #4): CLEAN PASS (counter →238).** Verify certificate (W-59): invalid
+  code error + N-8 disclaimer. **Baseline 635/2.**
 - **Iteration 237 (post-reset #4): CLEAN PASS (counter →237).** Accept invitation (W-38): consent
   screen + policy v1 data classes. **Baseline 635/2.**
 - **Iteration 236 (post-reset #4): CLEAN PASS (counter →236).** Verify email (W-37): error state for
