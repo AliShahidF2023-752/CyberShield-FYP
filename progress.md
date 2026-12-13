@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 67 (post-reset #3): CLEAN PASS (counter →67).** Platform admin portal (W-66, N12):
+  /platform/dashboard → "Platform Console" + "Aggregates only — no personal data" + 3 Companies + 40
+  Employees + 13 Campaigns. **Baseline 634/2.**
 - **Iteration 66 (post-reset #3): CLEAN PASS (counter →66).** MFA setup (W-39, N-9): /my/settings →
   TOTP + "Available to every account" + "MFA is enabled". **Baseline 634/2.**
 - **Iteration 65 (post-reset #3): CLEAN PASS (counter →65).** Email verification page (W-37):
