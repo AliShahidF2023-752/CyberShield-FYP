@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 1 (post-reset #3): CLEAN PASS (counter →1).** Baseline assessment for the NEW USER
+  (iter11test): /my/assessments → "CyberShield Starting Snapshot" (correct disclaimer) → 26 questions →
+  submit → 26/26 scored → Twin 13/13 dimensions, 26 evidence items (assessment_answer), readiness 76
+  "Strong". Baseline → Twin evidence works end-to-end for a fresh account. **Baseline 633/2 held.**
 - **Iteration 2 (post-reset #3): BUG FOUND+FIXED — dashboard recommendations not actionable (counter →0).**
   "Recommended next actions" rendered as non-clickable text; spec 1.2a requires every recommendation to
   link to its target. **Fix**: backend adds `href` per kind (assessment→/my/assessments, lesson→/my/learning,
