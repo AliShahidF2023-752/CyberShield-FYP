@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 30 (post-reset #3): CLEAN PASS (counter →30).** Scenario library for the NEW USER (W-47):
+  /my/scenarios → "Simulation Laboratory" + "Safe practice scenarios — rendered mocks inside CyberShield,
+  fictional organisations only." + "All (26)" + category filters (AI voice impersonation (2),
+  business_email_compromise (2), Deepfake awareness (2), Fake banking SMS (2)...). 26 scenarios across
+  13 categories present. **Baseline 634/2.**
 - **Iteration 29 (post-reset #3): CLEAN PASS (counter →29).** Learning Center for the NEW USER (W-43):
   /my/learning → "9 categories · 21 courses or follow a learning path →" + category filters (A Fundamentals
   through I Organisational Cybersecurity) + course cards. Learning Center renders correctly with all
