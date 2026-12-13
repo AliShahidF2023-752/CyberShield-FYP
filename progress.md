@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 3 (post-reset #2): CLEAN PASS (counter →3).** Gamification (W-58): Level 1 Novice,
+  lifetime points, streak with weekly freeze (N-7), challenges, Badges + Certificates tabs; issued a
+  Course certificate (code JMo36HsU_JtF7DoCMEyJ2w). Certificate verification (W-59): public /verify/{code}
+  → "Valid certificate" + title/type/date + exact N-8 disclaimer ("This certificate records completion
+  of CyberShield training. It is not a professional accreditation."). **Baseline 633/2 held.**
 - **Iterations 1–2 (post-reset #2): consecutive clean passes (counter 0→2).** Iteration 1: AI
   Cybersecurity Assistant (W-23) — local-processing badge, RAG answer with citations (phishing_policy.md,
   security_faq.md, password_security.md), "Start a Resilience Journey" reachability link, refusal
