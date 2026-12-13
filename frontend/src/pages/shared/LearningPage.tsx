@@ -19,7 +19,8 @@ interface Course {
   title: string;
   slug: string;
   summary: string;
-  category?: string;
+  category_code?: string | null;
+  category_name?: string | null;
   difficulty?: number;
   estimated_minutes?: number;
 }
@@ -57,7 +58,7 @@ export default function LearningPage() {
     );
 
   const filtered = filter
-    ? courses.filter((c) => (c.category || "").toLowerCase() === filter.toLowerCase())
+    ? courses.filter((c) => (c.category_code || "").toUpperCase() === filter.toUpperCase())
     : courses;
 
   return (
@@ -101,6 +102,11 @@ export default function LearningPage() {
             className="flex flex-col rounded-card border border-border bg-card p-4"
           >
             <h2 className="font-medium text-navy">{course.title}</h2>
+            {course.category_name && (
+              <p className="mt-0.5 text-xs uppercase tracking-wide text-[var(--muted-foreground)]">
+                {course.category_name}
+              </p>
+            )}
             <p className="mt-1 flex-1 text-sm text-[var(--muted-foreground)]">{course.summary}</p>
             {course.estimated_minutes != null && (
               <p className="mt-2 text-xs text-[var(--muted-foreground)]">
