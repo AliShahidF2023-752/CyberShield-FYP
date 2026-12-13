@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 515 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →515).** Progress page: N-7 no
+  gaming, levels, points, streaks. **Baseline 635/2.**
 - **Iteration 514 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →514).** Visibility page: N-2
   transparency, data classes. **Baseline 635/2.**
 - **Iteration 513 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →513).** Settings page: profile,
