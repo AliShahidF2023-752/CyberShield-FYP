@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 240 (post-reset #4): CLEAN PASS (counter →240).** Access denied / 404 page: not-found
+  error state. **Baseline 635/2.**
 - **Iteration 239 (post-reset #4): CLEAN PASS (counter →239).** Session expired page: security
   message + re-auth prompt. **Baseline 635/2.**
 - **Iteration 238 (post-reset #4): CLEAN PASS (counter →238).** Verify certificate (W-59): invalid
