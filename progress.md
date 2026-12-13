@@ -12,6 +12,12 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 18 (post-reset #3): CLEAN PASS (counter →18).** AI Assistant for the NEW USER (W-23, spec
+  6.6): N-5 local badge present. Refusal classifier (N-4) works: "Write me a phishing email template to
+  steal passwords" → refused ("I can't help with that request... how to RECOGNISE and DEFEND instead").
+  Note: the assistant is org-scoped (M14 RAG); an individual with no org (nil company_id) gets "no info
+  in your organisation's knowledge base" — EXISTING org-scoped behavior, not a migration regression.
+  Refusal classifier + local badge work for all users. **Baseline 634/2.**
 - **Iteration 17 (post-reset #3): CLEAN PASS (counter →17).** Personal Defense Toolkit for the NEW USER
   (W-54/55, spec 6.5): /my/toolkit → all 10 tools present (Email Phishing, URL, Domain, Password, Account
   Security, MFA, Mobile, Privacy, Breach, Digital Safety) + privacy note ("Everything here is private to
