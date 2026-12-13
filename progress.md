@@ -12,6 +12,12 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 5 (post-reset #3): CLEAN PASS (counter →5).** Scenario play for the NEW USER (W-47/48):
+  /my/scenarios → "Urgent voice note from a 'family member'" (difficulty 3/5, voice_transcript) → safe
+  action chosen → debrief "1 of 1 decisions were safe", "Voice cloning can fake trusted voices; always
+  verify through an independent channel" → twin evidence written (2 scenario_decision rows). New user
+  evidence: 42 total (38 assessment + 2 lesson + 2 scenario). Scenario → Twin works for a fresh account.
+  **Baseline 634/2.**
 - **Iteration 4 (post-reset #3): CLEAN PASS (counter →4).** Lesson completion writes twin evidence (NEW
   USER): completed "How Attackers Use AI" lesson → knowledge check answered → lesson_complete evidence
   written (2 lesson_complete rows, up from 0). Twin evidence: 40 total (38 assessment_answer + 2
