@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 39 (post-reset #3): CLEAN PASS (counter →39).** Data Breach Response tool for the NEW
+  USER (W-55, toolkit tool 9): /my/toolkit → Data Breach Response Guidance → "A decision tree for
+  responding to a data breach. The optional breach-service range check is disabled by default." + N-5
+  privacy note. **Baseline 634/2.**
 - **Iteration 38 (post-reset #3): CLEAN PASS (counter →38).** MFA Security Guide tool for the NEW USER
   (W-55, toolkit tool 6): /my/toolkit → MFA Security Guide → "Compare SMS, authenticator apps, passkeys
   and hardware keys for multi-factor authentication." **Baseline 634/2.**
