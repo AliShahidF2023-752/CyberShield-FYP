@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 22 (post-reset #3): CLEAN PASS (counter →22).** Registration page (W-36): /register →
+  tagline "CyberShield — Beyond Awareness. Towards Cyber Resilience." + Individual tab (Display name,
+  Email, Password) + Organisation tab (Company name, Admin name, Admin email, Admin password → "Register
+  organisation"). Both registration flows (individual + organisation) present. **Baseline 634/2.**
 - **Iteration 21 (post-reset #3): CLEAN PASS (counter →21).** Landing/about page (W-35, spec 1.4/1.5):
   public / → tagline "Beyond Awareness. Towards Cyber Resilience." + "CyberShield is a continuous cyber
   resilience platform. Learn, understand, anticipate, defend and evolve — for individuals and
