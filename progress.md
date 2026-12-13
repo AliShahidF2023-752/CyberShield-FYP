@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 11: BUG FOUND+FIXED — login page used old positioning (counter →0).** The login page
+  subtitle still said "Cybersecurity awareness for your organisation" (OLD product positioning). Spec 1.4
+  mandates the new tagline everywhere. **Fix**: changed to "Beyond Awareness. Towards Cyber Resilience."
+  Verified in browser; no other instances of the old string remain. Commit 1d48698. (Iterations 1–10 were
+  clean; iteration 11 also verified registration → Mailpit email → /verify-email token → "Email verified".)
 - **Iteration 10 (post-reset #2): CLEAN PASS (counter →10).** MFA setup (W-39, N-9): TOTP enrollment —
   secret shown once + otpauth:// URI → verified a generated TOTP code → "MFA is enabled on this account"
   + "Disable MFA" + "asked for a code at every login". Full TOTP enrollment flow functional end-to-end.
