@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 154 (post-reset #4): CLEAN PASS (counter →154).** My assessments (W-46): server-side
+  scoring + honest wording. **Baseline 635/2.**
 - **Iteration 153 (post-reset #4): CLEAN PASS (counter →153).** My learning (W-43): 9 categories +
   filters + path link. **Baseline 635/2.**
 - **Iteration 152 (post-reset #4): CLEAN PASS (counter →152).** My dashboard (W-41): recommendations
