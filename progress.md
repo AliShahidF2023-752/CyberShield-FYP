@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 1 (post-reset #4): CLEAN PASS (counter →1).** Org culture Interventions tab (W-62) after
+  the fix: /admin/org-culture → Interventions → Engineering/Operations/Finance recommendations render.
+  **Baseline 635/2.**
 - **Iteration 75 (post-reset #3): BUG FOUND+FIXED (counter →0).** Org culture department dashboard
   crashed on `int(None)` when a department's members had no twin snapshots (`_aggregate_readiness`
   called `readiness_label(int(suppressed["value"]))` with value None → TypeError → 500 on
