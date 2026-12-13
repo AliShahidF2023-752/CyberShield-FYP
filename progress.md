@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 52 (post-reset #4): CLEAN PASS (counter →52).** Public landing (W-35): tagline +
+  "What CyberShield is". **Baseline 635/2.**
 - **Iteration 51 (post-reset #4): CLEAN PASS (counter →51).** Org new campaign: wizard step 1 +
   templates + difficulty. **Baseline 635/2.**
 - **Iteration 50 (post-reset #4): CLEAN PASS (counter →50).** Org employees import: CSV upload +
