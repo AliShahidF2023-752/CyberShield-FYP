@@ -12,6 +12,14 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 1–2 (post-reset): consecutive clean passes (counter 0→2).** Iteration 1 verified the
+  iteration-46 fix end-to-end in the browser: employee5 completed lesson-ai-scams → Twin dashboard
+  "2 of 13 dimensions assessed" (readiness 55 "Building"); Twin detail "2 evidence items", Phishing
+  recognition + AI/deepfake at 55 (low confidence), export + disclaimer. Iteration 2: Simulation
+  Laboratory (W-47/48) — 26 scenarios across all 13 categories, player (premise + mock + 3 decision
+  options), debrief ("1 of 1 decisions were safe" + indicators missed/caught), and 14 scenario_decision
+  twin-evidence rows (kind=practice, value=100 for safe decisions). Full lab→player→decision→debrief→
+  twin loop verified. **Baseline 632/2 held.**
 - **Iteration 46 (cont.): SECOND bug found+fixed — lesson completion never wrote Twin evidence
   (counter reset →0).** Completing a lesson recorded `LessonProgress` but wrote **no** `twin_evidence`,
   so the Twin never updated from learning (UI even promised "Your Twin has been updated"). Two root
