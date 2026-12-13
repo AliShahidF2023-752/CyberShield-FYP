@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 691 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →691).** Incident page: 11 types,
+  N-5/N-6. **Baseline 635/2.**
 - **Iteration 690 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →690).** Journey page: 27 journeys,
   input types. **Baseline 635/2.**
 - **Iteration 689 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →689).** Dashboard after lesson:
