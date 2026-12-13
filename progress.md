@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 140 (post-reset #4): CLEAN PASS (counter →140).** Create campaign wizard: 3-step +
+  templates. **Baseline 635/2.**
 - **Iteration 139 (post-reset #4): CLEAN PASS (counter →139).** Import CSV: upload validation + file
   limits. **Baseline 635/2.**
 - **Iteration 138 (post-reset #4): CLEAN PASS (counter →138).** 404 page (catch-all): branded error
