@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 36 (post-reset #3): CLEAN PASS (counter →36).** Privacy Assessment tool for the NEW USER
+  (W-55, toolkit tool 8): /my/toolkit → Privacy Assessment → 12 radios (3 questions × 4 options) answered
+  → submitted → privacy_social_media evidence written (3 rows). **Baseline 634/2.**
 - **Iteration 35 (post-reset #3): CLEAN PASS (counter →35).** Journey list for the NEW USER (W-51):
   /my/journey → "Resilience Journey" + input types (SMS/email/URL/Other/incident) + "Paste the content" +
   the closed case from iteration 7 (9e9e69fe, stage=closed, status=closed) persisted. **Baseline 634/2.**
