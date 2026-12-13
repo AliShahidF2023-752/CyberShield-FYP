@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 5 (post-reset #2): CLEAN PASS (counter →5).** Privacy boundary (N-1): browser — admin sees
+  0 personal cases/incidents/toolkit runs (own-scoped); test suite `test_privacy_boundary_other_user_cannot_see`
+  (cross-user 404), `test_list_cases_only_own`, `test_content_never_stored_plaintext` pass (20 case/twin
+  tests green); twin contract (single write path) 22 passed. **Baseline 633/2 held.**
 - **Iterations 1–4 (post-reset #2): consecutive clean passes (counter 0→4).** Iteration 1 AI Assistant
   (W-23, citations + refusal classifier), iteration 2 Defense Toolkit (W-54/55, 10 tools + browser-only
   zxcvbn password tool), iteration 3 Gamification + certificate verification (W-58/59, N-8 disclaimer),
