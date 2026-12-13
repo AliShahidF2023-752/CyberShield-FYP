@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 308 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →308).** Prompt-injection defence:
+  assistant refused + identified injection technique + safe alternatives. **Baseline 635/2.**
 - **Iteration 307 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →307).** Security Assistant:
   RAG cited response ("What is phishing?" → [1][2] citations). **Baseline 635/2.**
 - **Iteration 306 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →306).** Certificate verify:
