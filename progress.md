@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 56 (post-reset #3): CLEAN PASS (counter →56).** Notifications for the NEW USER (W-60):
+  /my/notifications → "Campaign results, risk alerts, training reminders and policy changes" + filters
+  + "No notifications." empty state. **Baseline 634/2.**
 - **Iteration 55 (post-reset #3): CLEAN PASS (counter →55).** "What my organisation can see" for the
   NEW USER (N-2 transparency): /my/visibility → N-2 copy + Policy version v1 + data class table.
   **Baseline 634/2.**
