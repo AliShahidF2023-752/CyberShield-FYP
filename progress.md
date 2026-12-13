@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 66 (post-reset #3): CLEAN PASS (counter →66).** MFA setup (W-39, N-9): /my/settings →
+  TOTP + "Available to every account" + "MFA is enabled". **Baseline 634/2.**
 - **Iteration 65 (post-reset #3): CLEAN PASS (counter →65).** Email verification page (W-37):
   /verify-email → token validation + "Back to sign in". **Baseline 634/2.**
 - **Iteration 64 (post-reset #3): CLEAN PASS (counter →64).** Login page: /login → tagline (iteration
