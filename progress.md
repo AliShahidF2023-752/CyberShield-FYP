@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 188 (post-reset #4): CLEAN PASS (counter →188).** Platform admin Plans tab (W-67):
+  subscription stub, no payments. **Baseline 635/2.**
 - **Iteration 187 (post-reset #4): CLEAN PASS (counter →187).** Platform admin Review Queue (W-67):
   content review workflow. **Baseline 635/2.**
 - **Iteration 186 (post-reset #4): CLEAN PASS (counter →186).** Platform admin Security tab (W-67):
