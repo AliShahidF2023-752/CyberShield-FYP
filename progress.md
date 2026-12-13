@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 45 (post-reset #3): CLEAN PASS (counter →45).** Achievements/progress for the NEW USER
+  (W-58): /my/progress → "Points reward demonstrated learning and improvement — not speed or volume."
+  (N-7) + Level 1 Novice + streak (1 freeze/week) + Challenges + Badges + Certificates tabs. Note: the
+  test account password was reset during this iteration (lost to compaction); MFA TOTP login verified
+  end-to-end after the reset. **Baseline 634/2.**
 - **Iteration 44 (post-reset #3): CLEAN PASS (counter →44).** Suspicious URL Analyser for the NEW USER
   (W-55, toolkit tool 2): /my/toolkit → Suspicious URL Analyser → "Check a link for phishing indicators
   before you click." **Baseline 634/2.**
