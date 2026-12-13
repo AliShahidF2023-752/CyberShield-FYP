@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 359 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →359).** Platform organisations: 3
+  orgs, aggregates, table. **Baseline 635/2.**
 - **Iteration 358 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →358).** Platform templates: status
   filters, templates, difficulty. **Baseline 635/2.**
 - **Iteration 357 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →357).** Platform admin: aggregates
