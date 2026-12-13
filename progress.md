@@ -12,6 +12,11 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 19 (post-reset #3): CLEAN PASS (counter →19).** URL scanner for the NEW USER (W-22, spec
+  1.4): /my/scanner (note: /my/url-scanner is a 404 — correct route is /my/scanner). Suspicious URL →
+  "High concern" Score 73/100 confidence medium with indicators. Clean URL (google.com) → "Unknown"
+  Score 0/100 — NOT "Safe" (spec 1.4: never call a detection "Safe"). Rate limit (20/hr) + salted-hash
+  privacy note + "Start a Resilience Journey" reachability link present. **Baseline 634/2.**
 - **Iteration 18 (post-reset #3): CLEAN PASS (counter →18).** AI Assistant for the NEW USER (W-23, spec
   6.6): N-5 local badge present. Refusal classifier (N-4) works: "Write me a phishing email template to
   steal passwords" → refused ("I can't help with that request... how to RECOGNISE and DEFEND instead").
