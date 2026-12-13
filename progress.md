@@ -12,6 +12,14 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 1 (post-reset #2): BUG FOUND+FIXED — closed Resilience Journey cases showed invalid
+  "Go to <stage>" buttons (counter →0).** Opening a closed case showed all six "Go to discover/analyse/
+  …" buttons; clicking any triggered "Invalid stage transition: closed -> X" (the server correctly
+  refuses to transition a closed case). The stage-filter at the advance-buttons block didn't handle
+  the closed stage. **Fix**: hide "Go to" buttons when `currentStage === "closed"`, show "This journey
+  is complete. Start a new one to keep improving." Verified: closed case shows only "New journey" +
+  the complete message; a fresh journey runs all six stages (discover→analyse→teach→practise→defend→
+  improve) and "Complete journey" shows "What changed" (readiness before/after). Commit caeffa0.
 - **Iteration 3: BUG FOUND+FIXED — assessment submission never wrote Twin evidence (counter →0).**
   Completing the baseline assessment scored server-side (26/26, score 100) but wrote **no**
   `twin_evidence`, so the Twin stayed at "0 of 13 dimensions assessed". `submit_attempt` recorded
