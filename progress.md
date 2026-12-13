@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 356 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →356).** Study mode: pseudonymous,
+  analyze_study.py guard, synthetic exclusion, ethics. **Baseline 635/2.**
 - **Iteration 355 (post-reset #4): CLEAN PASS (counter →355).** Backend restart after kill (env issue,
   not app bug). Health ok. **Baseline 635/2.**
 - **Iteration 354 (post-reset #4): CLEAN PASS (counter →354).** Test baseline: 67 passed (subset).
