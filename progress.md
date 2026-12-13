@@ -12,6 +12,15 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 3: BUG FOUND+FIXED — assessment submission never wrote Twin evidence (counter →0).**
+  Completing the baseline assessment scored server-side (26/26, score 100) but wrote **no**
+  `twin_evidence`, so the Twin stayed at "0 of 13 dimensions assessed". `submit_attempt` recorded
+  AttemptAnswer + AssessmentResult + reassessment schedule but never called EvidenceService.
+  **Fix**: after scoring, write `assessment_answer` → knowledge evidence per tagged twin dimension;
+  value reflects correctness (correct=90, incorrect=25), weight = 1.0 × difficulty factor (0.8/1.0/1.2)
+  per Part 4.4; untagged questions skipped; single write path = EvidenceService. Verified: retaking
+  the baseline moves the Twin from 0/0 to "13 of 13 dimensions assessed · 26 evidence items". Added
+  regression test. **Baseline now 633/2.** Commit 2edd84c. (Iterations 1–2 post-reset were clean.)
 - **Iterations 1–2 (post-reset): consecutive clean passes (counter 0→2).** Iteration 1 verified the
   iteration-46 fix end-to-end in the browser: employee5 completed lesson-ai-scams → Twin dashboard
   "2 of 13 dimensions assessed" (readiness 55 "Building"); Twin detail "2 evidence items", Phishing
