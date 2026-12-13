@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 61 (post-reset #3): CLEAN PASS (counter →61).** Baseline assessment for the NEW USER
+  (W-40): /my/assessments → "CyberShield Starting Snapshot" + "not a comprehensive evaluation...
+  confidence is Low until more evidence exists." **Baseline 634/2.**
 - **Iteration 60 (post-reset #3): CLEAN PASS (counter →60).** Certificate verification for the NEW
   USER (W-59): /verify/<code> → "✅ Valid certificate" + Title + Type + Issued + N-8 disclaimer.
   **Baseline 634/2.**
