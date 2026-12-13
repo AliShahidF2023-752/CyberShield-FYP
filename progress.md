@@ -12,6 +12,14 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iterations 1–2 (post-reset #2): consecutive clean passes (counter 0→2).** Iteration 1: AI
+  Cybersecurity Assistant (W-23) — local-processing badge, RAG answer with citations (phishing_policy.md,
+  security_faq.md, password_security.md), "Start a Resilience Journey" reachability link, refusal
+  classifier (N-4) refused a phishing-template request and offered a safe alternative. Iteration 2:
+  Personal Defense Toolkit (W-54/55) — all **10 tools** present (spec 6.5) + privacy note + local badge;
+  Password Strength tool runs zxcvbn **browser-only** ("never sent to the server, never logged, never
+  given to the AI"), rates a passphrase "Very strong", offers "Save this check to my toolkit history".
+  **Baseline 633/2 held.**
 - **Iteration 1 (post-reset #2): BUG FOUND+FIXED — closed Resilience Journey cases showed invalid
   "Go to <stage>" buttons (counter →0).** Opening a closed case showed all six "Go to discover/analyse/
   …" buttons; clicking any triggered "Invalid stage transition: closed -> X" (the server correctly
