@@ -12,6 +12,8 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 398 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →398).** Personal reports: 10
+  types, V2 readiness, audit-logged. **Baseline 635/2.**
 - **Iteration 397 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →397).** URL scanner: rate limit,
   salted hash, check list. **Baseline 635/2.**
 - **Iteration 396 (post-reset #4): CLEAN PASS — FUNCTIONAL (counter →396).** Assistant page: RAG +
