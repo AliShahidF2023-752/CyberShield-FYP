@@ -12,6 +12,9 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 32 (post-reset #3): CLEAN PASS (counter →32).** Password strength tool for the NEW USER
+  (W-55): /my/toolkit → Password Strength Education → typed passphrase → "Very strong" + "Save this check
+  to my toolkit history". Browser-only (never sent to server). **Baseline 634/2.**
 - **Iteration 31 (post-reset #3): CLEAN PASS (counter →31).** Incident records for the NEW USER (W-53):
   /api/v1/incidents returns 200 with 1 record (category: suspicious_link_clicked, status: active) — the
   incident started in iteration 16 is persisted. Incident record persistence works. **Baseline 634/2.**
