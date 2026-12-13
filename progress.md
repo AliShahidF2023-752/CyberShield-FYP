@@ -12,6 +12,10 @@ criteria MET (`docs/FINAL_ACCEPTANCE.md`). Baseline **627 passed / 2 skipped**; 
 green. Now in the **900 browser-iteration phase** (counter resets on any bug found).
 
 ### Browser iteration log
+- **Iteration 10 (post-reset #2): CLEAN PASS (counter →10).** MFA setup (W-39, N-9): TOTP enrollment —
+  secret shown once + otpauth:// URI → verified a generated TOTP code → "MFA is enabled on this account"
+  + "Disable MFA" + "asked for a code at every login". Full TOTP enrollment flow functional end-to-end.
+  **Baseline 633/2 held.**
 - **Iteration 9 (post-reset #2): CLEAN PASS (counter →9).** URL scanner (W-22): suspicious URL → "High
   concern" (score 77/100, confidence medium) with indicators; clean URL → "Unknown / No suspicious
   indicators found" (NOT "Safe", per spec 1.4); "Start a Resilience Journey with this link" reachability +
