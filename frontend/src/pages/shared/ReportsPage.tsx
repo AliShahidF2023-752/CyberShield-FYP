@@ -5,7 +5,8 @@
  */
 
 import { useState, useEffect } from "react";
-import api from "../../lib/api";
+import api, { apiErrorMessage } from "../../lib/api";
+import { getStoredUser } from "../../lib/auth";
 
 interface ReportJob {
   id: string;
@@ -32,8 +33,14 @@ const REPORT_TYPES = [
 const FORMATS = ["pdf", "csv", "json"] as const;
 
 export default function ReportsPage() {
+  const user = getStoredUser();
+  const isPersonalOnly = !user || user.role === "employee";
+  const availableTypes = isPersonalOnly
+    ? REPORT_TYPES.filter((t) => t.value === "individual_v2" || t.value === "employee_risk")
+    : REPORT_TYPES;
+
   const [jobs, setJobs] = useState<ReportJob[]>([]);
-  const [reportType, setReportType] = useState(REPORT_TYPES[0].value);
+  const [reportType, setReportType] = useState(availableTypes[0].value);
   const [format, setFormat] = useState<(typeof FORMATS)[number]>("csv");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +69,7 @@ export default function ReportsPage() {
       });
       void load();
     } catch (e) {
-      setError("Report creation failed — check your permissions");
+      setError(apiErrorMessage(e, "Report creation failed — check your permissions"));
     } finally {
       setCreating(false);
     }
@@ -97,7 +104,7 @@ export default function ReportsPage() {
               onChange={(e) => setReportType(e.target.value)}
               className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm"
             >
-              {REPORT_TYPES.map((t) => (
+              {availableTypes.map((t) => (
                 <option key={t.value} value={t.value}>{t.label}</option>
               ))}
             </select>

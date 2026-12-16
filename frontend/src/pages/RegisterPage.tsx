@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
 
 type Tab = "individual" | "organisation";
 
@@ -52,7 +52,7 @@ export default function RegisterPage() {
         setDone("Organisation registered. The admin can now sign in.");
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Registration failed");
+      setErr(apiErrorMessage(e, "Registration failed"));
     } finally {
       setBusy(false);
     }
@@ -62,7 +62,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas,#F9F9FD)] px-4">
       <div className="w-full max-w-md rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <span className="text-3xl">🛡️</span>
+          <span className="material-symbols-outlined text-4xl text-[#1F4E79]">shield</span>
           <h1 className="mt-2 text-xl font-bold text-[#1F4E79]">Create your account</h1>
           <p className="text-sm text-slate-500">
             CyberShield — Beyond Awareness. Towards Cyber Resilience.

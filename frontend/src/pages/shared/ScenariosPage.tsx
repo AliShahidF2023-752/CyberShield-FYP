@@ -7,7 +7,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { Link, useNavigate } from "react-router-dom";
+import { api, apiErrorMessage } from "../../lib/api";
 
 interface ScenarioCategory {
   category: string;
@@ -40,11 +41,13 @@ const CAT_LABELS: Record<string, string> = {
 };
 
 export default function ScenariosPage() {
+  const navigate = useNavigate();
   const [categories, setCategories] = useState<ScenarioCategory[]>([]);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [filter, setFilter] = useState<string>("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pickingAdaptive, setPickingAdaptive] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -56,12 +59,25 @@ export default function ScenariosPage() {
         setCategories(c.data || []);
         setScenarios(s.data || []);
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load the Simulation Laboratory");
+        setErr(apiErrorMessage(e, "Could not load the Simulation Laboratory"));
       } finally {
         setLoading(false);
       }
     })();
   }, []);
+
+  const startAdaptive = async () => {
+    setPickingAdaptive(true);
+    setErr(null);
+    try {
+      const r = await api.get<{ slug: string }>("/scenarios/adaptive");
+      navigate(`/my/scenarios/${r.data.slug}`);
+    } catch (e) {
+      setErr(apiErrorMessage(e, "Could not select an adaptive scenario"));
+    } finally {
+      setPickingAdaptive(false);
+    }
+  };
 
   if (loading) return <div className="p-6 text-[var(--muted-foreground)]">Loading…</div>;
   if (err)
@@ -77,10 +93,21 @@ export default function ScenariosPage() {
 
   return (
     <div className="mx-auto max-w-5xl p-6">
-      <h1 className="text-2xl font-semibold text-navy">Simulation Laboratory</h1>
-      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-        Safe practice scenarios — rendered mocks inside CyberShield, fictional organisations only.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-navy">Simulation Laboratory</h1>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            Safe practice scenarios — rendered mocks inside CyberShield, fictional organisations only.
+          </p>
+        </div>
+        <button
+          onClick={() => void startAdaptive()}
+          disabled={pickingAdaptive || scenarios.length === 0}
+          className="rounded-card bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark disabled:opacity-50"
+        >
+          {pickingAdaptive ? "Picking…" : "Play adaptive next scenario"}
+        </button>
+      </div>
 
       {/* Category filter */}
       <div className="mt-4 flex flex-wrap gap-2">
@@ -122,12 +149,12 @@ export default function ScenariosPage() {
                   : ""}
               </p>
             </div>
-            <button
-              onClick={() => (window.location.href = `/my/scenarios/${s.slug}`)}
-              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white"
+            <Link
+              to={`/my/scenarios/${s.slug}`}
+              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark"
             >
               Play
-            </button>
+            </Link>
           </div>
         ))}
         {filtered.length === 0 && (

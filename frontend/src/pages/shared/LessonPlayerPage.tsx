@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { api } from "../../lib/api"
+import { api, apiErrorMessage } from "../../lib/api"
 
 interface LessonSummary {
   id: string
@@ -60,6 +60,15 @@ interface LessonDetail {
   knowledge_check: KnowledgeCheck | null
 }
 
+interface KnowledgeCheckResult {
+  score: number
+  passed: boolean
+  pass_mark: number
+  correct_count: number
+  total_count: number
+  results: { question_id: string; correct: boolean; explanation: string | null }[]
+}
+
 type Phase = "loading" | "course" | "lesson" | "error"
 
 export default function LessonPlayerPage() {
@@ -70,6 +79,7 @@ export default function LessonPlayerPage() {
   const [course, setCourse] = useState<CourseDetail | null>(null)
   const [lesson, setLesson] = useState<LessonDetail | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [checkResult, setCheckResult] = useState<KnowledgeCheckResult | null>(null)
   const [completed, setCompleted] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -82,7 +92,7 @@ export default function LessonPlayerPage() {
         setCourse(r.data)
         setPhase("course")
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load this course")
+        setErr(apiErrorMessage(e, "Could not load this course"))
         setPhase("error")
       }
     })()
@@ -91,14 +101,33 @@ export default function LessonPlayerPage() {
 
   async function openLesson(lessonSlug: string) {
     setBusy(true)
+    setErr(null)
     try {
       const r = await api.get<LessonDetail>(`/learning/lessons/${lessonSlug}`)
       setLesson(r.data)
       setAnswers({})
+      setCheckResult(null)
       setCompleted(false)
       setPhase("lesson")
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not open this lesson")
+      setErr(apiErrorMessage(e, "Could not open this lesson"))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitKnowledgeCheck() {
+    if (!lesson || busy) return
+    setBusy(true)
+    setErr(null)
+    try {
+      const r = await api.post<KnowledgeCheckResult>(
+        `/learning/lessons/${lesson.slug}/knowledge-check`,
+        { answers },
+      )
+      setCheckResult(r.data)
+    } catch (e) {
+      setErr(apiErrorMessage(e, "Could not grade the knowledge check"))
     } finally {
       setBusy(false)
     }
@@ -107,6 +136,7 @@ export default function LessonPlayerPage() {
   async function completeLesson() {
     if (!lesson || busy) return
     setBusy(true)
+    setErr(null)
     try {
       await api.post(`/learning/lessons/${lesson.slug}/progress`, {
         last_block_sort_order: lesson.blocks.length,
@@ -114,7 +144,7 @@ export default function LessonPlayerPage() {
       })
       setCompleted(true)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not record completion")
+      setErr(apiErrorMessage(e, "Could not record completion"))
     } finally {
       setBusy(false)
     }
@@ -216,26 +246,68 @@ export default function LessonPlayerPage() {
               {lesson.knowledge_check.pass_mark}%).
             </p>
             <div className="mt-3 space-y-4">
-              {lesson.knowledge_check.questions.map((q, qi) => (
-                <div key={q.id}>
-                  <p className="text-sm font-medium text-foreground">
-                    {qi + 1}. {q.stem}
-                  </p>
-                  <div className="mt-2 space-y-1">
-                    {q.options.map((opt) => (
-                      <label key={opt} className="flex items-center gap-2 text-sm">
-                        <input
-                          type="radio"
-                          name={q.id}
-                          checked={answers[q.id] === opt}
-                          onChange={() => setAnswers({ ...answers, [q.id]: opt })}
-                        />
-                        <span className="text-foreground">{opt}</span>
-                      </label>
-                    ))}
+              {lesson.knowledge_check.questions.map((q, qi) => {
+                const qRes = checkResult?.results.find((r) => r.question_id === q.id)
+                return (
+                  <div key={q.id}>
+                    <p className="text-sm font-medium text-foreground">
+                      {qi + 1}. {q.stem}
+                    </p>
+                    <div className="mt-2 space-y-1">
+                      {q.options.map((opt) => (
+                        <label key={opt} className="flex items-center gap-2 text-sm">
+                          <input
+                            type="radio"
+                            name={q.id}
+                            checked={answers[q.id] === opt}
+                            onChange={() => setAnswers({ ...answers, [q.id]: opt })}
+                          />
+                          <span className="text-foreground">{opt}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {qRes && (
+                      <div
+                        className={`mt-2 rounded px-3 py-2 text-xs ${
+                          qRes.correct
+                            ? "bg-risk-low-container text-risk-low"
+                            : "bg-error-container text-on-error-container"
+                        }`}
+                      >
+                        <span className="font-semibold">
+                          {qRes.correct ? "Correct" : "Incorrect"}
+                        </span>
+                        {qRes.explanation ? ` — ${qRes.explanation}` : ""}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                disabled={
+                  busy || Object.keys(answers).length < lesson.knowledge_check.questions.length
+                }
+                onClick={() => void submitKnowledgeCheck()}
+                className="rounded border border-navy px-4 py-2 text-sm font-medium text-navy hover:bg-canvas disabled:opacity-50"
+              >
+                {Object.keys(answers).length < lesson.knowledge_check.questions.length
+                  ? `Answer all (${Object.keys(answers).length}/${lesson.knowledge_check.questions.length})`
+                  : "Check answers"}
+              </button>
+              {checkResult && (
+                <span
+                  className={`rounded px-3 py-1 text-xs font-medium ${
+                    checkResult.passed
+                      ? "bg-risk-low-container text-risk-low"
+                      : "bg-risk-medium-container text-risk-medium"
+                  }`}
+                >
+                  Score: {checkResult.score}% ({checkResult.correct_count}/
+                  {checkResult.total_count}) · {checkResult.passed ? "Passed" : "Try again"}
+                </span>
+              )}
             </div>
           </div>
         )}

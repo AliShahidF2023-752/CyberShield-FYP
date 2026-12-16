@@ -306,47 +306,59 @@ async def seed() -> None:
         await session.flush()
 
         # 40 employees (30 granted, 6 pending, 4 revoked consent)
+        from app.models.identity import User, UserStatus
+
         consent_dist = (
             [ConsentStatus.GRANTED] * 30 + [ConsentStatus.PENDING] * 6 + [ConsentStatus.REVOKED] * 4
         )
         employee_ids: list[uuid.UUID] = []
+        now_utc = datetime.now(UTC)
         for i in range(40):
             dept = depts[i % 3]
             mgr = team_managers[i % 8]
+            uid = uuid.uuid4()
+            email_addr = f"employee{i+1}@acme.example"
+            # Create matching global User first so employees.user_id FK resolves.
+            session.add(
+                User(
+                    id=uid,
+                    email=email_addr,
+                    email_lower=email_addr,
+                    display_name=f"Employee {i+1}",
+                    password_hash=password_hash,
+                    status=UserStatus.ACTIVE,
+                    email_verified_at=now_utc,
+                )
+            )
+            await session.flush()
+
+            acct = UserAccount(
+                id=uid,
+                company_id=company.id,
+                department_id=dept.id,
+                role=UserRole.EMPLOYEE,
+                name=f"Employee {i+1}",
+                email=email_addr,
+                password_hash=password_hash,
+                active=True,
+            )
+            session.add(acct)
+
             emp = Employee(
                 id=uuid.uuid4(),  # explicit so the id is available before flush
                 company_id=company.id,
                 department_id=dept.id,
                 manager_id=mgr.id,
                 name=f"Employee {i+1}",
-                email=f"employee{i+1}@acme.example",
+                email=email_addr,
                 employee_code=f"EMP{i+1:04d}",
                 job_title="Staff",
                 active=True,
                 consent_status=consent_dist[i],
+                user_id=uid,
             )
             session.add(emp)
             employee_ids.append(emp.id)
-
-            # P2-1: employee login account (role EMPLOYEE) — first 5 get the
-            # demo password so the portal is demoable; the rest exist for
-            # invitation flows.
-            acct = UserAccount(
-                id=uuid.uuid4(),  # explicit so emp.user_id can reference it before flush
-                company_id=company.id,
-                department_id=dept.id,
-                role=UserRole.EMPLOYEE,
-                name=f"Employee {i+1}",
-                email=f"employee{i+1}@acme.example",
-                password_hash=password_hash,
-                active=True,
-            )
-            session.add(acct)
-            # N1/org-report linkage: claim the roster entry with the login account
-            # so org-level readiness reporting (employees.user_id -> users ->
-            # twin_snapshots) has data. The identity migration keeps users.id ==
-            # user_accounts.id (shadow row), so this single uuid links both.
-            emp.user_id = acct.id
 
         await session.flush()
 

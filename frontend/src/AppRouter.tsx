@@ -84,10 +84,6 @@ const router = createBrowserRouter([
   { path: "/accept-invitation", element: <AcceptInvitationPage /> },
   { path: "/", element: <RootRedirect /> },
 
-  // Catch-all 404 — any unmatched route shows a branded page instead of
-  // React Router's raw developer error boundary.
-  { path: "*", element: <NotFoundPage /> },
-
   // Authenticated routes
   {
     element: <RequireAuth />,
@@ -140,7 +136,17 @@ const router = createBrowserRouter([
       },
       // Employee (W-23..W-28)
       {
-        element: <RequireRole roles={["employee", "company_admin", "super_admin"]} />,
+        element: (
+          <RequireRole
+            roles={[
+              "employee",
+              "team_manager",
+              "department_manager",
+              "company_admin",
+              "super_admin",
+            ]}
+          />
+        ),
         children: [
           { path: "/my/dashboard", element: <WithShell><MyDashboardPage /></WithShell> },
           { path: "/my/twin", element: <WithShell><TwinPage /></WithShell> },
@@ -178,6 +184,9 @@ const router = createBrowserRouter([
       },
     ],
   },
+
+  // Catch-all 404
+  { path: "*", element: <NotFoundPage /> },
 ]);
 
 export default function AppRouter() {

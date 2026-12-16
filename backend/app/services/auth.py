@@ -4,8 +4,12 @@ UC-01: login/logout/refresh/lockout
 UC-03: logout revokes refresh session server-side
 """
 
-from datetime import UTC, datetime, timedelta
+from __future__ import annotations
+
+import logging
 import uuid
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +23,9 @@ from app.core.security import (
 )
 from app.models.refresh_session import RefreshSession
 from app.models.user_account import UserAccount, UserRole
+
+if TYPE_CHECKING:
+    from app.models.identity import MembershipRole
 
 
 class AuthError(Exception):
@@ -43,7 +50,7 @@ class AuthResult:
         self,
         access_token: str,
         refresh_token: str,
-        user: "UserAccount | _IdentityUserView",
+        user: UserAccount | _IdentityUserView,
         redirect: str = "",
         mfa_required: bool = False,
     ) -> None:
@@ -83,7 +90,7 @@ class _RoleView:
         self.value = value
 
 
-def _identity_home_for_role(role) -> str:
+def _identity_home_for_role(role: MembershipRole) -> str:
     """Map an identity MembershipRole to its dashboard home (mirrors identity.py)."""
     from app.models.identity import MembershipRole
 
@@ -150,13 +157,13 @@ async def authenticate_user(
         identity_user = id_result.scalar_one_or_none()
         if identity_user is not None and identity_user.mfa_enabled and identity_user.mfa_secret_enc:
             return AuthResult(
-                access_token="",
-                refresh_token="",
+                access_token="",  # nosec B106 - empty token signals MFA challenge required
+                refresh_token="",  # nosec B106 - empty token signals MFA challenge required
                 user=user,
                 mfa_required=True,
             )
     except Exception:  # pragma: no cover - never break legacy login on MFA lookup
-        pass
+        logging.getLogger(__name__).debug("MFA lookup skipped on legacy login", exc_info=True)
 
     # Successful login: reset failure counter
     user.failed_login_count = 0
@@ -253,13 +260,8 @@ async def refresh_access_token(
 
     if user_account is None:
         # Try the new identity model (users + memberships).
-        from app.models.identity import (
-            Membership as IdentityMembership,
-            MembershipRole,
-            MembershipStatus,
-            User,
-            UserStatus,
-        )
+        from app.models.identity import Membership as IdentityMembership
+        from app.models.identity import MembershipRole, MembershipStatus, User, UserStatus
 
         user_res = await session.execute(select(User).where(User.id == refresh_session.user_id))
         identity_user = user_res.scalar_one_or_none()
@@ -289,7 +291,9 @@ async def refresh_access_token(
             membership_id=(membership.id if membership else None),
         )
         await session.commit()
-        redirect = "/my/dashboard" if membership is None else _identity_home_for_role(membership.role)
+        redirect = (
+            "/my/dashboard" if membership is None else _identity_home_for_role(membership.role)
+        )
         # Build a lightweight user object matching the legacy AuthResult.user shape
         # (id, email, name, role.value, company_id) so the endpoint responds unchanged.
         identity_user_obj = _IdentityUserView(

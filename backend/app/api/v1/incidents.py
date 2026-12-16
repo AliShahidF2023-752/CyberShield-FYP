@@ -350,9 +350,7 @@ async def revoke_share(
 ) -> dict:
     """Revoke one of MY share grants (N-1). Only the owner can revoke; the
     grant is marked revoked_at (kept for audit, never deleted)."""
-    result = await session.execute(
-        select(ShareGrant).where(ShareGrant.id == grant_id)
-    )
+    result = await session.execute(select(ShareGrant).where(ShareGrant.id == grant_id))
     grant = result.scalar_one_or_none()
     if grant is None or grant.owner_user_id != user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share not found")

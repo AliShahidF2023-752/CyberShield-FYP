@@ -12,7 +12,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
 
 type Step = "welcome" | "assessment" | "results" | "done";
 
@@ -62,7 +62,7 @@ export default function OnboardingPage() {
       setQIndex(0);
       setStep("assessment");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not start the assessment");
+      setErr(apiErrorMessage(e, "Could not start the assessment"));
     } finally {
       setBusy(false);
     }
@@ -80,7 +80,7 @@ export default function OnboardingPage() {
       setResult(resp.data);
       setStep("results");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not submit the assessment");
+      setErr(apiErrorMessage(e, "Could not submit the assessment"));
     } finally {
       setBusy(false);
     }
@@ -115,7 +115,7 @@ export default function OnboardingPage() {
       {/* ── Step 1: Welcome ── */}
       {step === "welcome" && (
         <div className="rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-8 text-center">
-          <span className="text-4xl">👋</span>
+          <span className="material-symbols-outlined text-4xl text-[#1F4E79]">waving_hand</span>
           <h1 className="mt-3 text-2xl font-bold text-[#1F4E79]">Welcome to CyberShield</h1>
           <p className="mx-auto mt-3 max-w-md text-slate-600">
             Let's get you started. We'll begin with a short questionnaire that gives you a{" "}
@@ -234,7 +234,7 @@ export default function OnboardingPage() {
       {/* ── Step 3: Results ── */}
       {step === "results" && result && (
         <div className="rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-8 text-center">
-          <span className="text-4xl">🎯</span>
+          <span className="material-symbols-outlined text-4xl text-[#1F4E79]">target</span>
           <h1 className="mt-3 text-2xl font-bold text-[#1F4E79]">Your starting snapshot</h1>
           <p className="mt-2 text-slate-600">
             You answered {result.correct_count} of {result.total_count} correctly.
@@ -266,7 +266,7 @@ export default function OnboardingPage() {
       {/* ── Step 4: Done (skipped) ── */}
       {step === "done" && (
         <div className="rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-8 text-center">
-          <span className="text-4xl">🚀</span>
+          <span className="material-symbols-outlined text-4xl text-[#1F4E79]">rocket_launch</span>
           <h1 className="mt-3 text-2xl font-bold text-[#1F4E79]">You're all set</h1>
           <p className="mt-2 text-slate-600">
             Head to your dashboard to explore. You can take the starting snapshot any time.

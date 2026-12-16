@@ -25,7 +25,7 @@ export default defineConfig({
       // many times from one IP and would otherwise hit the 5/15-min limiter.
       // Production/dev installs keep the default (enabled).
       command:
-        "cd ../backend && RATE_LIMIT_ENABLED=false .venv/bin/uvicorn app.main:app --port 8001",
+        "cd ../backend && RATE_LIMIT_ENABLED=false .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8001",
       url: "http://localhost:8001/api/v1/health",
       timeout: 30_000,
       reuseExistingServer: true,

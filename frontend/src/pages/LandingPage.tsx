@@ -33,7 +33,7 @@ export default function LandingPage() {
       <header className="border-b border-[var(--border,#D5DAE2)] bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2">
-            <span className="text-2xl">🛡️</span>
+            <span className="material-symbols-outlined text-[#1F4E79]">shield</span>
             <span className="text-lg font-bold text-[#1F4E79]">CyberShield</span>
           </div>
           <nav className="flex items-center gap-3">
@@ -62,7 +62,7 @@ export default function LandingPage() {
           CyberShield is a continuous cyber resilience platform. Learn, understand,
           anticipate, defend and evolve — for individuals and organisations.
         </p>
-        <div className="flex justify-center gap-3">
+        <div className="flex flex-wrap justify-center gap-3">
           <Link
             to="/register"
             className="rounded-lg bg-[#1F4E79] px-6 py-3 font-medium text-white hover:bg-[#163a5c]"
@@ -78,6 +78,42 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Core pillars */}
+      <section className="mx-auto max-w-5xl px-6 pb-12">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-5">
+            <span className="material-symbols-outlined text-[#1F4E79]">route</span>
+            <h2 className="mt-2 text-base font-semibold text-[#1F4E79]">
+              Threat-to-Resilience Engine
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Bring a suspicious email, link, or SMS. Discover, Analyse, Teach, Practise,
+              Defend, and Improve — every verdict starts a learning journey.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-5">
+            <span className="material-symbols-outlined text-[#1F4E79]">monitoring</span>
+            <h2 className="mt-2 text-base font-semibold text-[#1F4E79]">
+              Personal Cybersecurity Twin
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Transparent readiness tracking across 13 dimensions separating Knowledge,
+              Behaviour, and Practice — never a hidden surveillance score.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--border,#D5DAE2)] bg-white p-5">
+            <span className="material-symbols-outlined text-[#1F4E79]">diversity_3</span>
+            <h2 className="mt-2 text-base font-semibold text-[#1F4E79]">
+              Individuals &amp; Organisations
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Personal submissions stay strictly private. Organisations see k-anonymity
+              protected culture readiness and authorised simulation outcomes.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* What it is / is not */}
       <section className="mx-auto max-w-5xl px-6 pb-16">
         <div className="grid gap-6 md:grid-cols-2">
@@ -88,7 +124,9 @@ export default function LandingPage() {
             <ul className="space-y-2 text-sm text-green-900">
               {IS.map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <span aria-hidden="true">✅</span>
+                  <span className="material-symbols-outlined text-[18px] text-green-700" aria-hidden="true">
+                    check_circle
+                  </span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -101,7 +139,9 @@ export default function LandingPage() {
             <ul className="space-y-2 text-sm text-red-900">
               {IS_NOT.map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <span aria-hidden="true">❌</span>
+                  <span className="material-symbols-outlined text-[18px] text-red-700" aria-hidden="true">
+                    cancel
+                  </span>
                   <span>{item}</span>
                 </li>
               ))}

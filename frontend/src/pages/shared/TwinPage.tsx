@@ -11,7 +11,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { Link } from "react-router-dom";
+import { api, apiErrorMessage } from "../../lib/api";
 
 interface Dimension {
   dimension: string;
@@ -40,6 +41,7 @@ interface Recommendation {
   kind: string;
   reason: string;
   title?: string;
+  href?: string;
 }
 
 const DIM_LABELS: Record<string, string> = {
@@ -102,7 +104,7 @@ export default function TwinPage() {
         setProfile(p.data);
         setRecs(r.data || []);
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load your Twin");
+        setErr(apiErrorMessage(e, "Could not load your Twin"));
       } finally {
         setLoading(false);
       }
@@ -149,6 +151,49 @@ export default function TwinPage() {
         <p className="mt-2 text-xs text-[var(--muted-foreground)]">{profile.disclaimer}</p>
       </div>
 
+      {/* Visual dimension profile (accessible horizontal bar chart with confidence markers) */}
+      {assessed.length > 0 && (
+        <div className="mt-4 rounded-card border border-border bg-card p-5">
+          <h2 className="mb-3 text-sm font-semibold text-navy">
+            Readiness profile across assessed dimensions
+          </h2>
+          <div className="space-y-2.5">
+            {assessed.map((d) => {
+              const score = d.score ?? 0;
+              const barColor =
+                score >= 75
+                  ? "bg-risk-low"
+                  : score >= 60
+                    ? "bg-navy"
+                    : score >= 40
+                      ? "bg-risk-medium"
+                      : "bg-risk-high";
+              return (
+                <div key={d.dimension} className="grid grid-cols-12 items-center gap-2 text-xs">
+                  <div className="col-span-5 truncate font-medium text-foreground sm:col-span-4">
+                    {DIM_LABELS[d.dimension] ?? d.dimension}
+                  </div>
+                  <div className="col-span-5 h-3 overflow-hidden rounded-full bg-canvas sm:col-span-6">
+                    <div
+                      className={`h-full rounded-full transition-all ${barColor}`}
+                      style={{ width: `${Math.max(2, Math.min(100, score))}%` }}
+                      role="progressbar"
+                      aria-valuenow={score}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${DIM_LABELS[d.dimension] ?? d.dimension} readiness`}
+                    />
+                  </div>
+                  <div className="col-span-2 text-right font-semibold tabular-nums text-navy">
+                    {score} · {d.confidence}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Strengths / weaknesses */}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div className="rounded-card border border-border bg-card p-4">
@@ -183,9 +228,9 @@ export default function TwinPage() {
       <h2 className="mt-6 text-lg font-semibold text-navy">Dimensions</h2>
       <div className="mt-2 space-y-3">
         {profile.per_dimension.map((d) => (
-          <button
+          <Link
             key={d.dimension}
-            onClick={() => (window.location.href = `/my/twin/${d.dimension}`)}
+            to={`/my/twin/${d.dimension}`}
             className="block w-full rounded-card border border-border bg-card p-4 text-left transition hover:border-navy"
           >
             <div className="flex items-center justify-between">
@@ -217,7 +262,7 @@ export default function TwinPage() {
                 <span className="text-[var(--muted-foreground)]">confidence: {d.confidence}</span>
               </div>
             )}
-          </button>
+          </Link>
         ))}
       </div>
 
@@ -228,10 +273,13 @@ export default function TwinPage() {
           <div className="mt-2 space-y-2">
             {recs.map((r, i) => (
               <div key={i} className="rounded-card border border-border bg-card p-3 text-sm">
-                <span className="font-medium text-navy">
+                <Link
+                  to={r.href ?? `/my/twin/${r.dimension}`}
+                  className="font-medium text-navy underline hover:text-navy-dark"
+                >
                   {DIM_LABELS[r.dimension] ?? r.dimension}
-                </span>
-                {r.title ? ` — ${r.title}` : ""}
+                  {r.title ? ` — ${r.title}` : ""}
+                </Link>
                 <p className="mt-1 text-xs text-[var(--muted-foreground)]">{r.reason}</p>
               </div>
             ))}

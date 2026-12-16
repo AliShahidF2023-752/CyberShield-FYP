@@ -1,9 +1,10 @@
-.PHONY: help setup dev check test lint format clean
+.PHONY: help setup seed dev check test lint format clean
 
 help:
 	@echo "CyberShield Development Commands"
 	@echo ""
 	@echo "  make setup    - Run initial setup (installs deps, creates venv, databases)"
+	@echo "  make seed     - Run Alembic migrations and seed all demo data"
 	@echo "  make dev      - Start all development processes (API, worker, beat, frontend)"
 	@echo "  make check    - Run all quality checks (ruff, mypy, bandit, pytest)"
 	@echo "  make test     - Run pytest only"
@@ -13,6 +14,9 @@ help:
 
 setup:
 	./scripts/setup.sh
+
+seed:
+	cd backend && .venv/bin/alembic upgrade head && PYTHONPATH=. .venv/bin/python scripts/seed_all.py
 
 dev:
 	./scripts/dev.sh

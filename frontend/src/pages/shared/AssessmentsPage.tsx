@@ -8,7 +8,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { Link } from "react-router-dom";
+import { api, apiErrorMessage } from "../../lib/api";
 
 interface Assessment {
   id: string;
@@ -37,7 +38,7 @@ export default function AssessmentsPage() {
         const r = await api.get<Assessment[]>("/assessments");
         setAssessments(r.data || []);
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load assessments");
+        setErr(apiErrorMessage(e, "Could not load assessments"));
       } finally {
         setLoading(false);
       }
@@ -80,12 +81,12 @@ export default function AssessmentsPage() {
                 </p>
               )}
             </div>
-            <button
-              onClick={() => (window.location.href = `/my/assessments/${a.slug}`)}
-              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white"
+            <Link
+              to={`/my/assessments/${a.slug}`}
+              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark"
             >
               Take assessment
-            </button>
+            </Link>
           </div>
         ))}
         {assessments.length === 0 && (

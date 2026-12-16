@@ -309,3 +309,27 @@ async def test_unauthenticated_blocked(client: AsyncClient) -> None:
 async def test_course_404(auth_client: AsyncClient) -> None:
     r = await auth_client.get("/api/v1/learning/courses/does-not-exist")
     assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_knowledge_check_submission_grades_server_side(auth_client: AsyncClient) -> None:
+    lesson_resp = await auth_client.get("/api/v1/learning/lessons/lesson-1")
+    assert lesson_resp.status_code == 200
+    qid = lesson_resp.json()["knowledge_check"]["questions"][0]["id"]
+
+    # Correct option ("a", index 0) -> 100%, passed, writes knowledge_check Twin evidence.
+    submit = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/knowledge-check",
+        json={"answers": {qid: "a"}},
+    )
+    assert submit.status_code == 200
+    data = submit.json()
+    assert data["score"] == 100
+    assert data["passed"] is True
+    assert data["correct_count"] == 1
+    assert data["results"][0]["explanation"] == "e"
+
+    ev = await auth_client.get("/api/v1/twin/evidence")
+    assert ev.status_code == 200
+    kc_rows = [row for row in ev.json() if row["source_type"] == "knowledge_check"]
+    assert len(kc_rows) >= 1

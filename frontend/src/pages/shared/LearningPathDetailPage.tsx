@@ -6,8 +6,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { api } from "../../lib/api";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api, apiErrorMessage } from "../../lib/api";
 
 interface PathItem {
   sort_order: number;
@@ -41,7 +41,7 @@ export default function LearningPathDetailPage() {
         const r = await api.get<PathDetail>(`/learning/paths/${slug}`);
         setPath(r.data);
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load this path");
+        setErr(apiErrorMessage(e, "Could not load this path"));
       } finally {
         setLoading(false);
       }
@@ -56,7 +56,7 @@ export default function LearningPathDetailPage() {
       await api.post("/learning/enroll", { path_slug: path.slug });
       setEnrolled(true);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not enrol");
+      setErr(apiErrorMessage(e, "Could not enrol"));
     } finally {
       setBusy(false);
     }
@@ -121,20 +121,20 @@ export default function LearningPathDetailPage() {
                   : "Empty item"}
             </span>
             {item.lesson && (
-              <button
-                onClick={() => (window.location.href = `/my/learning/${item.lesson!.slug}`)}
+              <Link
+                to={`/my/learning/${item.lesson.slug}`}
                 className="ml-3 shrink-0 rounded border border-border px-3 py-1 text-xs font-medium text-foreground hover:bg-canvas"
               >
                 Open
-              </button>
+              </Link>
             )}
             {item.course && !item.lesson && (
-              <button
-                onClick={() => (window.location.href = `/my/learning/${item.course!.slug}`)}
+              <Link
+                to={`/my/learning/${item.course.slug}`}
                 className="ml-3 shrink-0 rounded border border-border px-3 py-1 text-xs font-medium text-foreground hover:bg-canvas"
               >
                 Open
-              </button>
+              </Link>
             )}
           </li>
         ))}

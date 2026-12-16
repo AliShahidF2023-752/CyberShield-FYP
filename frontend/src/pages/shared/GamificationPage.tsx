@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import api from "../../lib/api";
+import api, { apiErrorMessage } from "../../lib/api";
 
 interface LevelInfo {
   level: number;
@@ -88,7 +88,7 @@ export default function GamificationPage() {
       setBadges(badgeResp.data);
       setCertificates(certResp.data);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to load gamification data");
+      setErr(apiErrorMessage(e, "Failed to load gamification data"));
     } finally {
       setLoading(false);
     }
@@ -113,7 +113,7 @@ export default function GamificationPage() {
       setCertTitle("");
       await load();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to issue certificate");
+      setErr(apiErrorMessage(e, "Failed to issue certificate"));
     } finally {
       setIssuing(false);
     }
@@ -173,7 +173,7 @@ export default function GamificationPage() {
                   {summary.level.points} lifetime points
                 </div>
               </div>
-              <div className="text-3xl">🏆</div>
+              <span className="material-symbols-outlined text-3xl text-navy">emoji_events</span>
             </div>
             {summary.level.next_threshold !== null && (
               <>
@@ -194,7 +194,9 @@ export default function GamificationPage() {
           {/* Streak */}
           <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-5">
             <div className="flex items-center gap-4">
-              <div className="text-3xl">🔥</div>
+              <span className="material-symbols-outlined text-3xl text-amber-600">
+                local_fire_department
+              </span>
               <div>
                 <div className="text-lg font-semibold">
                   {summary.streak.current}-day streak
@@ -214,8 +216,12 @@ export default function GamificationPage() {
               {summary.challenges.map((c) => (
                 <div key={c.key} className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm font-medium">
-                      {c.completed ? "✅ " : ""}
+                    <div className="flex items-center gap-1.5 text-sm font-medium">
+                      {c.completed && (
+                        <span className="material-symbols-outlined text-[16px] text-green-600">
+                          check_circle
+                        </span>
+                      )}
                       {c.name}
                     </div>
                     <div className="text-xs text-[var(--muted-foreground)]">
@@ -247,7 +253,13 @@ export default function GamificationPage() {
                     : "border-[var(--border)] opacity-50"
                 }`}
               >
-                <div className="mb-1 text-2xl">{b.earned ? "🎖️" : "🔒"}</div>
+                <span
+                  className={`material-symbols-outlined mb-1 block text-2xl ${
+                    b.earned ? "text-navy" : "text-[var(--muted-foreground)]"
+                  }`}
+                >
+                  {b.earned ? "military_tech" : "lock"}
+                </span>
                 <div className="text-sm font-semibold">{b.name}</div>
                 <div className="text-xs text-[var(--muted-foreground)]">
                   {b.description}

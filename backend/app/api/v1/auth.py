@@ -26,7 +26,9 @@ from app.schemas.auth import (
     PasswordResetRequest,
     TokenRefreshResponse,
 )
+from app.services import identity as identity_service
 from app.services.auth import AuthError, authenticate_user, logout, refresh_access_token
+from app.services.identity import IdentityAuthResult, IdentityError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 _settings = get_settings()
@@ -38,7 +40,7 @@ limiter = Limiter(
 
 async def _try_identity_login(
     session: AsyncSession, email: str, password: str
-):
+) -> IdentityAuthResult | None:
     """Migration fallback: authenticate against the NEW global identity model.
 
     Returns the :class:`IdentityAuthResult` on success, or ``None`` when the
@@ -46,13 +48,8 @@ async def _try_identity_login(
     Used by the legacy ``/auth/login`` endpoint so individuals registered
     through the new identity flow can sign in without changing the frontend.
     """
-    from app.services import identity as identity_service
-    from app.services.identity import IdentityError
-
     try:
-        return await identity_service.authenticate_identity(
-            session, email=email, password=password
-        )
+        return await identity_service.authenticate_identity(session, email=email, password=password)
     except IdentityError:
         return None
 
@@ -144,9 +141,10 @@ async def login(
                 headers={"WWW-Authenticate": "Bearer"},
             ) from e
         # Identity-model login succeeded — set the refresh cookie and respond.
+        cid = identity_result.membership.company_id if identity_result.membership else None
         await _log_auth_event(
             session,
-            company_id=identity_result.membership.company_id if identity_result.membership else None,
+            company_id=cid,
             actor_id=identity_result.user.id,
             action="auth.login",
             email=body.email,
@@ -180,11 +178,13 @@ async def login(
                 "id": str(identity_result.user.id),
                 "email": identity_result.user.email,
                 "name": identity_result.user.display_name,
-                "role": (identity_result.membership.role.value if identity_result.membership else "employee"),
-                "company_id": (
-                    str(identity_result.membership.company_id)
+                "role": (
+                    identity_result.membership.role.value
                     if identity_result.membership
-                    else ""
+                    else "employee"
+                ),
+                "company_id": (
+                    str(identity_result.membership.company_id) if identity_result.membership else ""
                 ),
             },
         )
@@ -269,9 +269,7 @@ async def mfa_challenge(
         if not (user.mfa_enabled and user.mfa_secret_enc):
             raise IdentityError()
         # Verify the second factor.
-        ok = await identity_service.check_mfa_challenge(
-            session, user=user, token=body.token
-        )
+        ok = await identity_service.check_mfa_challenge(session, user=user, token=body.token)
         if not ok:
             await _log_auth_event(
                 session,
@@ -324,8 +322,7 @@ async def mfa_challenge(
                 company_id=(membership.company_id if membership else user.id),
                 user_id=user.id,
                 token_hash=hash_token(refresh_raw),
-                expires_at=datetime.now(UTC)
-                + timedelta(days=s.refresh_token_expire_days),
+                expires_at=datetime.now(UTC) + timedelta(days=s.refresh_token_expire_days),
             )
         )
         await session.commit()
@@ -348,7 +345,11 @@ async def mfa_challenge(
             path="/api/v1/auth",
             max_age=s.refresh_token_expire_days * 24 * 60 * 60,
         )
-        redirect = "/my/dashboard" if membership is None else identity_service._home_for_role(membership.role)
+        redirect = (
+            "/my/dashboard"
+            if membership is None
+            else identity_service._home_for_role(membership.role)
+        )
         return MfaChallengeResponse(
             access_token=access_token,
             token_type="bearer",  # nosec B106 - OAuth2 token type, not a password
@@ -364,9 +365,7 @@ async def mfa_challenge(
     except HTTPException:
         raise
     except IdentityError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail=e.message
-        ) from e
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=e.message) from e
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication code"

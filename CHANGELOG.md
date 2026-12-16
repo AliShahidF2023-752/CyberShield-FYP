@@ -2,6 +2,23 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [Fix-Audit] 2026-12-16 — End-to-End Polish, Context Isolation, Seeding & Live Verification
+
+### Added
+- **Unified database seeding** (`backend/scripts/seed_all.py`, `Makefile` `seed` target, `scripts/setup.sh`): idempotent single-command reset/seed running core org/campaign seed, super-admin, identity/platform RBAC sync, Learning Center, Assessments, Scenarios, Playbooks, Gamification, Plans, Twin backfill + snapshots, and synthetic study. Fixed `backend/scripts/seed.py` foreign-key ordering on empty databases by creating global `User` records before `Employee` rows.
+- **Server-graded Learning knowledge checks**: added `POST /api/v1/learning/lessons/{slug}/knowledge-check` (`backend/app/api/v1/learning.py`) writing `EvidenceSource.KNOWLEDGE_CHECK` (weight `0.5`) to the Twin via `EvidenceService`, wired to the `"Check answers"` workflow in `frontend/src/pages/shared/LessonPlayerPage.tsx`.
+- **Resilience Journey enhancements** (`backend/app/api/v1/cases.py`, `frontend/src/pages/shared/JourneyPage.tsx`): added `qr_text` and `incident_description` case analysis support, `"Try sample banking SMS"` demo action, stage-specific Teach/Practise/Defend/Improve panels, and adaptive next-scenario linking.
+
+### Fixed
+- **Backend quality gate**: resolved `ruff`, `mypy`, `bandit` (`B110` / `# nosec B106`), and `pytest.ini` marker/asyncio warnings across `pyproject.toml`, `models/identity.py`, `services/{assessment,auth,identity}.py`, `api/v1/{auth,identity,me}.py`, and integration tests.
+- **Personal ↔ Organisation context isolation & role guards**: respected `ctx == "personal"` and `membership_id` claims in `api/deps.py`, handled `user.company_id is None` in `me.py`, `url_scans.py`, `reports.py`, `notifications.py`, and `assistant.py`, upgraded `ContextSwitcher.tsx` (Personal workspace option + badge + Enter submit), avoided employee-only `/me/*` 403s on `MyDashboardPage.tsx`, and restricted `/org-culture/interventions` + policy writes in `OrgCulturePage.tsx` to `company_admin`.
+- **Responsive layout & navigation polish**: added mobile header + slide-over navigation drawer in `AppShell.tsx` (verified zero horizontal overflow at `390x844`), fixed `ManagerDashboardPage.tsx` team campaign/culture links, added Twin readiness horizontal bars in `TwinPage.tsx`, replaced raw emoji icons with Material Symbols (`LandingPage.tsx`, `RegisterPage.tsx`, `OnboardingPage.tsx`, `GamificationPage.tsx`), and replaced `window.location.href` full reloads with SPA navigation across shared pages.
+
+### Verified
+- **`./scripts/check.sh`**: exit `0` — `ruff` clean (`214 files`), `mypy` clean (`161 source files`), `bandit` `0` issues, `pytest` **637 passed, 2 skipped** (`82.09%` coverage), frontend `tsc` + `vitest` **9 passed** + `vite build`, extension `tsc` + `vitest` **7 passed** + `build`.
+- **Playwright E2E (`npx playwright test`)**: **6 passed (6/6)** across `e2e/cybershield.spec.ts` and `e2e/n16-journeys.spec.ts`.
+- **Live multi-role browser audit**: desktop (`1280x800`) and mobile (`390x844`) traversal across public, employee, team manager, company admin, and super admin portals plus Journey 6-stage loop and `ContextSwitcher` completed with zero console/page errors, zero HTTP 403/404/500 responses, and zero mobile horizontal overflow.
+
 ## [N16] 2026-12-12 — Hardening, Tests, Docs (part 1: quality gate + E2E + docs) — direction update Part 7, N16
 
 ### Added

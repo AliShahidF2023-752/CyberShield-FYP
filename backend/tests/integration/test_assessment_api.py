@@ -190,19 +190,18 @@ async def test_start_attempt_no_answer_leak(auth_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_topic_exam_dimensions_rule(auth_client: AsyncClient, session_factory) -> None:
+async def test_topic_exam_dimensions_rule(session_factory) -> None:
     """Spec 5.2: a topic exam selects `per_dimension` questions from the fixed
     `dimensions` list in its selection rules (not the twin_dimensions_json order)."""
+    from sqlalchemy import select
+
     from app.models.assessment import AssessmentDefinition, QuestionForm
     from app.services.assessment import select_questions
-    from sqlalchemy import select
 
     async with session_factory() as s:
         definition = (
             await s.execute(
-                select(AssessmentDefinition).where(
-                    AssessmentDefinition.slug == "test-baseline"
-                )
+                select(AssessmentDefinition).where(AssessmentDefinition.slug == "test-baseline")
             )
         ).scalar_one()
         # A topic-exam style rule: 1 question from each of two dimensions.

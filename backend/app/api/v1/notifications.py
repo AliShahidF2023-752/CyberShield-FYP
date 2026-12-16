@@ -45,7 +45,10 @@ async def get_notifications(
     user: UserAccount = Depends(get_current_user),
 ) -> list[NotificationResponse]:
     """List notifications for the current user."""
-    notifications = await list_notifications(db, user.id, user.company_id, unread_only=unread_only)
+    effective_company_id = user.company_id or uuid.UUID(int=0)
+    notifications = await list_notifications(
+        db, user.id, effective_company_id, unread_only=unread_only
+    )
     return [
         NotificationResponse(
             id=n.id,
@@ -68,7 +71,8 @@ async def mark_notification_read(
     user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """Mark a notification as read."""
-    success = await mark_read(db, notification_id, user.id, user.company_id)
+    effective_company_id = user.company_id or uuid.UUID(int=0)
+    success = await mark_read(db, notification_id, user.id, effective_company_id)
     if not success:
         raise HTTPException(status_code=404, detail="Notification not found")
     await db.commit()
@@ -81,6 +85,7 @@ async def mark_all_notifications_read(
     user: UserAccount = Depends(get_current_user),
 ) -> dict:
     """Mark all notifications as read."""
-    count = await mark_all_read(db, user.id, user.company_id)
+    effective_company_id = user.company_id or uuid.UUID(int=0)
+    count = await mark_all_read(db, user.id, effective_company_id)
     await db.commit()
     return {"status": "all_read", "count": count}

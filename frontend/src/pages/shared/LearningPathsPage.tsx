@@ -13,7 +13,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { Link } from "react-router-dom";
+import { api, apiErrorMessage } from "../../lib/api";
 
 interface PathSummary {
   id: string;
@@ -36,7 +37,7 @@ export default function LearningPathsPage() {
         const r = await api.get<PathSummary[]>("/learning/paths");
         setPaths(r.data || []);
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load learning paths");
+        setErr(apiErrorMessage(e, "Could not load learning paths"));
       } finally {
         setLoading(false);
       }
@@ -71,12 +72,12 @@ export default function LearningPathsPage() {
                 {p.item_count} items · {p.audience}
               </p>
             </div>
-            <button
-              onClick={() => (window.location.href = `/my/learning/paths/${p.slug}`)}
-              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white"
+            <Link
+              to={`/my/learning/paths/${p.slug}`}
+              className="ml-4 shrink-0 rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark"
             >
               Open path
-            </button>
+            </Link>
           </div>
         ))}
         {paths.length === 0 && (

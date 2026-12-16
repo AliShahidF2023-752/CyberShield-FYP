@@ -4,6 +4,13 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-16 14:00 +05:00 — Audit, bug fixes, unified seeding & full verification
+
+- Backend fixes: resolved ruff/mypy/bandit issues (`pyproject.toml`, `models/identity.py`, `services/{assessment,auth,identity}.py`, `api/v1/{auth,identity,me}.py`); respected `ctx == "personal"` & `membership_id` in `api/deps.py`; handled `company_id is None` in `me.py`, `url_scans.py`, `reports.py`, `notifications.py`, `assistant.py`; added `qr_text`/`incident_description` case analysis (`api/v1/cases.py`) and server-graded `POST /learning/lessons/{slug}/knowledge-check` (`api/v1/learning.py`) with integration tests.
+- Frontend fixes: added mobile responsive header + drawer in `AppShell.tsx`; fixed Team Manager quick links (`ManagerDashboardPage.tsx`); avoided 403s for non-employees/managers in `MyDashboardPage.tsx` and `OrgCulturePage.tsx`; completed `JourneyPage.tsx`, `LessonPlayerPage.tsx`, `ScenariosPage.tsx` (adaptive CTA), `TwinPage.tsx` (readiness bars), `ReportsPage.tsx`, `ContextSwitcher.tsx` (Personal option + badge); replaced emojis with Material Symbols and migrated `window.location.href` to React Router.
+- Seeding: created `backend/scripts/seed_all.py`, fixed `seed.py` empty-DB `User` FK ordering, wired `make seed` and `scripts/setup.sh`, reset and seeded clean PostgreSQL demo DB.
+- Verified: `./scripts/check.sh` exit 0 (`pytest` 637 passed / 2 skipped, 82.09% coverage; `vitest` frontend 9 passed, extension 7 passed); `npx playwright test` 6 passed (6/6); live UI audit across all portals (desktop + 390x844 mobile) zero issues.
+
 ## 2026-12-12 08:15 +05:00 — N15 part 1b: Onboarding (W-40)
 
 - W-40 OnboardingPage (`/onboarding`, all authenticated roles): welcome → baseline assessment player

@@ -20,7 +20,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     session: AsyncSession = Depends(get_session),
-) -> "UserAccount | _IdentityUserAccountView":
+) -> UserAccount | _IdentityUserAccountView:
     """
     Dependency: decode JWT, load UserAccount, check active.
 
@@ -42,14 +42,33 @@ async def get_current_user(
             detail="Token missing subject",
         )
 
-    result = await session.execute(select(UserAccount).where(UserAccount.id == uuid.UUID(user_id)))
+    uid = uuid.UUID(user_id)
+    ctx = claims.get("ctx")
+    membership_id_raw = claims.get("membership_id")
+
+    # Respect explicit personal or membership-scoped context claims (N15).
+    if ctx == "personal":
+        personal_view = await _resolve_identity_user(session, uid, personal_only=True)
+        if personal_view is not None:
+            return personal_view
+    elif membership_id_raw:
+        try:
+            mid = uuid.UUID(str(membership_id_raw))
+        except ValueError:
+            mid = None
+        if mid is not None:
+            member_view = await _resolve_identity_user(session, uid, membership_id=mid)
+            if member_view is not None:
+                return member_view
+
+    result = await session.execute(select(UserAccount).where(UserAccount.id == uid))
     user = result.scalar_one_or_none()
 
     if user is None:
         # Migration fallback: the token may belong to the NEW global identity
         # model (users + memberships). Resolve it and return a UserAccount-shaped
         # view so the rest of the app (which depends on UserAccount) keeps working.
-        identity_user = await _resolve_identity_user(session, uuid.UUID(user_id))
+        identity_user = await _resolve_identity_user(session, uid)
         if identity_user is not None:
             return identity_user
         raise HTTPException(
@@ -66,7 +85,13 @@ async def get_current_user(
     return user
 
 
-async def _resolve_identity_user(session: AsyncSession, user_id: uuid.UUID):
+async def _resolve_identity_user(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    personal_only: bool = False,
+    membership_id: uuid.UUID | None = None,
+) -> _IdentityUserAccountView | None:
     """Resolve a new-identity user into a UserAccount-shaped view, or None.
 
     The JWT ``sub`` for identity-model users is the ``users.id``. We load the
@@ -82,18 +107,19 @@ async def _resolve_identity_user(session: AsyncSession, user_id: uuid.UUID):
     if u is None or u.status not in (UserStatus.ACTIVE,):
         return None
 
-    # Find the active membership for this user. Personal context has none.
+    # Find the active membership for this user unless personal context was requested.
     membership = None
-    m_result = await session.execute(
-        select(Membership).where(
+    if not personal_only:
+        query = select(Membership).where(
             Membership.user_id == u.id,
             Membership.status == MembershipStatus.ACTIVE,
         )
-    )
-    memberships = m_result.scalars().all()
-    if memberships:
-        # Default to the first active membership (personal context has none).
-        membership = memberships[0]
+        if membership_id is not None:
+            query = query.where(Membership.id == membership_id)
+        m_result = await session.execute(query)
+        memberships = m_result.scalars().all()
+        if memberships:
+            membership = memberships[0]
 
     role_value = membership.role.value if membership else "employee"
     try:

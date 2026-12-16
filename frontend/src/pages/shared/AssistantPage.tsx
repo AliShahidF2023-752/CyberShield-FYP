@@ -6,6 +6,7 @@
  */
 
 import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import api from "../../lib/api";
 
 interface Citation {
@@ -130,12 +131,12 @@ export default function AssistantPage() {
                     answers (not on refusals — those are out-of-scope, not a threat). */}
                 {msg.role === "assistant" && !msg.refused && (
                   <div className="mt-3 border-t border-[var(--border)] pt-2">
-                    <a
-                      href="/my/journey"
+                    <Link
+                      to="/my/journey"
                       className="text-xs font-medium text-[var(--accent)] underline"
                     >
                       Got something suspicious? Start a Resilience Journey →
-                    </a>
+                    </Link>
                   </div>
                 )}
               </div>

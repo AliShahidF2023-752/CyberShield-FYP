@@ -7,7 +7,9 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import api from "../../lib/api";
+import { getStoredUser } from "../../lib/auth";
 import ConsentNoticeModal from "../../components/ConsentNoticeModal";
 
 interface ScoreReason {
@@ -134,17 +136,14 @@ export default function MyDashboardPage() {
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwBusy, setPwBusy] = useState(false);
 
+  const storedUser = getStoredUser();
+  const isEmployee = storedUser?.role === "employee";
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [s, h, t, c, tw, rec] = await Promise.all([
-        api.get<MySummary>("/me/summary"),
-        api.get<HistoryPoint[]>("/me/history", { params: { limit: 30 } }),
-        api.get<TrainingItem[]>("/me/training"),
-        api.get<ConsentInfo>("/me/consent"),
-        // New-direction (W-41): Twin profile + adaptive recommendations. Best-effort —
-        // the old awareness dashboard still works if these are unavailable.
+      const [tw, rec] = await Promise.all([
         api
           .get<TwinProfile>("/twin")
           .catch(() => ({ data: null as unknown as TwinProfile })),
@@ -152,18 +151,32 @@ export default function MyDashboardPage() {
           .get<Recommendation[]>("/twin/recommendations")
           .catch(() => ({ data: [] as Recommendation[] })),
       ]);
-      setSummary(s.data);
-      setHistory(h.data);
-      setTraining(t.data);
-      setConsent(c.data);
       setTwin(tw.data);
       setRecommendations(rec.data ?? []);
+
+      if (isEmployee) {
+        const [s, h, t, c] = await Promise.all([
+          api.get<MySummary>("/me/summary"),
+          api.get<HistoryPoint[]>("/me/history", { params: { limit: 30 } }),
+          api.get<TrainingItem[]>("/me/training"),
+          api.get<ConsentInfo>("/me/consent"),
+        ]);
+        setSummary(s.data);
+        setHistory(h.data);
+        setTraining(t.data);
+        setConsent(c.data);
+      } else {
+        setSummary(null);
+        setHistory([]);
+        setTraining([]);
+        setConsent(null);
+      }
     } catch {
       setError("Could not load your dashboard. Please try again.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isEmployee]);
 
   useEffect(() => {
     void load();
@@ -226,13 +239,14 @@ export default function MyDashboardPage() {
   if (loading) {
     return <div className="p-6 text-slate-500">Loading your dashboard…</div>;
   }
-  if (error || !summary) {
+  if (error || (isEmployee && !summary)) {
     return <div className="p-6 text-red-600">{error ?? "No data"}</div>;
   }
 
-  const tierColor = TIER_COLORS[summary.tier] ?? "#64748b";
+  const tierColor = summary ? (TIER_COLORS[summary.tier] ?? "#64748b") : "#64748b";
   const chartPoints = [...history].reverse();
   const maxScore = 100;
+  const displayName = summary?.name ?? storedUser?.name ?? "Member";
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
@@ -251,16 +265,16 @@ export default function MyDashboardPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-800">My Cyber Resilience</h1>
             <p className="mt-1 text-sm text-slate-500">
-              {summary.name}
-              {summary.department ? ` · ${summary.department}` : ""}
+              {displayName}
+              {summary?.department ? ` · ${summary.department}` : ""}
             </p>
           </div>
-          <a
-            href="/my/journey"
-            className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          <Link
+            to="/my/journey"
+            className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark"
           >
             Check something suspicious
-          </a>
+          </Link>
         </div>
 
         {twin && (
@@ -277,12 +291,12 @@ export default function MyDashboardPage() {
               </div>
             </div>
             <div className="rounded-lg border border-slate-200 p-4 sm:col-span-2">
-              <a
-                href="/my/twin"
+              <Link
+                to="/my/twin"
                 className="text-sm font-medium text-navy underline"
               >
                 View your Cybersecurity Twin →
-              </a>
+              </Link>
               <p className="mt-2 text-xs text-slate-400">
                 Illustrative readiness index based on your training and practice. It is not a
                 verified security rating.
@@ -303,12 +317,12 @@ export default function MyDashboardPage() {
                   className="rounded-lg border border-slate-200 p-3 text-sm"
                 >
                   {r.href ? (
-                    <a
-                      href={r.href}
+                    <Link
+                      to={r.href}
                       className="font-medium text-navy underline hover:text-navy-dark"
                     >
                       {r.title ?? r.dimension ?? "Recommended action"}
-                    </a>
+                    </Link>
                   ) : (
                     <span className="font-medium text-slate-800">
                       {r.title ?? r.dimension ?? "Recommended action"}
@@ -326,230 +340,234 @@ export default function MyDashboardPage() {
         )}
       </div>
 
-      {/* Score card */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-800">My Awareness</h1>
-            <p className="text-sm text-slate-500 mt-1">
-              {summary.name}
-              {summary.department ? ` · ${summary.department}` : ""}
-            </p>
-          </div>
-          <div className="text-center">
-            <div
-              className="text-5xl font-bold"
-              style={{ color: tierColor }}
-              aria-label={`Awareness score ${summary.score} out of 100`}
-            >
-              {summary.score}
-            </div>
-            <div
-              className="text-sm font-medium mt-1"
-              style={{ color: tierColor }}
-            >
-              {TIER_READINESS[summary.tier] ?? readinessLabel(summary.score)}
-            </div>
-            <div className="text-xs text-slate-400 mt-1">
-              confidence: {summary.confidence}
-            </div>
-          </div>
-        </div>
-
-        {summary.flagged && (
-          <div className="mt-4 flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-            <span className="material-symbols-outlined text-[18px] shrink-0">warning</span>
-            <span>Flagged for extra training{summary.flag_reason ? `: ${summary.flag_reason}` : ""}</span>
-          </div>
-        )}
-
-        {/* Score reasons — plain language (US-25) */}
-        <div className="mt-5">
-          <h2 className="text-sm font-semibold text-slate-700 mb-2">
-            Why this score?
-          </h2>
-          <ul className="space-y-1.5">
-            {summary.reasons.map((r, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm">
-                <span
-                  className={
-                    r.effect === "positive"
-                      ? "text-green-600"
-                      : r.effect === "negative"
-                        ? "text-red-500"
-                        : "text-slate-400"
-                  }
+      {summary && (
+        <>
+          {/* Score card */}
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <div className="flex items-start justify-between flex-wrap gap-4">
+              <div>
+                <h1 className="text-xl font-bold text-slate-800">My Awareness</h1>
+                <p className="text-sm text-slate-500 mt-1">
+                  {summary.name}
+                  {summary.department ? ` · ${summary.department}` : ""}
+                </p>
+              </div>
+              <div className="text-center">
+                <div
+                  className="text-5xl font-bold"
+                  style={{ color: tierColor }}
+                  aria-label={`Awareness score ${summary.score} out of 100`}
                 >
-                  {r.effect === "positive" ? "▲" : r.effect === "negative" ? "▼" : "•"}
-                </span>
-                <span className="text-slate-600">{r.detail}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Counters */}
-        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-          {[
-            ["Campaigns", summary.campaigns_participated],
-            ["Risky clicks", summary.risky_clicks],
-            ["Threats reported", summary.threats_reported],
-            ["Training done", summary.training_completed],
-          ].map(([label, value]) => (
-            <div key={String(label)} className="bg-slate-50 rounded-lg p-3">
-              <div className="text-lg font-semibold text-slate-800">{value}</div>
-              <div className="text-xs text-slate-500">{label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* History chart (simple SVG — no chart lib needed) */}
-      {chartPoints.length > 1 && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6">
-          <h2 className="text-sm font-semibold text-slate-700 mb-3">Score history</h2>
-          <svg
-            viewBox={`0 0 ${chartPoints.length * 30} 120`}
-            className="w-full h-32"
-            role="img"
-            aria-label="Awareness score history chart"
-          >
-            {chartPoints.map((p, i) => {
-              const x = i * 30 + 15;
-              const y = 110 - (p.overall_score / maxScore) * 100;
-              const color = TIER_COLORS[p.tier] ?? "#64748b";
-              return (
-                <g key={i}>
-                  <line x1={x} y1={110} x2={x} y2={y} stroke={color} strokeWidth={3} />
-                  <circle cx={x} cy={y} r={4} fill={color} />
-                  <text x={x} y={y - 8} textAnchor="middle" fontSize={9} fill="#64748b">
-                    {p.overall_score}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-      )}
-
-      {/* Assigned training */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <h2 className="text-sm font-semibold text-slate-700 mb-3">My training</h2>
-        {training.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            No training assigned right now — nice work keeping your score up!
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {training.map((t) => (
-              <li
-                key={t.assignment_id}
-                className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
-              >
-                <div>
-                  <div className="text-sm font-medium text-slate-800">{t.module_title}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    {t.trigger_reason ? `Why: ${t.trigger_reason} · ` : ""}
-                    {t.due_at
-                      ? `Due ${new Date(t.due_at).toLocaleDateString()}`
-                      : "No due date"}
-                    {t.best_score !== null ? ` · best ${t.best_score}%` : ""}
-                  </div>
+                  {summary.score}
                 </div>
-                <span
-                  className={`text-xs font-medium px-2 py-1 rounded ${
-                    t.status === "completed"
-                      ? "bg-green-100 text-green-700"
-                      : t.status === "overdue"
-                        ? "bg-red-100 text-red-700"
-                        : "bg-amber-100 text-amber-700"
-                  }`}
+                <div
+                  className="text-sm font-medium mt-1"
+                  style={{ color: tierColor }}
                 >
-                  {STATUS_LABELS[t.status] ?? t.status}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* Report phishing shortcut */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <h2 className="text-sm font-semibold text-slate-700 mb-2">
-          Report a phishing attempt
-        </h2>
-        <p className="text-xs text-slate-500 mb-3">
-          Got a suspicious email? Describe it below — reporting builds your awareness
-          score and helps your organisation.
-        </p>
-        <textarea
-          value={reportText}
-          onChange={(e) => setReportText(e.target.value)}
-          rows={3}
-          maxLength={2000}
-          placeholder="e.g. Email claiming my account will be deleted unless I click a link…"
-          className="w-full p-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          aria-label="Phishing report description"
-        />
-        <div className="mt-2 flex items-center gap-3">
-          <button
-            onClick={() => void submitReport()}
-            disabled={reportText.trim().length < 5}
-            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Submit report
-          </button>
-          {reportMsg && <span className="text-sm text-green-600">{reportMsg}</span>}
-        </div>
-      </div>
-
-      {/* Browser extension protection */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <h2 className="text-sm font-semibold text-slate-700 mb-2">
-          Browser protection extension
-        </h2>
-        <p className="text-xs text-slate-500 mb-3">
-          Install the CyberShield browser extension to get real-time warnings on risky
-          sites. Generate a one-time enrolment token below, then paste it into the
-          extension popup. Only a hash of the token is stored — never the token itself.
-        </p>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => void issueExtensionToken()}
-            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
-          >
-            Get protection token
-          </button>
-          {extTokenMsg && !extToken && (
-            <span className="text-sm text-red-600">{extTokenMsg}</span>
-          )}
-        </div>
-        {extToken && (
-          <div className="mt-3">
-            <div className="flex items-center gap-2">
-              <code className="flex-1 p-2 bg-slate-50 border border-slate-200 rounded text-sm font-mono break-all">
-                {extToken}
-              </code>
-              <button
-                onClick={() => void navigator.clipboard.writeText(extToken)}
-                className="px-3 py-2 text-sm font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50"
-              >
-                Copy
-              </button>
+                  {TIER_READINESS[summary.tier] ?? readinessLabel(summary.score)}
+                </div>
+                <div className="text-xs text-slate-400 mt-1">
+                  confidence: {summary.confidence}
+                </div>
+              </div>
             </div>
-            <p className="text-xs text-slate-500 mt-2">{extTokenMsg}</p>
+
+            {summary.flagged && (
+              <div className="mt-4 flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+                <span className="material-symbols-outlined text-[18px] shrink-0">warning</span>
+                <span>Flagged for extra training{summary.flag_reason ? `: ${summary.flag_reason}` : ""}</span>
+              </div>
+            )}
+
+            {/* Score reasons — plain language (US-25) */}
+            <div className="mt-5">
+              <h2 className="text-sm font-semibold text-slate-700 mb-2">
+                Why this score?
+              </h2>
+              <ul className="space-y-1.5">
+                {summary.reasons.map((r, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm">
+                    <span
+                      className={
+                        r.effect === "positive"
+                          ? "text-green-600"
+                          : r.effect === "negative"
+                            ? "text-red-500"
+                            : "text-slate-400"
+                      }
+                    >
+                      {r.effect === "positive" ? "▲" : r.effect === "negative" ? "▼" : "•"}
+                    </span>
+                    <span className="text-slate-600">{r.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Counters */}
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              {[
+                ["Campaigns", summary.campaigns_participated],
+                ["Risky clicks", summary.risky_clicks],
+                ["Threats reported", summary.threats_reported],
+                ["Training done", summary.training_completed],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="bg-slate-50 rounded-lg p-3">
+                  <div className="text-lg font-semibold text-slate-800">{value}</div>
+                  <div className="text-xs text-slate-500">{label}</div>
+                </div>
+              ))}
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* History chart (simple SVG — no chart lib needed) */}
+          {chartPoints.length > 1 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h2 className="text-sm font-semibold text-slate-700 mb-3">Score history</h2>
+              <svg
+                viewBox={`0 0 ${chartPoints.length * 30} 120`}
+                className="w-full h-32"
+                role="img"
+                aria-label="Awareness score history chart"
+              >
+                {chartPoints.map((p, i) => {
+                  const x = i * 30 + 15;
+                  const y = 110 - (p.overall_score / maxScore) * 100;
+                  const color = TIER_COLORS[p.tier] ?? "#64748b";
+                  return (
+                    <g key={i}>
+                      <line x1={x} y1={110} x2={x} y2={y} stroke={color} strokeWidth={3} />
+                      <circle cx={x} cy={y} r={4} fill={color} />
+                      <text x={x} y={y - 8} textAnchor="middle" fontSize={9} fill="#64748b">
+                        {p.overall_score}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          )}
+
+          {/* Assigned training */}
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <h2 className="text-sm font-semibold text-slate-700 mb-3">My training</h2>
+            {training.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                No training assigned right now — nice work keeping your score up!
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {training.map((t) => (
+                  <li
+                    key={t.assignment_id}
+                    className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                  >
+                    <div>
+                      <div className="text-sm font-medium text-slate-800">{t.module_title}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {t.trigger_reason ? `Why: ${t.trigger_reason} · ` : ""}
+                        {t.due_at
+                          ? `Due ${new Date(t.due_at).toLocaleDateString()}`
+                          : "No due date"}
+                        {t.best_score !== null ? ` · best ${t.best_score}%` : ""}
+                      </div>
+                    </div>
+                    <span
+                      className={`text-xs font-medium px-2 py-1 rounded ${
+                        t.status === "completed"
+                          ? "bg-green-100 text-green-700"
+                          : t.status === "overdue"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-700"
+                      }`}
+                    >
+                      {STATUS_LABELS[t.status] ?? t.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Report phishing shortcut */}
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <h2 className="text-sm font-semibold text-slate-700 mb-2">
+              Report a phishing attempt
+            </h2>
+            <p className="text-xs text-slate-500 mb-3">
+              Got a suspicious email? Describe it below — reporting builds your awareness
+              score and helps your organisation.
+            </p>
+            <textarea
+              value={reportText}
+              onChange={(e) => setReportText(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              placeholder="e.g. Email claiming my account will be deleted unless I click a link…"
+              className="w-full p-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              aria-label="Phishing report description"
+            />
+            <div className="mt-2 flex items-center gap-3">
+              <button
+                onClick={() => void submitReport()}
+                disabled={reportText.trim().length < 5}
+                className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Submit report
+              </button>
+              {reportMsg && <span className="text-sm text-green-600">{reportMsg}</span>}
+            </div>
+          </div>
+
+          {/* Browser extension protection */}
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <h2 className="text-sm font-semibold text-slate-700 mb-2">
+              Browser protection extension
+            </h2>
+            <p className="text-xs text-slate-500 mb-3">
+              Install the CyberShield browser extension to get real-time warnings on risky
+              sites. Generate a one-time enrolment token below, then paste it into the
+              extension popup. Only a hash of the token is stored — never the token itself.
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => void issueExtensionToken()}
+                className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+              >
+                Get protection token
+              </button>
+              {extTokenMsg && !extToken && (
+                <span className="text-sm text-red-600">{extTokenMsg}</span>
+              )}
+            </div>
+            {extToken && (
+              <div className="mt-3">
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 p-2 bg-slate-50 border border-slate-200 rounded text-sm font-mono break-all">
+                    {extToken}
+                  </code>
+                  <button
+                    onClick={() => void navigator.clipboard.writeText(extToken)}
+                    className="px-3 py-2 text-sm font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <p className="text-xs text-slate-500 mt-2">{extTokenMsg}</p>
+              </div>
+            )}
+          </div>
+        </>
+      )}
 
       {/* URL scanner access */}
       <div className="bg-white rounded-xl border border-slate-200 p-6">
         <h2 className="text-sm font-semibold text-slate-700 mb-2">Check a link</h2>
         <p className="text-xs text-slate-500">
           Not sure about a link? Use the{" "}
-          <a href="/my/scanner" className="text-blue-600 hover:underline">
+          <Link to="/my/scanner" className="text-navy font-medium hover:underline">
             URL scanner
-          </a>{" "}
+          </Link>{" "}
           to check it before clicking.
         </p>
       </div>

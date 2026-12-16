@@ -309,3 +309,22 @@ class TestResilienceJourney:
         }
         for c in resp.json():
             assert c["input_type"] in valid_types
+
+    @pytest.mark.asyncio
+    async def test_analyse_incident_description_and_qr_text(self, auth_client):
+        """incident_description and qr_text are analysed without 400 errors."""
+        for itype, payload in (
+            ("incident_description", "I clicked an urgent bank verification link and typed info."),
+            ("qr_text", "http://bit.ly/fake-qr-login"),
+        ):
+            create = await auth_client.post(
+                "/api/v1/cases", json={"input_type": itype, "content": payload}
+            )
+            assert create.status_code == 201
+            cid = create.json()["id"]
+            analyse = await auth_client.post(f"/api/v1/cases/{cid}/analyse")
+            assert analyse.status_code == 200
+            res = analyse.json()["result"]
+            assert res["verdict"] != "Safe"
+            journey = await auth_client.get(f"/api/v1/cases/{cid}")
+            assert len(journey.json()["recommendations"]) >= 1

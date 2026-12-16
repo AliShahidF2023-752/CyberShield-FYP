@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import api from "../../lib/api";
+import { getStoredUser } from "../../lib/auth";
 
 interface Readiness {
   value: number | null;
@@ -82,6 +83,7 @@ function SuppressedBadge({ reason }: { reason?: string }) {
 }
 
 export default function OrgCulturePage() {
+  const isAdmin = getStoredUser()?.role === "company_admin";
   const [dashboard, setDashboard] = useState<OrgDashboard | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [selectedDept, setSelectedDept] = useState<string>("");
@@ -98,7 +100,7 @@ export default function OrgCulturePage() {
       const [dashResp, deptResp, intResp, setResp] = await Promise.all([
         api.get("/org-culture/dashboard"),
         api.get("/org-culture/departments"),
-        api.get("/org-culture/interventions").catch(() => ({ data: [] })),
+        isAdmin ? api.get("/org-culture/interventions") : Promise.resolve({ data: [] }),
         api.get("/org-culture/settings"),
       ]);
       setDashboard(dashResp.data);
@@ -110,7 +112,7 @@ export default function OrgCulturePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     void load();
@@ -152,7 +154,11 @@ export default function OrgCulturePage() {
 
       {/* Tabs */}
       <div className="mb-5 flex gap-2 border-b border-[var(--border)]">
-        {(["overview", "departments", "interventions", "settings"] as const).map((t) => (
+        {(
+          isAdmin
+            ? (["overview", "departments", "interventions", "settings"] as const)
+            : (["overview", "departments", "settings"] as const)
+        ).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -328,7 +334,7 @@ export default function OrgCulturePage() {
       )}
 
       {tab === "settings" && settings && (
-        <OrgSettingsEditor settings={settings} onSaved={load} />
+        <OrgSettingsEditor settings={settings} onSaved={load} readOnly={!isAdmin} />
       )}
     </div>
   );
@@ -338,9 +344,11 @@ export default function OrgCulturePage() {
 function OrgSettingsEditor({
   settings,
   onSaved,
+  readOnly = false,
 }: {
   settings: OrgSettings;
   onSaved: () => void;
+  readOnly?: boolean;
 }) {
   const [membersVisibility, setMembersVisibility] = useState(settings.members_visibility);
   const [externalLookups, setExternalLookups] = useState(settings.external_lookups_enabled);
@@ -459,13 +467,20 @@ function OrgSettingsEditor({
         </p>
       )}
 
-      <button
-        disabled={busy}
-        onClick={() => void save()}
-        className="mt-4 rounded bg-navy px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-      >
-        {busy ? "Saving…" : "Save settings"}
-      </button>
+      {!readOnly && (
+        <button
+          disabled={busy}
+          onClick={() => void save()}
+          className="mt-4 rounded bg-navy px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {busy ? "Saving…" : "Save settings"}
+        </button>
+      )}
+      {readOnly && (
+        <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+          Organisation policy settings can only be changed by a Company Admin.
+        </p>
+      )}
 
       <div className="mt-3 rounded bg-amber-50 p-3 text-xs text-amber-800">
         Personal-context data (personal assessments, incidents, toolkit results, assistant chats) is

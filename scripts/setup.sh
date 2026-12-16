@@ -110,8 +110,13 @@ for db in cybershield cybershield_test; do
   psql -d "$db" -c "CREATE EXTENSION IF NOT EXISTS vector;" || true
 done
 
-# Stop PostgreSQL (dev.sh will start it properly)
-pg_ctl -D "$PGDATA" stop -m fast || true
+# Copy .env.example to .env if missing
+if [[ ! -f .env ]]; then
+  echo ""
+  echo "=== Creating .env from .env.example ==="
+  cp .env.example .env
+  echo "IMPORTANT: Edit .env and set SECRET_KEY ***"
+fi
 
 # Create Python venv and install dependencies
 echo ""
@@ -125,9 +130,9 @@ else
   echo "Virtual environment already exists: backend/.venv"
 fi
 
-# Install frontend dependencies (placeholder until M5)
+# Install frontend dependencies
 echo ""
-echo "=== Frontend setup (placeholder until M5) ==="
+echo "=== Frontend setup ==="
 if [[ -d frontend ]]; then
   cd frontend
   if command -v npm &>/dev/null; then
@@ -136,17 +141,18 @@ if [[ -d frontend ]]; then
     echo "WARNING: npm not found; skipping frontend install"
   fi
   cd ..
-else
-  echo "frontend/ directory not yet created (M5)"
 fi
 
-# Copy .env.example to .env if missing
-if [[ ! -f .env ]]; then
-  echo ""
-  echo "=== Creating .env from .env.example ==="
-  cp .env.example .env
-  echo "IMPORTANT: Edit .env and set SECRET_KEY ***"
-fi
+# Run migrations + seed demo data while PostgreSQL is running
+echo ""
+echo "=== Running database migrations & seeding demo data ==="
+cd backend
+.venv/bin/alembic upgrade head
+PYTHONPATH=. .venv/bin/python scripts/seed_all.py
+cd ..
+
+# Stop PostgreSQL (dev.sh will start it properly)
+pg_ctl -D "$PGDATA" stop -m fast || true
 
 echo ""
 echo "=== Setup complete ==="

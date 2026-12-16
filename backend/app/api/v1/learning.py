@@ -152,6 +152,25 @@ class MyProgressOut(BaseModel):
     courses_completed: int
 
 
+class KnowledgeCheckSubmit(BaseModel):
+    answers: dict[str, int | str] = Field(default_factory=dict)
+
+
+class KnowledgeCheckItemResult(BaseModel):
+    question_id: str
+    correct: bool
+    explanation: str | None = None
+
+
+class KnowledgeCheckResultOut(BaseModel):
+    score: int
+    passed: bool
+    pass_mark: int
+    correct_count: int
+    total_count: int
+    results: list[KnowledgeCheckItemResult] = []
+
+
 # ── Helpers ────────────────────────────────────────────────────────────
 
 
@@ -454,6 +473,96 @@ async def update_lesson_progress(
 
     await session.commit()
     return await _my_progress(session, owner_id)
+
+
+@router.post("/lessons/{slug}/knowledge-check", response_model=KnowledgeCheckResultOut)
+async def submit_knowledge_check(
+    slug: str,
+    body: KnowledgeCheckSubmit,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(get_current_user),
+) -> KnowledgeCheckResultOut:
+    """Server-side scoring of a lesson's knowledge check (Part 5.1 / 5.2)."""
+    result = await session.execute(select(Lesson).where(Lesson.slug == slug))
+    lesson = result.scalar_one_or_none()
+    if lesson is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
+
+    kr = await session.execute(
+        select(KnowledgeCheck).where(
+            KnowledgeCheck.lesson_id == lesson.id,
+            KnowledgeCheck.active.is_(True),
+        )
+    )
+    check_row = kr.scalar_one_or_none()
+    if check_row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge check not found"
+        )
+
+    qr = await session.execute(
+        select(KnowledgeCheckQuestion)
+        .where(KnowledgeCheckQuestion.check_id == check_row.id)
+        .order_by(KnowledgeCheckQuestion.sort_order)
+    )
+    questions = list(qr.scalars())
+    total_count = len(questions)
+    correct_count = 0
+    item_results: list[KnowledgeCheckItemResult] = []
+
+    for q in questions:
+        chosen = body.answers.get(str(q.id))
+        correct_idx = (q.correct_json or {}).get("index")
+        options = q.options_json or []
+        is_correct = False
+        if isinstance(chosen, int):
+            is_correct = chosen == correct_idx
+        elif (
+            isinstance(chosen, str)
+            and isinstance(correct_idx, int)
+            and 0 <= correct_idx < len(options)
+        ):
+            is_correct = chosen == options[correct_idx]
+        if is_correct:
+            correct_count += 1
+        item_results.append(
+            KnowledgeCheckItemResult(
+                question_id=str(q.id),
+                correct=is_correct,
+                explanation=q.explanation,
+            )
+        )
+
+    score = int(round(100 * correct_count / total_count)) if total_count else 0
+    passed = score >= check_row.pass_mark
+
+    # Record knowledge_check evidence (weight 0.5) via EvidenceService.
+    now = datetime.now(UTC)
+    evidence_service = EvidenceService(session)
+    for dim in lesson.twin_dimensions_json or []:
+        if dim not in TWIN_DIMENSIONS:
+            continue
+        await evidence_service.record(
+            user.id,
+            dim,
+            EvidenceSource.KNOWLEDGE_CHECK,
+            score,
+            weight=0.5,
+            source_id=check_row.id,
+            explanation=f"Knowledge check ({lesson.title}): {correct_count}/{total_count}",
+            occurred_at=now,
+            calc_meta={"lesson_slug": lesson.slug, "passed": passed},
+        )
+
+    await session.commit()
+    return KnowledgeCheckResultOut(
+        score=score,
+        passed=passed,
+        pass_mark=check_row.pass_mark,
+        correct_count=correct_count,
+        total_count=total_count,
+        results=item_results,
+    )
 
 
 @router.post("/enroll", response_model=MyProgressOut)

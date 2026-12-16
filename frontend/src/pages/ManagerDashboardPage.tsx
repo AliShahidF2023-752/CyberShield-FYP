@@ -175,9 +175,29 @@ export default function ManagerDashboardPage() {
           <h2 className="text-base font-semibold text-navy">Quick actions</h2>
         </header>
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
-          <QuickLink to={isDept ? "/department/campaigns" : "/team/campaigns"} icon="campaign" label="Campaigns" />
+          <QuickLink
+            to={
+              isDept
+                ? "/department/campaigns"
+                : isCompany
+                  ? "/admin/campaigns"
+                  : "/team/campaigns"
+            }
+            icon="campaign"
+            label="Campaigns"
+          />
           {isDept && <QuickLink to="/department/reports" icon="description" label="Reports" />}
-          {!isDept && <QuickLink to="/admin/campaigns" icon="people" label="My team's campaigns" />}
+          <QuickLink
+            to={
+              isDept
+                ? "/department/org-culture"
+                : isCompany
+                  ? "/admin/org-culture"
+                  : "/team/org-culture"
+            }
+            icon="diversity_3"
+            label="Security culture"
+          />
         </div>
       </section>
     </div>

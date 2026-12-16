@@ -111,6 +111,8 @@ def _require_employee(user: UserAccount) -> None:
 
 
 async def _get_employee_record(session: AsyncSession, user: UserAccount) -> Employee | None:
+    if user.company_id is None:
+        return None
     result = await session.execute(
         select(Employee).where(
             Employee.company_id == user.company_id,
@@ -208,13 +210,15 @@ async def my_summary(
         d = await session.get(Department, emp.department_id)
         dept_name = d.name if d else None
 
-    result = await session.execute(
-        select(RiskProfile).where(
-            RiskProfile.company_id == user.company_id,
-            RiskProfile.employee_id == (emp.id if emp else uuid.UUID(int=0)),
+    profile = None
+    if emp is not None and user.company_id is not None:
+        result = await session.execute(
+            select(RiskProfile).where(
+                RiskProfile.company_id == user.company_id,
+                RiskProfile.employee_id == emp.id,
+            )
         )
-    )
-    profile = result.scalar_one_or_none()
+        profile = result.scalar_one_or_none()
 
     if profile is None:
         # Friendly empty state (US-25 AC2): no profile yet = baseline
@@ -379,7 +383,9 @@ async def my_consent(
     )
 
 
-async def _get_membership_consent(session: AsyncSession, user: UserAccount):
+async def _get_membership_consent(
+    session: AsyncSession, user: UserAccount
+) -> tuple[str, datetime | None, str | None] | None:
     """Return (status, recorded_at, policy_version) from the user's active
     membership consent, or None when the user has no org membership."""
     from app.models.identity import Membership, MembershipStatus
@@ -397,11 +403,17 @@ async def _get_membership_consent(session: AsyncSession, user: UserAccount):
     if membership is None:
         return None
     if membership.consent_recorded_at is not None:
-        return (ConsentStatus.GRANTED.value, membership.consent_recorded_at, membership.consent_policy_version)
+        return (
+            ConsentStatus.GRANTED.value,
+            membership.consent_recorded_at,
+            membership.consent_policy_version,
+        )
     return (ConsentStatus.PENDING.value, None, membership.consent_policy_version)
 
 
-async def _record_membership_consent(session: AsyncSession, user: UserAccount, accepted: bool):
+async def _record_membership_consent(
+    session: AsyncSession, user: UserAccount, accepted: bool
+) -> tuple[str, datetime | None, str | None] | None:
     """Record the privacy-notice decision on the user's active membership.
 
     Returns (status, recorded_at, policy_version) on success, or None when the

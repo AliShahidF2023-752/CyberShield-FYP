@@ -235,11 +235,41 @@ async def analyse_case(
         # URL analyser is async.
         scan = await UrlAnalyzer(safe_fetch_enabled=False).scan(content)
         result = _url_scan_to_analyser_result(scan)
+    elif case.input_type == "qr_text":
+        stripped = content.strip()
+        if stripped.startswith(("http://", "https://")) or (
+            "." in stripped and " " not in stripped
+        ):
+            scan = await UrlAnalyzer(safe_fetch_enabled=False).scan(stripped)
+            result = _url_scan_to_analyser_result(scan)
+        else:
+            result = SmsAnalyzer().analyse(content)
+    elif case.input_type == "incident_description":
+        base = SmsAnalyzer().analyse(content)
+        limitations = list(base.limitations)
+        limitations.append(
+            "Analysed from free-text incident description; technical headers are unavailable."
+        )
+        verify_safely = list(base.verify_safely) or [
+            "Verify unexpected account or payment requests via the organisation's official channel"
+        ]
+        recommended_actions = list(base.recommended_actions) or [
+            "If you clicked a link, entered credentials, or paid, open the Incident Companion"
+        ]
+        result = AnalyserResult(
+            verdict=base.verdict,
+            confidence=base.confidence,
+            indicators=base.indicators,
+            missing_evidence=base.missing_evidence,
+            verify_safely=verify_safely,
+            recommended_actions=recommended_actions,
+            limitations=limitations,
+            analyzer_version=base.analyzer_version,
+        )
     else:
-        # incident_description / qr_text: no dedicated deterministic analyser yet.
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"No deterministic analyser for input_type '{case.input_type}'",
+            detail=f"Unsupported input_type '{case.input_type}'",
         )
 
     # Persist the structured result.
@@ -247,6 +277,8 @@ async def analyse_case(
     analysis = await service.record_analysis(
         case, result.model_dump(mode="json"), result.analyzer_version
     )
+    # Populate an explainable Teach recommendation tied to the detected dimensions.
+    await _attach_teach_recommendation(session, service, case, result.model_dump(mode="json"))
     # Advance DISCOVER -> ANALYSE.
     await service.advance_stage(case, CaseStage.ANALYSE, actor=CaseActor.SYSTEM)
     await session.commit()
@@ -475,3 +507,44 @@ def _map_case_to_dimensions(analysis_result: dict) -> list[str]:
     if not dims:
         dims.append("phishing_recognition")  # default: a journey always teaches something
     return dims[:3]
+
+
+async def _attach_teach_recommendation(
+    session: AsyncSession,
+    service: CaseService,
+    case: ResilienceCase,
+    analysis_dict: dict,
+) -> None:
+    """Attach an explainable Teach recommendation linking to a matching course."""
+    from app.models.learning import ContentStatus, Course
+
+    dims = _map_case_to_dimensions(analysis_dict)
+    primary_dim = dims[0]
+    course_res = await session.execute(
+        select(Course).where(
+            Course.active.is_(True),
+            Course.status == ContentStatus.PUBLISHED,
+        )
+    )
+    matched_slug: str | None = None
+    matched_title: str | None = None
+    for course in course_res.scalars():
+        if primary_dim in (course.twin_dimensions_json or []):
+            matched_slug = course.slug
+            matched_title = course.title
+            break
+
+    dim_label = primary_dim.replace("_", " ")
+    reason = (
+        f"Recommended course '{matched_title}' to strengthen {dim_label} "
+        f"based on the {case.input_type.replace('_', ' ')} analysis."
+        if matched_title
+        else f"Strengthen {dim_label} based on the {case.input_type.replace('_', ' ')} analysis."
+    )
+    await service.add_recommendation(
+        case,
+        kind="lesson",
+        reason=reason,
+        reference_id=matched_slug,
+        caused_by=primary_dim,
+    )

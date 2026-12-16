@@ -7,6 +7,8 @@ GET /api/v1/url-scans/{id} — get a specific scan result.
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,7 +63,7 @@ async def scan_url(
         scan = await service.scan_and_store(
             raw_url=body.url,
             user_id=current_user.id,
-            company_id=current_user.company_id,
+            company_id=current_user.company_id or uuid.UUID(int=0),
         )
     except UrlNormalisationError as e:
         raise HTTPException(

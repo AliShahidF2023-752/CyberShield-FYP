@@ -5,6 +5,7 @@ POST /assistant/ingest — admin: ingest KB documents.
 """
 
 import logging
+import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
@@ -58,7 +59,7 @@ async def chat(
     """Ask the assistant a question (W-23)."""
     assistant = Assistant(db)
     result = await assistant.answer(
-        company_id=user.company_id,
+        company_id=user.company_id or uuid.UUID(int=0),
         question=body.question,
     )
 

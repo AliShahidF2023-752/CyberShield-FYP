@@ -16,7 +16,8 @@ export interface User {
   email: string;
   name: string;
   role: UserRole;
-  company_id: string;
+  company_id: string | null;
+  ctx?: "personal" | "org";
 }
 
 export interface LoginResult {
@@ -119,14 +120,13 @@ export async function getMemberships(): Promise<Membership[]> {
 }
 
 /**
- * Switch the active context to an organisation (N15). The backend re-authenticates
- * with credentials for safety, so this requires the user's password. Returns the
- * new login result (token + user) on success.
+ * Switch the active context to an organisation or personal workspace (N15).
+ * Pass `companyId = null` to switch to the Personal workspace.
  */
-export async function switchToOrganisation(
+export async function switchContext(
   email: string,
   password: string,
-  companyId: string
+  companyId: string | null
 ): Promise<LoginResult> {
   const response = await api.post<LoginResult>("/identity/switch-context", {
     email,
@@ -135,8 +135,16 @@ export async function switchToOrganisation(
   });
   const result = response.data;
   localStorage.setItem("access_token", result.access_token);
-  localStorage.setItem("user", JSON.stringify(result.user));
+  localStorage.setItem("user", JSON.stringify({ ...result.user, ctx: companyId ? "org" : "personal" }));
   return result;
+}
+
+export async function switchToOrganisation(
+  email: string,
+  password: string,
+  companyId: string
+): Promise<LoginResult> {
+  return switchContext(email, password, companyId);
 }
 
 /** Where should this role land after login? */

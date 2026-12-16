@@ -317,9 +317,7 @@ class TestIncidentAPI:
         the org-admin shared view -> revoke -> it disappears from the org view.
         A non-admin employee gets 403 on the org view."""
         # Start + share an incident.
-        resp = await auth_client.post(
-            "/api/v1/incidents", json={"category": "financial_scam"}
-        )
+        resp = await auth_client.post("/api/v1/incidents", json={"category": "financial_scam"})
         report_id = resp.json()["id"]
         resp = await auth_client.post(
             f"/api/v1/incidents/{report_id}/share",

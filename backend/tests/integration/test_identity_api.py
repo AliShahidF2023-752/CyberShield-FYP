@@ -246,12 +246,16 @@ async def test_leave_organisation(client: AsyncClient, session_factory) -> None:
         from app.models.identity import Membership, User
 
         mem = (
-            await s.execute(
-                select(Membership).where(
-                    Membership.company_id == company_id,
+            (
+                await s.execute(
+                    select(Membership).where(
+                        Membership.company_id == company_id,
+                    )
                 )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         assert mem is not None
         assert mem.status == MembershipStatus.LEFT
         u = (
@@ -357,9 +361,7 @@ async def test_mfa_enable_then_challenge_login(client: AsyncClient, session_fact
 
     # Secret is stored encrypted, not plaintext.
     async with session_factory() as s:
-        u = (
-            await s.execute(select(User).where(User.email == "mfa-e2e@example.com"))
-        ).scalar_one()
+        u = (await s.execute(select(User).where(User.email == "mfa-e2e@example.com"))).scalar_one()
         assert u.mfa_enabled is True
         assert u.mfa_secret_enc is not None
         assert u.mfa_secret_enc.decode("utf-8", "ignore") != secret  # encrypted

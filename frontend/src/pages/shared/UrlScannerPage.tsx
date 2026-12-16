@@ -6,6 +6,7 @@
  */
 
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../../lib/api";
 
 interface ScanResult {
@@ -149,12 +150,12 @@ export default function UrlScannerPage() {
 
           {/* Spec 1.2a reachability: every analyser result offers the journey. */}
           <div className="mt-5 border-t border-[var(--border)] pt-4">
-            <a
-              href={`/my/journey?url=${encodeURIComponent(url)}`}
-              className="inline-block rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            <Link
+              to={`/my/journey?url=${encodeURIComponent(url)}`}
+              className="inline-block rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark"
             >
               Start a Resilience Journey with this link →
-            </a>
+            </Link>
             <p className="mt-2 text-xs text-[var(--muted-foreground)]">
               A detection never ends with a verdict — it starts an improvement journey.
             </p>

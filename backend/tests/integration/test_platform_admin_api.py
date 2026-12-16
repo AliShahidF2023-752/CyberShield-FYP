@@ -62,7 +62,8 @@ async def super_client(client: AsyncClient, session_factory):
         await s.execute(
             text(
                 "TRUNCATE content_review_items, platform_subscriptions, platform_plans, "
-                "platform_ai_config, platform_security_settings, user_accounts, share_grants CASCADE"
+                "platform_ai_config, platform_security_settings, user_accounts, "
+                "share_grants CASCADE"
             )
         )
         await s.execute(User.__table__.delete())
@@ -143,7 +144,8 @@ async def super_client(client: AsyncClient, session_factory):
         await s.execute(
             text(
                 "TRUNCATE content_review_items, platform_subscriptions, platform_plans, "
-                "platform_ai_config, platform_security_settings, user_accounts, share_grants CASCADE"
+                "platform_ai_config, platform_security_settings, user_accounts, "
+                "share_grants CASCADE"
             )
         )
         await s.execute(User.__table__.delete())
@@ -268,7 +270,8 @@ class TestPlatformAdminAPI:
             await s.execute(
                 text(
                     "TRUNCATE content_review_items, platform_subscriptions, platform_plans, "
-                    "platform_ai_config, platform_security_settings, user_accounts, share_grants CASCADE"
+                    "platform_ai_config, platform_security_settings, user_accounts, "
+                    "share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())
@@ -319,7 +322,8 @@ class TestPlatformAdminAPI:
             await s.execute(
                 text(
                     "TRUNCATE content_review_items, platform_subscriptions, platform_plans, "
-                    "platform_ai_config, platform_security_settings, user_accounts, share_grants CASCADE"
+                    "platform_ai_config, platform_security_settings, user_accounts, "
+                    "share_grants CASCADE"
                 )
             )
             await s.execute(User.__table__.delete())

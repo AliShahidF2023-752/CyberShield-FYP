@@ -6,7 +6,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { Link } from "react-router-dom";
+import { api, apiErrorMessage } from "../../lib/api";
 
 interface Category {
   code: string;
@@ -42,7 +43,7 @@ export default function LearningPage() {
         setCategories(c.data || []);
         setCourses(co.data || []);
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load the Learning Center");
+        setErr(apiErrorMessage(e, "Could not load the Learning Center"));
       } finally {
         setLoading(false);
       }
@@ -66,12 +67,9 @@ export default function LearningPage() {
       <h1 className="text-2xl font-semibold text-navy">Learning Center</h1>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">
         {categories.length} categories · {courses.length} courses{" "}
-        <button
-          onClick={() => (window.location.href = "/my/learning/paths")}
-          className="ml-2 text-navy underline"
-        >
+        <Link to="/my/learning/paths" className="ml-2 text-navy underline">
           or follow a learning path →
-        </button>
+        </Link>
       </p>
 
       {/* Category filter */}
@@ -114,12 +112,12 @@ export default function LearningPage() {
                 {course.difficulty != null ? ` · difficulty ${course.difficulty}/5` : ""}
               </p>
             )}
-            <button
-              onClick={() => (window.location.href = `/my/learning/${course.slug}`)}
-              className="mt-3 self-start rounded bg-navy px-4 py-2 text-sm font-medium text-white"
+            <Link
+              to={`/my/learning/${course.slug}`}
+              className="mt-3 self-start rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark"
             >
               Open course
-            </button>
+            </Link>
           </div>
         ))}
         {filtered.length === 0 && (

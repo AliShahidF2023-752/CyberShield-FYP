@@ -44,6 +44,47 @@ async def get_assessment(session: AsyncSession, slug: str) -> AssessmentDefiniti
     return definition
 
 
+async def _pick_for_dimensions(
+    session: AsyncSession,
+    dimensions: list[str],
+    per_dimension: int,
+    form: QuestionForm,
+) -> list[QuestionBank]:
+    """Select up to ``per_dimension`` questions for each dimension in order."""
+    base = select(QuestionBank).where(
+        QuestionBank.active.is_(True),
+        QuestionBank.status == QuestionStatus.REVIEWED,
+    )
+    picked: list[QuestionBank] = []
+    chosen_ids: set[uuid.UUID] = set()
+    candidates = (form, QuestionForm.NONE, QuestionForm.A, QuestionForm.B)
+
+    for dimension in dimensions:
+        chosen_for_dim: list[QuestionBank] = []
+        seen_forms: set[QuestionForm] = set()
+        for preferred in candidates:
+            if len(chosen_for_dim) >= per_dimension:
+                break
+            if preferred in seen_forms:
+                continue
+            seen_forms.add(preferred)
+            q_result = await session.execute(
+                base.where(
+                    QuestionBank.twin_dimension == dimension,
+                    QuestionBank.form == preferred,
+                ).order_by(QuestionBank.id)
+            )
+            for row in q_result.scalars():
+                if row.id in chosen_ids:
+                    continue
+                chosen_for_dim.append(row)
+                chosen_ids.add(row.id)
+                if len(chosen_for_dim) >= per_dimension:
+                    break
+        picked.extend(chosen_for_dim)
+    return picked
+
+
 async def select_questions(
     session: AsyncSession, definition: AssessmentDefinition, form: QuestionForm
 ) -> list[QuestionBank]:
@@ -57,73 +98,19 @@ async def select_questions(
     # Topic exams (spec 5.2): a fixed list of dimensions, `per_dimension` each.
     dimensions_rule = rules.get("dimensions") or []
 
+    if dimensions_rule:
+        return await _pick_for_dimensions(session, list(dimensions_rule), per_dimension, form)
+
+    if per_dimension > 0 and definition.twin_dimensions_json:
+        return await _pick_for_dimensions(
+            session, list(definition.twin_dimensions_json), per_dimension, form
+        )
+
+    # Fallback: up to 26 random-ish questions (deterministic by id order).
     base = select(QuestionBank).where(
         QuestionBank.active.is_(True),
         QuestionBank.status == QuestionStatus.REVIEWED,
     )
-
-    if dimensions_rule:
-        picked: list[QuestionBank] = []
-        chosen_ids = set()
-        for dimension in dimensions_rule:
-            chosen_for_dim = []
-            candidates = (form, QuestionForm.NONE, QuestionForm.A, QuestionForm.B)
-            seen_forms = set()
-            for preferred in candidates:
-                if len(chosen_for_dim) >= per_dimension:
-                    break
-                if preferred in seen_forms:
-                    continue
-                seen_forms.add(preferred)
-                q_result = await session.execute(
-                    base.where(
-                        QuestionBank.twin_dimension == dimension,
-                        QuestionBank.form == preferred,
-                    ).order_by(QuestionBank.id)
-                )
-                for row in q_result.scalars():
-                    if row.id in chosen_ids:
-                        continue
-                    chosen_for_dim.append(row)
-                    chosen_ids.add(row.id)
-                    if len(chosen_for_dim) >= per_dimension:
-                        break
-            picked.extend(chosen_for_dim)
-        return picked
-
-    if per_dimension > 0 and definition.twin_dimensions_json:
-        picked: list[QuestionBank] = []
-        for dimension in definition.twin_dimensions_json:
-            # Collect up to `per_dimension` questions for this dimension.
-            # Prefer the requested form, then NONE, then A, then B; never repeat
-            # a question id across the whole set.
-            chosen_for_dim: list[QuestionBank] = []
-            chosen_ids = {q.id for q in picked}
-            candidates = (form, QuestionForm.NONE, QuestionForm.A, QuestionForm.B)
-            seen_forms = set()
-            for preferred in candidates:
-                if len(chosen_for_dim) >= per_dimension:
-                    break
-                if preferred in seen_forms:
-                    continue
-                seen_forms.add(preferred)
-                q_result = await session.execute(
-                    base.where(
-                        QuestionBank.twin_dimension == dimension,
-                        QuestionBank.form == preferred,
-                    ).order_by(QuestionBank.id)
-                )
-                for row in q_result.scalars():
-                    if row.id in chosen_ids:
-                        continue
-                    chosen_for_dim.append(row)
-                    chosen_ids.add(row.id)
-                    if len(chosen_for_dim) >= per_dimension:
-                        break
-            picked.extend(chosen_for_dim)
-        return picked
-
-    # Fallback: up to 26 random-ish questions (deterministic by id order).
     result = await session.execute(base.order_by(QuestionBank.id).limit(26))
     return list(result.scalars())
 
@@ -264,27 +251,28 @@ async def submit_attempt(
     # difficulty factor (0.8 easy / 1.0 medium / 1.2 hard). Single write path =
     # EvidenceService. Skip "general" (untagged) questions.
     evidence_service = EvidenceService(session)
-    _DIFF_FACTOR = {1: 0.8, 2: 0.8, 3: 1.0, 4: 1.2, 5: 1.2}
+    diff_factor = {1: 0.8, 2: 0.8, 3: 1.0, 4: 1.2, 5: 1.2}
     for qid in question_ids:
         question = questions.get(qid)
         if question is None:
             continue
-        dim = question.twin_dimension
-        if not dim or dim not in TWIN_DIMENSIONS:
+        q_dim = question.twin_dimension
+        if not q_dim or q_dim not in TWIN_DIMENSIONS:
             continue
         chosen = answers.get(str(qid))
         correct_index = (question.correct_json or {}).get("index")
         is_correct = _is_correct(chosen, correct_index, question.type.value)
         value = 90 if is_correct else 25
-        weight = 1.0 * _DIFF_FACTOR.get(question.difficulty, 1.0)
+        weight = 1.0 * diff_factor.get(question.difficulty, 1.0)
+        dim_label = q_dim.replace("_", " ")
         await evidence_service.record(
             attempt.owner_user_id,
-            dim,
+            q_dim,
             EvidenceSource.ASSESSMENT_ANSWER,
             value,
             weight=weight,
             source_id=question.id,
-            explanation=f"Assessment: {'correct' if is_correct else 'incorrect'} on a {dim.replace('_', ' ')} question",
+            explanation=f"Assessment: {'correct' if is_correct else 'incorrect'} on {dim_label}",
             occurred_at=now,
             calc_meta={"attempt_id": str(attempt.id), "question_difficulty": question.difficulty},
         )

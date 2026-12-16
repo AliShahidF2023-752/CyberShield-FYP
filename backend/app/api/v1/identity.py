@@ -283,7 +283,6 @@ async def mfa_status(
 
 @router.get("/mfa/setup", response_model=MfaSetupResponse)
 async def mfa_setup(
-    session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> MfaSetupResponse:
     """Generate a TOTP secret + provisioning URI + recovery codes for the
@@ -376,7 +375,7 @@ async def mfa_disable(
     return MessageResponse(message="MFA disabled.")
 
 
-async def _load_identity_user(session: AsyncSession, user_id: uuid.UUID):
+async def _load_identity_user(session: AsyncSession, user_id: uuid.UUID) -> User | None:
     from app.models.identity import User
 
     result = await session.execute(select(User).where(User.id == user_id))
@@ -465,9 +464,7 @@ async def leave_membership(
     from app.services.identity import IdentityError
 
     try:
-        await identity_service.leave_organisation(
-            session, user_id=user.id, company_id=company_id
-        )
+        await identity_service.leave_organisation(session, user_id=user.id, company_id=company_id)
     except IdentityError as e:
         raise HTTPException(status_code=404, detail=e.message) from e
     return MessageResponse(

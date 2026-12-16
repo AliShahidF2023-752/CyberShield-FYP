@@ -20,6 +20,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pyotp
 from sqlalchemy import select
@@ -33,6 +34,9 @@ from app.core.security import (
     verify_password,
 )
 from app.models.company import Company
+
+if TYPE_CHECKING:
+    from app.models.user_account import UserRole
 from app.models.identity import (
     Membership,
     MembershipRole,
@@ -134,7 +138,7 @@ async def _ensure_shadow_user_account(
     user: User,
     *,
     company_id: uuid.UUID | None = None,
-    role=None,
+    role: UserRole | None = None,
 ) -> None:
     """Create an inert user_accounts shadow row for a new identity user.
 
@@ -146,9 +150,7 @@ async def _ensure_shadow_user_account(
     """
     from app.models.user_account import UserAccount, UserRole
 
-    existing = await session.execute(
-        select(UserAccount).where(UserAccount.id == user.id)
-    )
+    existing = await session.execute(select(UserAccount).where(UserAccount.id == user.id))
     if existing.scalar_one_or_none() is not None:
         return
 
@@ -328,9 +330,7 @@ async def accept_invitation(
             "department_manager": _LegacyUserRole.DEPARTMENT_MANAGER,
             "team_manager": _LegacyUserRole.TEAM_MANAGER,
         }.get(str(role.value) if hasattr(role, "value") else str(role), _LegacyUserRole.EMPLOYEE)
-        await _ensure_shadow_user_account(
-            session, user, company_id=company_id, role=_inv_role
-        )
+        await _ensure_shadow_user_account(session, user, company_id=company_id, role=_inv_role)
 
     # Create (or reactivate) the membership for this company.
     existing_membership = await session.execute(
@@ -452,8 +452,8 @@ async def authenticate_identity(
     # TOTP/recovery code before any tokens are issued.
     if user.mfa_enabled and user.mfa_secret_enc:
         return IdentityAuthResult(
-            access_token="",
-            refresh_token="",
+            access_token="",  # nosec B106 - empty token signals MFA challenge required
+            refresh_token="",  # nosec B106 - empty token signals MFA challenge required
             user=user,
             membership=None,
             redirect="",

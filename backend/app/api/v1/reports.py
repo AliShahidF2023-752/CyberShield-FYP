@@ -53,17 +53,23 @@ async def create_report(
     user: UserAccount = Depends(get_current_user),
 ) -> ReportJobResponse:
     """Create a report job (UC-30). CSV/JSON immediate; PDF via Celery."""
-    # Scope check: employees can only request their own employee_risk report
-    # (plus the N13 individual_v2 report).
+    # Scope check: employees (and personal users) can only request their own
+    # employee_risk or individual_v2 report.
     v2_types = (ReportType.INDIVIDUAL_V2, ReportType.ORGANISATION_V2)
     if user.role == UserRole.EMPLOYEE and body.report_type not in (
         ReportType.EMPLOYEE_RISK,
         ReportType.INDIVIDUAL_V2,
     ):
         raise HTTPException(status_code=403, detail="Employees may only request personal reports")
+    if user.company_id is None and body.report_type != ReportType.INDIVIDUAL_V2:
+        raise HTTPException(
+            status_code=403,
+            detail="Personal accounts may only request the Individual Readiness (V2) report",
+        )
 
+    effective_company_id = user.company_id or uuid.UUID(int=0)
     job = ReportJob(
-        company_id=user.company_id,
+        company_id=effective_company_id,
         requested_by=user.id,
         report_type=body.report_type,
         parameters_json=body.parameters,
@@ -133,7 +139,8 @@ async def list_reports(
     user: UserAccount = Depends(get_current_user),
 ) -> list[ReportJobResponse]:
     """List report jobs for the user's company."""
-    query = select(ReportJob).where(ReportJob.company_id == user.company_id)
+    effective_company_id = user.company_id or uuid.UUID(int=0)
+    query = select(ReportJob).where(ReportJob.company_id == effective_company_id)
 
     # Employees only see their own jobs
     if user.role == UserRole.EMPLOYEE:
@@ -162,11 +169,12 @@ async def download_report(
     user: UserAccount = Depends(get_current_user),
 ) -> FileResponse:
     """Download a completed report (scope-checked, AC1 audited at generation)."""
+    effective_company_id = user.company_id or uuid.UUID(int=0)
     job = (
         await db.execute(
             select(ReportJob).where(
                 ReportJob.id == job_id,
-                ReportJob.company_id == user.company_id,
+                ReportJob.company_id == effective_company_id,
             )
         )
     ).scalar_one_or_none()
