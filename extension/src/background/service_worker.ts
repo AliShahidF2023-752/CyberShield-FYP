@@ -9,7 +9,7 @@
  * SPEC RULE 7: only salted domain hashes leave the browser.
  */
 
-import { getState, setState, queueEvent, clearQueue } from "../lib/storage";
+import { getState, queueEvent, removeQueuedEvents } from "../lib/storage";
 import { uploadEvents } from "../lib/api";
 
 const BATCH_INTERVAL_SECONDS = 30;
@@ -31,7 +31,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // ─── Event batching ────────────────────────────────────────────────────
 
-export async function flushEventQueue(): Promise<void> {
+let flushInFlight: Promise<void> | null = null;
+
+async function runFlushEventQueue(): Promise<void> {
   const state = await getState();
   if (!state.enrolled || state.eventQueue.length === 0) {
     return;
@@ -50,12 +52,25 @@ export async function flushEventQueue(): Promise<void> {
     );
 
     // Remove flushed events from queue
-    const remaining = state.eventQueue.slice(batch.length);
-    await setState({ eventQueue: remaining });
+    await removeQueuedEvents(batch.length);
   } catch (err) {
     // Queue retained for next flush (offline resilience)
     console.error("Event flush failed, will retry:", err);
   }
+}
+
+export function flushEventQueue(): Promise<void> {
+  if (flushInFlight) {
+    return flushInFlight;
+  }
+
+  const flush = runFlushEventQueue();
+  flushInFlight = flush.finally(() => {
+    if (flushInFlight === flush) {
+      flushInFlight = null;
+    }
+  });
+  return flushInFlight;
 }
 
 // ─── Message handling (from popup / content script) ────────────────────
@@ -63,12 +78,12 @@ export async function flushEventQueue(): Promise<void> {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "QUEUE_EVENT") {
     void queueEvent(message.event).then(() => {
-      const state = getState().then((s) => {
-        if (s.eventQueue.length >= BATCH_MAX_EVENTS) {
+      return getState().then((state) => {
+        if (state.eventQueue.length >= BATCH_MAX_EVENTS) {
           void flushEventQueue();
         }
+        sendResponse({ queued: true, pending: state.eventQueue.length });
       });
-      sendResponse({ queued: true, pending: state });
     });
     return true; // async response
   }

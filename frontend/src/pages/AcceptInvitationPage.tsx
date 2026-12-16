@@ -21,6 +21,7 @@ export default function AcceptInvitationPage() {
   const company = params.get("company") || "your organisation";
   const role = params.get("role") || "employee";
 
+  const [inviteEmail, setInviteEmail] = useState(email);
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [consented, setConsented] = useState(false);
@@ -37,7 +38,7 @@ export default function AcceptInvitationPage() {
     setMessage(null);
     try {
       const r = await api.post<{ message: string }>("/identity/accept-invitation", {
-        email,
+        email: inviteEmail,
         password: password || null,
         display_name: displayName || null,
       });
@@ -108,8 +109,8 @@ export default function AcceptInvitationPage() {
                 <span className="text-[var(--muted-foreground)]">Your email</span>
                 <input
                   type="email"
-                  value={email}
-                  onChange={(e) => setDisplayName(e.target.value)}
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
                   className="mt-1 w-full rounded border border-border px-3 py-2 text-sm"
                   placeholder="you@example.com"
                 />

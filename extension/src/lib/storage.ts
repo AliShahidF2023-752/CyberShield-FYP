@@ -29,24 +29,59 @@ const DEFAULT_STATE: ExtensionState = {
   eventQueue: [],
 };
 
+// chrome.storage.local has no transaction primitive. Serialize every
+// read-modify-write operation in this module so simultaneous warning actions
+// cannot overwrite each other's queued events.
+let stateMutation: Promise<void> = Promise.resolve();
+
+function serializeMutation<T>(operation: () => Promise<T>): Promise<T> {
+  const result = stateMutation.then(operation);
+  stateMutation = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
 export async function getState(): Promise<ExtensionState> {
   const result = await chrome.storage.local.get("cybershield_state");
   return { ...DEFAULT_STATE, ...(result.cybershield_state || {}) };
 }
 
 export async function setState(state: Partial<ExtensionState>): Promise<void> {
-  const current = await getState();
-  await chrome.storage.local.set({
-    cybershield_state: { ...current, ...state },
+  return serializeMutation(async () => {
+    const current = await getState();
+    await chrome.storage.local.set({
+      cybershield_state: { ...current, ...state },
+    });
   });
 }
 
 export async function queueEvent(event: QueuedEvent): Promise<void> {
-  const state = await getState();
-  state.eventQueue.push(event);
-  await setState({ eventQueue: state.eventQueue });
+  return serializeMutation(async () => {
+    const state = await getState();
+    await chrome.storage.local.set({
+      cybershield_state: {
+        ...state,
+        eventQueue: [...state.eventQueue, event],
+      },
+    });
+  });
 }
 
 export async function clearQueue(): Promise<void> {
-  await setState({ eventQueue: [] });
+  return setState({ eventQueue: [] });
+}
+
+/** Remove the oldest uploaded events without overwriting newer arrivals. */
+export async function removeQueuedEvents(count: number): Promise<void> {
+  return serializeMutation(async () => {
+    const state = await getState();
+    await chrome.storage.local.set({
+      cybershield_state: {
+        ...state,
+        eventQueue: state.eventQueue.slice(count),
+      },
+    });
+  });
 }
