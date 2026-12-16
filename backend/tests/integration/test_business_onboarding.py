@@ -240,6 +240,37 @@ async def test_business_registration_setup_and_member_login(client: AsyncClient)
 
 
 @pytest.mark.asyncio
+async def test_invalid_template_status_returns_validation_error(client: AsyncClient) -> None:
+    """Enum query filters should return 422, not an uncaught server error."""
+    suffix = uuid.uuid4().hex[:6]
+    domain = f"filter{suffix}.example"
+    reg = await client.post(
+        "/api/v1/identity/register-organisation",
+        json={
+            "company_name": f"Filter Test {suffix}",
+            "admin_name": "Filter Owner",
+            "admin_email": f"owner@{domain}",
+            "admin_password": TEST_PW,
+            "approved_domains": [domain],
+            "initial_department": "Security",
+        },
+    )
+    assert reg.status_code == 201
+    login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": f"owner@{domain}", "password": TEST_PW},
+    )
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = await client.get(
+        "/api/v1/campaigns/templates?approval_status=not-a-status",
+        headers=headers,
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_generate_credentials_does_not_overwrite_personal_user_password(
     client: AsyncClient,
 ) -> None:

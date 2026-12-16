@@ -38,7 +38,17 @@ async def list_templates(
 
     from app.models.campaign_template import ApprovalStatus
 
-    status_filter = ApprovalStatus(approval_status) if approval_status else None
+    if approval_status:
+        try:
+            status_filter = ApprovalStatus(approval_status)
+        except ValueError as exc:
+            valid = [item.value for item in ApprovalStatus]
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid approval_status '{approval_status}'. Valid values: {valid}",
+            ) from exc
+    else:
+        status_filter = None
     templates = await service.template_repo.list_all(
         approval_status=status_filter,
         scenario_type=scenario_type,
