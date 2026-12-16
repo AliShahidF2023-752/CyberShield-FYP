@@ -52,6 +52,116 @@ body {
   margin: 0;
 }
 
+/* Lively compositor-safe motion utilities (Modern Web Guidance) */
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-bouncy: linear(
+    0, 0.016 0.5%, 0.06 1%, 0.226 2%, 1.116 5.4%, 1.375 6.6%,
+    1.527 7.7%, 1.565 8.2%, 1.585 8.8%, 1.559 9.8%, 1.458 10.9%,
+    0.937 14.3%, 0.784 15.5%, 0.693 16.6%, 0.67 17.1%, 0.657 17.7%,
+    0.729 19.8%, 1.042 23.3%, 1.13 24.5%, 1.182 25.6%, 1.201 26.7%,
+    1.156 28.8%, 0.977 32.2%, 0.894 34.5%, 0.882 35.6%, 1.045 42.4%,
+    1.069 44.5%, 0.979 50.9%, 0.96 53.4%, 1.024 62.3%, 0.986 71.2%,
+    1.008 79.9%, 1
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes cs-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes cs-float-slow {
+    0%, 100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -10px, 0);
+    }
+  }
+
+  @keyframes cs-pulse-ring {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scale(1.18);
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes cs-panel-swap {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .cs-hero-in {
+    animation: cs-rise-in 0.65s var(--ease-spring) backwards;
+    animation-delay: var(--cs-delay, 0ms);
+  }
+
+  .cs-float {
+    animation: cs-float-slow 6s ease-in-out infinite;
+  }
+
+  .cs-pulse-dot {
+    animation: cs-pulse-ring 2.6s ease-in-out infinite;
+  }
+
+  .cs-panel-swap {
+    animation: cs-panel-swap 0.38s var(--ease-spring) both;
+  }
+
+  .cs-card-spring {
+    transition:
+      transform 0.42s var(--ease-spring),
+      box-shadow 0.3s ease,
+      border-color 0.25s ease;
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: entry) {
+    .cs-scroll-reveal {
+      animation: cs-rise-in auto linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 28%;
+    }
+  }
+
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    .cs-scroll-reveal[data-reveal="hidden"] {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    .cs-scroll-reveal[data-reveal="visible"] {
+      animation: cs-rise-in 0.55s var(--ease-spring) both;
+    }
+  }
+}
+
+.cs-card-spring:hover {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-card-spring:hover {
+    transform: none;
+  }
+}
+
 /* Bare design-token variables used directly by pages/components via
    var(--border), var(--card), var(--accent), var(--muted-foreground), etc.
    These mirror the theme tokens so the standalone app renders the same as the

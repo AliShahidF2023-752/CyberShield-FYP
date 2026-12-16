@@ -4,6 +4,12 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-16 19:55 +05:00 — Animated Business & Product Website upgrade
+
+- Added compositor-safe motion utilities (`cs-hero-in`, `cs-float`, `cs-pulse-dot`, `cs-panel-swap`, `cs-card-spring`, CSS View Timeline scroll reveals + `IntersectionObserver` fallback, `prefers-reduced-motion` support) in `frontend/src/index.css`.
+- Rebuilt `frontend/src/pages/LandingPage.tsx` with a sticky frosted header, two-column hero with live Threat-to-Resilience Engine interactive stage preview + Pause/Play control, 4-step business setup flow, interactive Role workspace switcher, and Trust & Scope cards.
+- Verified with Playwright desktop/mobile visual audit (`VISUAL_CHECK_OK`), `npx playwright test` (`7 passed`), `tsc -b` + `vitest` (`9 passed`) + `vite build`, and clean demo DB re-seed.
+
 ## 2026-12-16 15:25 +05:00 — Business website, org registration config, and credential provisioning
 
 - Upgraded public website (`LandingPage.tsx`, `/product`) with B2B onboarding showcase + Sign In / Business Sign Up / Personal Sign Up CTAs.
