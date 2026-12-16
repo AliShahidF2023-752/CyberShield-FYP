@@ -606,3 +606,15 @@
 ### Quality gates
 - pytest: 486 passed + 2 skipped (baseline never dropped; N6 was 463), ruff clean, mypy 140 files,
   bandit 0.
+
+## Maintenance audit — 2026-12-17
+
+### Fixed
+- Invitation acceptance now locks the single-use invitation row with `FOR UPDATE`, preventing
+  concurrent requests from accepting the same token twice.
+- Removed the empty `icons` object from the MV3 manifest so Chrome can load the unpacked extension
+  without an invalid icon declaration.
+
+### Quality gates
+- Full quality gate: backend 644 passed + 2 skipped; frontend and extension tests/builds passed.
+- Focused identity/privacy tests: 35 passed; extension tests: 7 passed.

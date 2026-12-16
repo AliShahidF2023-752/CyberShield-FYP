@@ -4,9 +4,9 @@
 
 All numbers below are from **actual runs** on the dates shown. Nothing is estimated.
 
-## Latest maintenance verification (2026-12-16)
+## Latest maintenance verification (2026-12-17)
 
-The complete quality gate passed after the N16 hardening fixes:
+The complete quality gate passed after the invitation concurrency and MV3 manifest fixes:
 
 - Backend: **644 passed, 2 skipped**; ruff, mypy, bandit, and coverage gate passed.
 - Frontend: TypeScript, Vitest, and production build passed.

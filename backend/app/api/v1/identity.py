@@ -154,11 +154,13 @@ async def accept_invitation(
     from app.core.security import hash_token
 
     invitation_result = await session.execute(
-        select(OrganizationInvitation).where(
+        select(OrganizationInvitation)
+        .where(
             OrganizationInvitation.token_hash == hash_token(body.token),
             OrganizationInvitation.used_at.is_(None),
             OrganizationInvitation.expires_at > datetime.now(UTC),
         )
+        .with_for_update()
     )
     invitation = invitation_result.scalar_one_or_none()
     if invitation is None or invitation.email_lower != body.email.lower():
