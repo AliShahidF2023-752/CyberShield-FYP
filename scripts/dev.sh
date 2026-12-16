@@ -57,21 +57,21 @@ else
   API_PID=$!
   cd ..
   
-  # Start Celery worker (placeholder until M8)
-  echo "Starting Celery worker (placeholder)..."
+  # Start Celery worker
+  echo "Starting Celery worker..."
   cd backend
   .venv/bin/celery -A app.tasks.celery_app worker --loglevel=info &
   WORKER_PID=$!
   cd ..
   
-  # Start Celery beat (placeholder until M11)
-  echo "Starting Celery beat (placeholder)..."
+  # Start Celery beat
+  echo "Starting Celery beat..."
   cd backend
   .venv/bin/celery -A app.tasks.celery_app beat --loglevel=info &
   BEAT_PID=$!
   cd ..
   
-  # Start Vite (placeholder until M5)
+  # Start Vite
   if [[ -d frontend ]]; then
     echo "Starting Vite on :5173..."
     cd frontend
