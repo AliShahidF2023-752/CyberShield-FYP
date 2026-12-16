@@ -255,6 +255,24 @@ select:focus-visible {
   will-change: backdrop-filter;
 }
 
+.cs-scroll-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+  background: transparent;
+}
+
+.cs-scroll-progress span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  background: linear-gradient(90deg, #2dd4bf 0%, #5eead4 45%, #818cf8 100%);
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.7);
+  will-change: width;
+}
+
 .cs-grid-glow {
   background-image:
     linear-gradient(rgba(45, 212, 191, 0.045) 1px, transparent 1px),
@@ -388,6 +406,14 @@ select:focus-visible {
 
 #workflow .cs-stage-swap > a {
   margin-top: auto;
+}
+
+@media (min-width: 1024px) {
+  #workflow > div > div:last-child > div:first-child {
+    position: sticky;
+    top: 6.75rem;
+    align-self: start;
+  }
 }
 
 @keyframes cs-signal-pulse {

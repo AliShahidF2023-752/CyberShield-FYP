@@ -55,6 +55,7 @@ function LandingPage() {
   const [activeStageIndex, setActiveStageIndex] = useState(0);
   const [motionPaused, setMotionPaused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const currentStage = JOURNEY_STAGES[activeStageIndex];
 
   useEffect(() => {
@@ -83,6 +84,26 @@ function LandingPage() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    let frame = 0;
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0);
+      frame = 0;
+    };
+    const handleScroll = () => {
+      if (frame === 0) frame = window.requestAnimationFrame(updateProgress);
+    };
+    updateProgress();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <div className="cs-site min-h-screen overflow-x-hidden bg-[#06070b] text-[#f8fafc]">
       <header className="cs-site-header sticky top-0 z-50 border-b border-white/[0.08] bg-[#06070b]/80 backdrop-blur-xl">
@@ -94,6 +115,7 @@ function LandingPage() {
         </div>
         {mobileMenuOpen && <nav className="border-t border-white/[0.08] px-5 py-4 sm:hidden" aria-label="Mobile navigation"><div className="flex flex-col gap-3 text-sm text-slate-300"><a href="#engine" onClick={() => setMobileMenuOpen(false)}>6-Stage Engine</a><a href="#twin" onClick={() => setMobileMenuOpen(false)}>Cybersecurity Twin</a><a href="#demo" onClick={() => setMobileMenuOpen(false)}>See it in action</a><a href="#deploy" onClick={() => setMobileMenuOpen(false)}>Deploy</a><Link to="/login">Sign in</Link><Link to="/register?tab=organisation" className="cs-button-primary mt-1 w-fit rounded-lg px-4 py-2.5 text-xs font-bold">Book a walkthrough</Link></div></nav>}
       </header>
+      <div className="cs-scroll-progress" aria-hidden="true"><span style={{ width: `${scrollProgress}%` }} /></div>
 
       <main>
         <section className="cs-hero relative overflow-hidden border-b border-white/[0.08]"><div className="cs-grid-glow pointer-events-none absolute inset-0" aria-hidden="true" /><div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-[#2dd4bf]/10 blur-[120px]" aria-hidden="true" /><div className="pointer-events-none absolute right-0 top-24 h-[32rem] w-[32rem] rounded-full bg-[#818cf8]/10 blur-[140px]" aria-hidden="true" />
