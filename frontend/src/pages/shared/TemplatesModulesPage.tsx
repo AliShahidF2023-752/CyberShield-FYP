@@ -47,15 +47,20 @@ export default function TemplatesModulesPage() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     void (async () => {
+      setLoading(true);
+      setError(null);
       try {
         const params = filter ? `?approval_status=${filter}` : "";
         const response = await api.get<Template[]>(`/campaigns/templates${params}`);
         setTemplates(response.data);
       } catch {
         setError("Could not load templates.");
+      } finally {
+        setLoading(false);
       }
     })();
   }, [filter]);
@@ -98,7 +103,11 @@ export default function TemplatesModulesPage() {
       </div>
 
       {/* Template list */}
-      {templates.length === 0 ? (
+      {loading ? (
+        <div className="bg-surface border border-border rounded-card p-12 text-center">
+          <p className="text-sm text-on-surface-variant">Loading templates…</p>
+        </div>
+      ) : templates.length === 0 ? (
         <div className="bg-surface border border-border rounded-card p-12 text-center">
           <span className="material-symbols-outlined text-5xl text-outline mb-3">library_books</span>
           <p className="text-sm text-on-surface-variant">

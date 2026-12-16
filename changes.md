@@ -4,6 +4,16 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-16 20:31 +05:00 — Readiness presentation fixes & regression tests
+
+- `/my/dashboard` (`MyDashboardPage.tsx`): single readiness index from the Twin; removed the duplicate legacy "My Awareness" scorecard and red "Flagged for extra training" banner; replaced with a supportive "Extra practice suggested" notice, "Activity summary", neutral counters ("Simulations", "Links clicked"), and clearer empty-training copy.
+- `/my/twin` (`TwinPage.tsx`): Strengths and Needs focus are now disjoint and confidence-aware (Strengths require Developing band or above with non-low confidence; low-confidence high scores appear under "Building confidence").
+- `/admin/risk-policy` (`RiskPolicyPage.tsx`): aligned tier bands with spec/backend `READINESS_TIERS` (0–39 Needs focus through 90–100 Resilient), fixed duplicate React key on the two "Needs focus" rows, renamed "Risk tiers" → "Readiness tiers".
+- `/admin/templates` (`TemplatesModulesPage.tsx`): added loading state so the page shows "Loading templates…" instead of flashing "No templates found" while fetching.
+- Added `frontend/src/test/readiness-ui.test.tsx` (5 regression tests for the fixes above).
+- Verified: `tsc -b` clean, `vitest run` 14 passed, `npm run lint` no errors, `npm run build` OK; backend `pytest -q` 639 passed / 2 skipped; in-app browser checks of `/my/dashboard`, `/my/twin`, `/admin/risk-policy`, `/admin/templates` show zero console errors.
+- Remaining: demo DB still has 0 seeded campaigns/reports/notifications (empty admin KPIs) — seed demo campaign activity in a future session.
+
 ## 2026-12-16 19:55 +05:00 — Animated Business & Product Website upgrade
 
 - Added compositor-safe motion utilities (`cs-hero-in`, `cs-float`, `cs-pulse-dot`, `cs-panel-swap`, `cs-card-spring`, CSS View Timeline scroll reveals + `IntersectionObserver` fallback, `prefers-reduced-motion` support) in `frontend/src/index.css`.

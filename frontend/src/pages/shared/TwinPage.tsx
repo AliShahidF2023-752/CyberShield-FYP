@@ -60,6 +60,9 @@ const DIM_LABELS: Record<string, string> = {
   backup_recovery: "Backup / recovery",
 };
 
+// Readiness band boundaries per spec 1.4 / backend READINESS_TIERS.
+const READINESS_DEVELOPING_MIN = 60;
+
 function readinessLabel(score: number | null): string {
   if (score === null) return "Not assessed";
   if (score < 40) return "Needs focus";
@@ -121,8 +124,21 @@ export default function TwinPage() {
   if (!profile) return null;
 
   const assessed = profile.per_dimension.filter((d) => d.status === "assessed");
-  const strengths = [...assessed].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 3);
-  const weaknesses = [...assessed].sort((a, b) => (a.score ?? 0) - (b.score ?? 0)).slice(0, 3);
+  // A dimension counts as a real strength only when it is in the Developing
+  // band or above AND we have more than low confidence in it. Low-confidence
+  // signals are surfaced separately so the same dimension never appears under
+  // both Strengths and Needs focus.
+  const ranked = [...assessed].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const strengths = ranked
+    .filter((d) => (d.score ?? 0) >= READINESS_DEVELOPING_MIN && d.confidence !== "low")
+    .slice(0, 3);
+  const emerging = ranked
+    .filter((d) => (d.score ?? 0) >= READINESS_DEVELOPING_MIN && d.confidence === "low")
+    .slice(0, 3);
+  const weaknesses = [...assessed]
+    .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
+    .filter((d) => (d.score ?? 0) < READINESS_DEVELOPING_MIN)
+    .slice(0, 3);
 
   return (
     <div className="mx-auto max-w-5xl p-6">
@@ -194,31 +210,43 @@ export default function TwinPage() {
         </div>
       )}
 
-      {/* Strengths / weaknesses */}
+      {/* Strengths / needs focus */}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div className="rounded-card border border-border bg-card p-4">
           <h2 className="text-sm font-semibold text-navy">Strengths</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {strengths.map((d) => (
               <li key={d.dimension}>
-                {DIM_LABELS[d.dimension] ?? d.dimension} — {d.score} ({d.confidence})
+                {DIM_LABELS[d.dimension] ?? d.dimension} — {d.score} ({d.confidence} confidence)
               </li>
             ))}
             {strengths.length === 0 && (
-              <li className="text-[var(--muted-foreground)]">No assessed dimensions yet.</li>
+              <li className="text-[var(--muted-foreground)]">
+                No confirmed strengths yet — keep practising to build confidence.
+              </li>
             )}
           </ul>
+          {emerging.length > 0 && (
+            <p className="mt-3 border-t border-border pt-2 text-xs text-[var(--muted-foreground)]">
+              Building confidence (low confidence):{" "}
+              {emerging
+                .map((d) => `${DIM_LABELS[d.dimension] ?? d.dimension} — ${d.score}`)
+                .join("; ")}
+            </p>
+          )}
         </div>
         <div className="rounded-card border border-border bg-card p-4">
           <h2 className="text-sm font-semibold text-navy">Needs focus</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {weaknesses.map((d) => (
               <li key={d.dimension}>
-                {DIM_LABELS[d.dimension] ?? d.dimension} — {d.score} ({d.confidence})
+                {DIM_LABELS[d.dimension] ?? d.dimension} — {d.score} ({d.confidence} confidence)
               </li>
             ))}
             {weaknesses.length === 0 && (
-              <li className="text-[var(--muted-foreground)]">No assessed dimensions yet.</li>
+              <li className="text-[var(--muted-foreground)]">
+                No assessed dimensions below the Developing band.
+              </li>
             )}
           </ul>
         </div>

@@ -99,16 +99,6 @@ const TIER_COLORS: Record<string, string> = {
   aware: "#16a34a",
 };
 
-// Spec 1.4 presentation layer: map the legacy DB tier enum to readiness
-// language. The DB enum values are unchanged; only the user-facing label differs.
-const TIER_READINESS: Record<string, string> = {
-  critical: "Needs focus",
-  high_risk: "Needs focus",
-  at_risk: "Building",
-  developing: "Developing",
-  aware: "Strong",
-};
-
 const STATUS_LABELS: Record<string, string> = {
   assigned: "Assigned",
   in_progress: "In progress",
@@ -243,10 +233,12 @@ export default function MyDashboardPage() {
     return <div className="p-6 text-red-600">{error ?? "No data"}</div>;
   }
 
-  const tierColor = summary ? (TIER_COLORS[summary.tier] ?? "#64748b") : "#64748b";
   const chartPoints = [...history].reverse();
   const maxScore = 100;
   const displayName = summary?.name ?? storedUser?.name ?? "Member";
+  // One readiness index for the page: prefer the Twin aggregate; only fall
+  // back to the legacy summary score when no Twin is available.
+  const readinessScore = twin?.overall_index ?? summary?.score ?? null;
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
@@ -277,26 +269,25 @@ export default function MyDashboardPage() {
           </Link>
         </div>
 
-        {twin && (
+        {(twin || summary) && (
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div className="rounded-lg border border-slate-200 p-4">
-              <div className="text-3xl font-bold text-navy">
-                {twin.overall_index ?? "—"}
-              </div>
+              <div className="text-3xl font-bold text-navy">{readinessScore ?? "—"}</div>
               <div className="mt-1 text-sm font-medium text-slate-600">
-                {readinessLabel(twin.overall_index)}
+                {readinessLabel(readinessScore)}
               </div>
               <div className="mt-1 text-xs text-slate-400">
-                {twin.assessed_dimensions} of {twin.total_dimensions} dimensions assessed
+                {twin
+                  ? `${twin.assessed_dimensions} of ${twin.total_dimensions} dimensions assessed`
+                  : "Readiness index"}
               </div>
             </div>
             <div className="rounded-lg border border-slate-200 p-4 sm:col-span-2">
-              <Link
-                to="/my/twin"
-                className="text-sm font-medium text-navy underline"
-              >
-                View your Cybersecurity Twin →
-              </Link>
+              {twin && (
+                <Link to="/my/twin" className="text-sm font-medium text-navy underline">
+                  View your Cybersecurity Twin →
+                </Link>
+              )}
               <p className="mt-2 text-xs text-slate-400">
                 Illustrative readiness index based on your training and practice. It is not a
                 verified security rating.
@@ -342,48 +333,38 @@ export default function MyDashboardPage() {
 
       {summary && (
         <>
-          {/* Score card */}
+          {/* Activity summary — supporting evidence only. The single readiness
+              index already lives in the My Cyber Resilience card above, so this
+              section never shows a competing score or risk-label banner. */}
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <div className="flex items-start justify-between flex-wrap gap-4">
+            <div className="flex items-start justify-between flex-wrap gap-3">
               <div>
-                <h1 className="text-xl font-bold text-slate-800">My Awareness</h1>
+                <h2 className="text-base font-semibold text-slate-800">Activity summary</h2>
                 <p className="text-sm text-slate-500 mt-1">
                   {summary.name}
                   {summary.department ? ` · ${summary.department}` : ""}
                 </p>
               </div>
-              <div className="text-center">
-                <div
-                  className="text-5xl font-bold"
-                  style={{ color: tierColor }}
-                  aria-label={`Awareness score ${summary.score} out of 100`}
-                >
-                  {summary.score}
-                </div>
-                <div
-                  className="text-sm font-medium mt-1"
-                  style={{ color: tierColor }}
-                >
-                  {TIER_READINESS[summary.tier] ?? readinessLabel(summary.score)}
-                </div>
-                <div className="text-xs text-slate-400 mt-1">
-                  confidence: {summary.confidence}
-                </div>
-              </div>
+              {summary.flagged && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                  <span className="material-symbols-outlined text-[16px]">school</span>
+                  Extra practice suggested
+                </span>
+              )}
             </div>
 
             {summary.flagged && (
-              <div className="mt-4 flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-                <span className="material-symbols-outlined text-[18px] shrink-0">warning</span>
-                <span>Flagged for extra training{summary.flag_reason ? `: ${summary.flag_reason}` : ""}</span>
-              </div>
+              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+                A short refresher is recommended based on your recent activity. Your
+                recommended next actions above are a good place to start.
+              </p>
             )}
 
-            {/* Score reasons — plain language (US-25) */}
+            {/* Reasons — plain language (US-25) */}
             <div className="mt-5">
-              <h2 className="text-sm font-semibold text-slate-700 mb-2">
-                Why this score?
-              </h2>
+              <h3 className="text-sm font-semibold text-slate-700 mb-2">
+                What shaped your profile
+              </h3>
               <ul className="space-y-1.5">
                 {summary.reasons.map((r, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
@@ -407,8 +388,8 @@ export default function MyDashboardPage() {
             {/* Counters */}
             <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               {[
-                ["Campaigns", summary.campaigns_participated],
-                ["Risky clicks", summary.risky_clicks],
+                ["Simulations", summary.campaigns_participated],
+                ["Links clicked", summary.risky_clicks],
                 ["Threats reported", summary.threats_reported],
                 ["Training done", summary.training_completed],
               ].map(([label, value]) => (
@@ -423,12 +404,12 @@ export default function MyDashboardPage() {
           {/* History chart (simple SVG — no chart lib needed) */}
           {chartPoints.length > 1 && (
             <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h2 className="text-sm font-semibold text-slate-700 mb-3">Score history</h2>
+              <h2 className="text-sm font-semibold text-slate-700 mb-3">Readiness history</h2>
               <svg
                 viewBox={`0 0 ${chartPoints.length * 30} 120`}
                 className="w-full h-32"
                 role="img"
-                aria-label="Awareness score history chart"
+                aria-label="Readiness index history chart"
               >
                 {chartPoints.map((p, i) => {
                   const x = i * 30 + 15;
@@ -453,7 +434,8 @@ export default function MyDashboardPage() {
             <h2 className="text-sm font-semibold text-slate-700 mb-3">My training</h2>
             {training.length === 0 ? (
               <p className="text-sm text-slate-500">
-                No training assigned right now — nice work keeping your score up!
+                No training assigned yet — start with one of the recommended next actions
+                above.
               </p>
             ) : (
               <ul className="space-y-3">

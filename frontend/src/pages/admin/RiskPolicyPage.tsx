@@ -14,12 +14,13 @@ interface Settings {
 }
 
 // Spec 1.4: readiness bands replace risk bands in the UI (DB enum unchanged).
+// Bands mirror backend/app/risk/constants.py READINESS_TIERS exactly.
 const TIER_BANDS = [
-  { tier: "Needs focus", range: "0–34", color: "#dc2626" },
-  { tier: "Needs focus", range: "35–49", color: "#ea580c" },
-  { tier: "Building", range: "50–64", color: "#d97706" },
-  { tier: "Developing", range: "65–79", color: "#65a30d" },
-  { tier: "Strong", range: "80–100", color: "#16a34a" },
+  { tier: "Needs focus", range: "0–39", color: "#dc2626" },
+  { tier: "Building", range: "40–59", color: "#ea580c" },
+  { tier: "Developing", range: "60–74", color: "#d97706" },
+  { tier: "Strong", range: "75–89", color: "#65a30d" },
+  { tier: "Resilient", range: "90–100", color: "#16a34a" },
 ];
 
 export default function RiskPolicyPage() {
@@ -57,11 +58,11 @@ export default function RiskPolicyPage() {
       </div>
 
       <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-6">
-        <h2 className="mb-3 text-sm font-semibold">Risk tiers</h2>
+        <h2 className="mb-3 text-sm font-semibold">Readiness tiers</h2>
         <table className="w-full text-sm">
           <tbody>
             {TIER_BANDS.map((band) => (
-              <tr key={band.tier} className="border-b border-[var(--border)] last:border-0">
+              <tr key={`${band.tier}-${band.range}`} className="border-b border-[var(--border)] last:border-0">
                 <td className="py-2">
                   <span
                     className="inline-block h-3 w-3 rounded-full"
