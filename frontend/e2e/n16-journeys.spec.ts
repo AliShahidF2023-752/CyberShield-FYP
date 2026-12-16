@@ -13,7 +13,7 @@
 
 import { test, expect } from "@playwright/test";
 
-const API = "http://localhost:8001/api/v1";
+const API = process.env.E2E_API_BASE ?? "http://localhost:8001/api/v1";
 
 // Seeded demo credentials (scripts/seed.py).
 const EMPLOYEE = { email: "employee1@acme.example", password: "Demo1234!" };

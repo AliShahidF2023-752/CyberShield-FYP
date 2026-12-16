@@ -10,7 +10,7 @@
 
 import { test, expect } from "@playwright/test";
 
-const API = "http://localhost:8001/api/v1";
+const API = process.env.E2E_API_BASE ?? "http://localhost:8001/api/v1";
 const MAILPIT_API = "http://localhost:8025/api/v1";
 
 // Seeded demo credentials (scripts/seed.py — .example domain per RFC 2606)
@@ -115,7 +115,7 @@ test.describe("CyberShield 10-minute demo", () => {
           // Extract tracking link
           const linkMatch = html.match(/href="(http[^"]*\/s\/[^"]+)"/);
           if (linkMatch) {
-            const link = linkMatch[1].replace("localhost:8001", "localhost:8001");
+            const link = linkMatch[1].replace("localhost:8001", new URL(API).host);
             const pageResponse = await page.goto(link);
             // Valid token → landing page; invalid → neutral page
             expect([200, 404]).toContain(pageResponse?.status() ?? 200);

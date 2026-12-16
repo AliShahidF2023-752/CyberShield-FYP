@@ -1,5 +1,13 @@
 import { defineConfig } from "@playwright/test";
 
+const e2eApiPort = process.env.E2E_API_PORT ?? "8002";
+const e2eFrontendPort = process.env.E2E_FRONTEND_PORT ?? "5174";
+const e2eApiBase = `http://localhost:${e2eApiPort}`;
+
+// Keep E2E isolated from a developer's running dev stack so the test-only
+// rate-limit setting is actually applied.
+process.env.E2E_API_BASE = `${e2eApiBase}/api/v1`;
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 120_000,
@@ -10,7 +18,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL: `http://localhost:${e2eFrontendPort}`,
     trace: "on-first-retry",
   },
   projects: [
@@ -25,14 +33,14 @@ export default defineConfig({
       // many times from one IP and would otherwise hit the 5/15-min limiter.
       // Production/dev installs keep the default (enabled).
       command:
-        "cd ../backend && RATE_LIMIT_ENABLED=false .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8001",
-      url: "http://localhost:8001/api/v1/health",
+        `cd ../backend && RATE_LIMIT_ENABLED=false FRONTEND_URL=http://localhost:${e2eFrontendPort} .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${e2eApiPort}`,
+      url: `${e2eApiBase}/api/v1/health`,
       timeout: 30_000,
       reuseExistingServer: true,
     },
     {
-      command: "npm run dev",
-      url: "http://localhost:5173",
+      command: `VITE_API_BASE=${e2eApiBase}/api/v1 npm run dev -- --port ${e2eFrontendPort} --bypass-lock`,
+      url: `http://localhost:${e2eFrontendPort}`,
       timeout: 30_000,
       reuseExistingServer: true,
     },
