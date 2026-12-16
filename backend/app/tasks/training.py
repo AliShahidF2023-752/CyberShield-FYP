@@ -5,7 +5,9 @@ Celery Beat: daily — assignments due in 3 days + overdue → notification.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -27,6 +29,23 @@ async def _send_training_reminders() -> dict:
     async with task_session() as session:
         now = datetime.now(UTC)
         cutoff = now + timedelta(days=3)
+
+        # Completing work frees a slot. Promote queued work before sending
+        # reminders so the next assignment becomes actionable immediately.
+        from app.core.config import get_settings
+        from app.services.assignment import AssignmentEngine
+        from app.services.notifications import send_training_assignment_notice
+
+        promoted = await AssignmentEngine(session).promote_queued()
+        promoted_by_employee: dict[uuid.UUID, list[str]] = {}
+        settings = get_settings()
+        for assignment, raw in promoted:
+            prefix = hashlib.sha256(raw.encode()).hexdigest()[:8]
+            promoted_by_employee.setdefault(assignment.employee_id, []).append(
+                f"{settings.platform_scheme}://{settings.platform_domain}/t/{prefix}.{raw}"
+            )
+        for employee_id, links in promoted_by_employee.items():
+            await send_training_assignment_notice(session, employee_id, links)
 
         # Due in 3 days or overdue, still open
         result = await session.execute(
@@ -65,8 +84,14 @@ async def _send_training_reminders() -> dict:
             await send_training_reminder(session, assignment, overdue=is_overdue)
             sent += 1
 
-        logger.info("Training reminders sent: %d total (%d overdue)", sent, overdue)
-        return {"sent": sent, "overdue": overdue}
+        await session.commit()
+        logger.info(
+            "Training reminders sent: %d total (%d overdue, %d promoted)",
+            sent,
+            overdue,
+            len(promoted),
+        )
+        return {"sent": sent, "overdue": overdue, "promoted": len(promoted)}
 
 
 @celery_app.task(name="app.tasks.training.send_training_reminders")  # type: ignore[misc]

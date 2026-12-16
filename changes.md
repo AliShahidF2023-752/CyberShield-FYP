@@ -4,6 +4,21 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-17 00:35 +05:00 — Training assignment queue lifecycle
+
+- Fixed the adaptive assignment cap: when an employee already has three open assignments, the new
+  assignment is now persisted as `QUEUED` without an active token or email link instead of being
+  incorrectly delivered as immediately actionable.
+- Added queued-assignment promotion ordered by priority, due date, and creation time. The daily
+  training task promotes work after slots open, issues a fresh one-time hashed token, sends the
+  employee the new link, and commits reminder/notification state.
+- Public training rejects queued links and verifies the `{prefix}.{raw}` prefix matches the raw token
+  hash before lookup. Added migration `rb9c4e6f1a3d_n19_queued_training_assignments.py` and regression
+  coverage for queue-without-token and promotion.
+- Verified: full quality gate **648 passed / 2 skipped**, frontend 17 tests/build passed, extension 7
+  tests/build passed, ruff/mypy/bandit clean. Existing test DB had migration-history drift; only the
+  additive `QUEUED` enum value was applied for isolated verification.
+
 ## 2026-12-16 21:35 +05:00 — Readiness label mapping fixes
 
 - `frontend/src/pages/admin/RiskAnalyticsPage.tsx`: fixed the tier→readiness label map to the

@@ -135,7 +135,7 @@ class AssignmentEngine:
         dimension: str,
         tier: str,
         campaign_id: uuid.UUID | None = None,
-    ) -> tuple[TrainingAssignment, str] | None:
+    ) -> tuple[TrainingAssignment, str | None] | None:
         """
         Create a training assignment if the engine decides it's needed.
 
@@ -161,11 +161,17 @@ class AssignmentEngine:
         if company_id is None:
             return None
 
-        # Issue a per-assignment 128-bit token (raw token stored nowhere —
-        # only its SHA-256 hash is persisted, spec §2 rule 6).
-        from app.services.tracking import generate_tracking_token
+        raw_token: str | None = None
+        token_hash = None
+        assigned_at = None
+        status = AssignmentStatus.QUEUED if decision.queued else AssignmentStatus.ASSIGNED
+        if status == AssignmentStatus.ASSIGNED:
+            # Issue a per-assignment 128-bit token (raw token stored nowhere —
+            # only its SHA-256 hash is persisted, spec §2 rule 6).
+            from app.services.tracking import generate_tracking_token
 
-        raw_token, token_hash, _prefix = generate_tracking_token()
+            raw_token, token_hash, _prefix = generate_tracking_token()
+            assigned_at = now
 
         assignment = TrainingAssignment(
             company_id=company_id,
@@ -175,14 +181,44 @@ class AssignmentEngine:
             trigger_reason=f"auto: weak dimension {dimension}",
             trigger_dimension=dimension,
             priority=decision.priority,
-            status=AssignmentStatus.ASSIGNED,
-            assigned_at=now,
+            status=status,
+            assigned_at=assigned_at,
             due_at=due_at,
             assignment_token_hash=token_hash,
         )
         self.session.add(assignment)
         await self.session.flush()
         return assignment, raw_token
+
+    async def promote_queued(
+        self, employee_id: uuid.UUID | None = None
+    ) -> list[tuple[TrainingAssignment, str]]:
+        """Promote queued assignments into available open slots."""
+        filters = [TrainingAssignment.status == AssignmentStatus.QUEUED]
+        if employee_id is not None:
+            filters.append(TrainingAssignment.employee_id == employee_id)
+        result = await self.session.execute(
+            select(TrainingAssignment)
+            .where(*filters)
+            .order_by(
+                TrainingAssignment.priority.asc(),
+                TrainingAssignment.due_at.asc().nulls_last(),
+                TrainingAssignment.created_at.asc(),
+            )
+        )
+        promoted: list[tuple[TrainingAssignment, str]] = []
+        from app.services.tracking import generate_tracking_token
+
+        for assignment in result.scalars().all():
+            if await self._count_open_assignments(assignment.employee_id) >= MAX_OPEN_ASSIGNMENTS:
+                continue
+            raw_token, token_hash, _prefix = generate_tracking_token()
+            assignment.status = AssignmentStatus.ASSIGNED
+            assignment.assigned_at = datetime.now(UTC)
+            assignment.assignment_token_hash = token_hash
+            promoted.append((assignment, raw_token))
+        await self.session.flush()
+        return promoted
 
     async def _find_module_by_topic(
         self, topic: ModuleTopic, company_id: uuid.UUID
@@ -207,7 +243,11 @@ class AssignmentEngine:
                 TrainingAssignment.employee_id == employee_id,
                 TrainingAssignment.module_id == module_id,
                 TrainingAssignment.status.in_(
-                    [AssignmentStatus.ASSIGNED, AssignmentStatus.IN_PROGRESS]
+                    [
+                        AssignmentStatus.QUEUED,
+                        AssignmentStatus.ASSIGNED,
+                        AssignmentStatus.IN_PROGRESS,
+                    ]
                 ),
             )
         )

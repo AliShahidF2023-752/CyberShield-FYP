@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 async def _recalculate(employee_id: uuid.UUID) -> dict:
     """Core recalculation logic (async, own session)."""
     from app.core.db import task_session
+    from app.models.training import AssignmentStatus
     from app.risk.engine import RiskEngine
     from app.risk.recipient import risk_recipient_role, should_notify_managers
     from app.services.assignment import AssignmentEngine
@@ -45,7 +46,9 @@ async def _recalculate(employee_id: uuid.UUID) -> dict:
             for dim_name, _evidence in ranked[:2]:
                 created = await assignment_engine.auto_assign(employee_id, dim_name, result.tier)
                 if created is not None:
-                    _assignment, raw = created
+                    assignment, raw = created
+                    if assignment.status != AssignmentStatus.ASSIGNED or raw is None:
+                        continue
                     settings = get_settings()
                     # Token format is {prefix}.{raw}; prefix = first 8 chars
                     # of the SHA-256 hash stored on the assignment.

@@ -32,6 +32,7 @@ class QuestionType(str, enum.Enum):
 
 
 class AssignmentStatus(str, enum.Enum):
+    QUEUED = "queued"
     ASSIGNED = "assigned"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"

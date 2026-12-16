@@ -69,6 +69,9 @@ async def validate_assignment_token(
     prefix, raw = token.split(".", 1)
     token_hash = hash_assignment_token(raw)
 
+    if len(prefix) != 8 or prefix != token_hash[:8]:
+        return None, None, "invalid_prefix"
+
     # Lookup by prefix (stored in assignment_token_hash — first 8 chars)
     result = await session.execute(
         select(TrainingAssignment).where(TrainingAssignment.assignment_token_hash == token_hash)
@@ -78,7 +81,7 @@ async def validate_assignment_token(
     if assignment is None:
         return None, None, "unknown_token"
 
-    if assignment.status == AssignmentStatus.COMPLETED:
+    if assignment.status in (AssignmentStatus.COMPLETED, AssignmentStatus.QUEUED):
         return None, None, "already_completed"
 
     # Load module

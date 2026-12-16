@@ -343,6 +343,66 @@ class TestAssignmentEngine:
         assert decision.queued is True
         assert decision.reason == "queued_behind_urgent"
 
+    @pytest.mark.asyncio
+    async def test_auto_assign_queues_without_token_then_promotes(
+        self, session: AsyncSession, training_setup
+    ):
+        """Capped work is inert until a completed assignment frees a slot."""
+        emp_id = training_setup["employee"].id
+        company_id = training_setup["company"].id
+        modules = [
+            TrainingModule(
+                company_id=company_id,
+                title=f"Capacity module {i}",
+                slug=f"capacity-module-{i}",
+                topic=topic,
+                difficulty=3,
+                estimated_minutes=10,
+                learning_objectives_json=[],
+                content_md="# Capacity",
+                passing_score=80,
+                active=True,
+            )
+            for i, topic in enumerate(
+                (
+                    ModuleTopic.ATTACHMENT_SAFETY,
+                    ModuleTopic.WARNING_COMPLIANCE,
+                    ModuleTopic.REPORTING_CULTURE,
+                )
+            )
+        ]
+        session.add_all(modules)
+        await session.flush()
+        open_assignments = [
+            TrainingAssignment(
+                company_id=company_id,
+                employee_id=emp_id,
+                module_id=module.id,
+                status=AssignmentStatus.ASSIGNED,
+                assigned_at=datetime.now(UTC),
+            )
+            for module in modules
+        ]
+        session.add_all(open_assignments)
+        await session.commit()
+
+        engine = AssignmentEngine(session)
+        created = await engine.auto_assign(emp_id, "credential_hygiene", "High Risk")
+        assert created is not None
+        queued, raw = created
+        assert queued.status == AssignmentStatus.QUEUED
+        assert raw is None
+        assert queued.assignment_token_hash is None
+
+        open_assignments[0].status = AssignmentStatus.COMPLETED
+        promoted = await engine.promote_queued(emp_id)
+        assert len(promoted) == 1
+        promoted_assignment, promoted_raw = promoted[0]
+        assert promoted_assignment.id == queued.id
+        assert promoted_assignment.status == AssignmentStatus.ASSIGNED
+        assert promoted_raw
+        assert promoted_assignment.assignment_token_hash is not None
+
 
 class TestQuizScoring:
     """UC-24: server-side quiz scoring."""
