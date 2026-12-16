@@ -37,6 +37,7 @@ class ManagerInvite(BaseModel):
     email: EmailStr
     role: str = Field(..., pattern="^(department_manager|team_manager)$")
     department_id: uuid.UUID
+    generate_credentials: bool = False
 
 
 class ManagerResponse(BaseModel):
@@ -49,6 +50,9 @@ class ManagerResponse(BaseModel):
     department_id: uuid.UUID | None
     active: bool
     created_at: datetime
+    temporary_password: str | None = None
+    login_url: str | None = None
+    existing_account: bool = False
 
     class Config:
         from_attributes = True
@@ -64,6 +68,7 @@ class EmployeeCreate(BaseModel):
     manager_id: uuid.UUID | None = None
     job_title: str | None = None
     employee_code: str | None = None
+    generate_credentials: bool = False
 
 
 class EmployeeResponse(BaseModel):
@@ -80,6 +85,11 @@ class EmployeeResponse(BaseModel):
     consent_status: ConsentStatus
     consent_recorded_at: datetime | None
     created_at: datetime
+    has_login: bool = False
+    temporary_password: str | None = None
+    login_url: str | None = None
+    invitation_url: str | None = None
+    existing_account: bool = False
 
     class Config:
         from_attributes = True

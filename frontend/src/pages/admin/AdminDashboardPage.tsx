@@ -174,6 +174,46 @@ export default function AdminDashboardPage() {
           </ul>
         )}
       </section>
+
+      {/* Quick business setup & management actions */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Link
+          to="/admin/employees"
+          className="flex items-start gap-3 rounded-card border border-border bg-surface p-4 hover:border-navy transition-colors"
+        >
+          <span className="material-symbols-outlined text-navy">badge</span>
+          <div>
+            <p className="text-sm font-semibold text-navy">People &amp; Credentials</p>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              Add departments, managers, and employees &amp; generate web logins.
+            </p>
+          </div>
+        </Link>
+        <Link
+          to="/admin/settings"
+          className="flex items-start gap-3 rounded-card border border-border bg-surface p-4 hover:border-navy transition-colors"
+        >
+          <span className="material-symbols-outlined text-navy">settings</span>
+          <div>
+            <p className="text-sm font-semibold text-navy">Business Configuration</p>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              Timezone, data retention, and approved email domains.
+            </p>
+          </div>
+        </Link>
+        <Link
+          to="/admin/org-culture"
+          className="flex items-start gap-3 rounded-card border border-border bg-surface p-4 hover:border-navy transition-colors"
+        >
+          <span className="material-symbols-outlined text-navy">diversity_3</span>
+          <div>
+            <p className="text-sm font-semibold text-navy">Culture &amp; Privacy Policy</p>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              k-anonymity threshold, member visibility, and security contacts.
+            </p>
+          </div>
+        </Link>
+      </section>
     </div>
   );
 }

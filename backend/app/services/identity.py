@@ -210,8 +210,14 @@ async def register_organisation(
     admin_email: str,
     admin_password: str,
     admin_name: str,
+    country: str = "PK",
+    timezone: str = "Asia/Karachi",
+    approved_domains: list[str] | None = None,
+    members_visibility: str = "aggregate_only",
+    k_threshold: int = 5,
+    initial_department: str = "General",
 ) -> tuple[Company, User, Membership, str]:
-    """Create a company and its first company_admin.
+    """Create a company, initial settings/department, and its first company_admin.
 
     The admin gets a global ``User`` (verified immediately — org registration
     is an authorised flow) plus an active ``Membership`` with COMPANY_ADMIN.
@@ -235,11 +241,14 @@ async def register_organisation(
         slug = f"{base_slug}-{suffix}"
         suffix += 1
 
+    clean_domains = [d.strip().lower() for d in (approved_domains or []) if d and d.strip()]
+
     company = Company(
         name=company_name,
         slug=slug,
-        country="PK",
-        timezone="Asia/Karachi",
+        country=country,
+        timezone=timezone,
+        approved_email_domains_json=clean_domains,
         active=True,
     )
     session.add(company)
@@ -273,6 +282,46 @@ async def register_organisation(
         joined_at=datetime.now(UTC),
     )
     session.add(membership)
+    await session.flush()
+
+    # Create initial versioned CompanySettings and starter Department so org config
+    # and team/employee provisioning work immediately after registration.
+    from app.models.company_settings import CompanySettings
+    from app.models.department import Department
+
+    session.add(
+        CompanySettings(
+            id=uuid.uuid4(),
+            company_id=company.id,
+            version=1,
+            is_current=True,
+            timezone=timezone,
+            retention_days=365,
+            risk_thresholds={"flag_threshold": 55},
+            approval_policy={"require_dual_approval": False},
+            frequency_limits={"max_campaigns_per_week": 2},
+            approved_domains=clean_domains,
+            extension_policy={"enforce": True, "warning_action": "block"},
+            feature_flags={"browser_extension": True, "rag_assistant": True},
+            members_visibility=members_visibility,
+            external_lookups_enabled=False,
+            security_contact_name=admin_name,
+            security_contact_email=admin_email,
+            reporting_links=[],
+            k_threshold=k_threshold,
+            changed_by=user.id,
+            changed_at=datetime.now(UTC),
+            change_reason="initial organisation registration",
+        )
+    )
+    session.add(
+        Department(
+            company_id=company.id,
+            name=initial_department.strip() or "General",
+            description="Default organisation department",
+            active=True,
+        )
+    )
     await session.flush()
 
     token = await _store_verification_token(session, user.id)

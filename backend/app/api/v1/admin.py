@@ -146,13 +146,24 @@ async def deactivate_department(
 # ---------------------------------------------------------------------------
 
 
+@router.get("/managers", response_model=list[ManagerResponse])
+async def list_managers(
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> list[ManagerResponse]:
+    """List department and team managers for this organisation (tenant-scoped)."""
+    service = OrgService(session, user.company_id)
+    managers = await service.list_managers()
+    return [ManagerResponse.model_validate(m) for m in managers]
+
+
 @router.post("/managers/invite", response_model=ManagerResponse, status_code=201)
 async def invite_manager(
     body: ManagerInvite,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
 ) -> ManagerResponse:
-    """Invite a manager: create account + send invitation email (UC-06)."""
+    """Invite a manager: create account, optional temporary password, + email (UC-06)."""
     service = OrgService(session, user.company_id)
 
     try:
@@ -167,11 +178,80 @@ async def invite_manager(
             role=role,
             department_id=body.department_id,
         )
+        temp_password: str | None = None
+        if body.generate_credentials:
+            cred = await service.provision_member_login(
+                email=body.email,
+                name=body.name,
+                role=role,
+                department_id=body.department_id,
+            )
+            raw_pw = cred.get("temporary_password")
+            temp_password = str(raw_pw) if raw_pw else None
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
 
     await session.commit()  # Persist the invited manager account
-    return ManagerResponse.model_validate(user_account)
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="manager.invited",
+        resource_type="user_account",
+        resource_id=user_account.id,
+        detail={"email": user_account.email, "role": user_account.role.value},
+    )
+    resp = ManagerResponse.model_validate(user_account)
+    resp.temporary_password = temp_password
+    resp.login_url = "/login"
+    return resp
+
+
+@router.post("/managers/{user_id}/reset-password")
+async def reset_manager_password(
+    user_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+    user: UserAccount = Depends(require_admin),
+) -> dict:
+    """Generate a fresh temporary password for an organisation manager."""
+    result = await session.execute(
+        select(UserAccount).where(
+            UserAccount.id == user_id,
+            UserAccount.company_id == user.company_id,
+            UserAccount.role.in_([UserRole.DEPARTMENT_MANAGER, UserRole.TEAM_MANAGER]),
+        )
+    )
+    mgr = result.scalar_one_or_none()
+    if mgr is None:
+        raise HTTPException(status_code=404, detail="Manager not found")
+
+    service = OrgService(session, user.company_id)
+    cred = await service.provision_member_login(
+        email=mgr.email,
+        name=mgr.name,
+        role=mgr.role,
+        department_id=mgr.department_id,
+    )
+    await session.commit()
+    await _audit(
+        session,
+        company_id=user.company_id,
+        actor_id=user.id,
+        action="manager.password_reset",
+        resource_type="user_account",
+        resource_id=mgr.id,
+        detail={"email": mgr.email},
+    )
+    return {
+        "reset": True,
+        "manager_id": str(mgr.id),
+        "email": mgr.email,
+        "name": mgr.name,
+        "role": mgr.role.value,
+        "temporary_password": cred.get("temporary_password"),
+        "login_url": "/login",
+        "message": cred.get("message"),
+    }
 
 
 @router.post("/managers/{user_id}/deactivate", status_code=200)
@@ -219,6 +299,17 @@ async def create_employee(
         raise HTTPException(status_code=status_code, detail=error)
 
     assert employee is not None  # nosec B101 - error is None ⇒ employee is set
+
+    cred: dict[str, object] = {}
+    if body.generate_credentials:
+        cred = await service.provision_member_login(
+            email=employee.email,
+            name=employee.name,
+            role=UserRole.EMPLOYEE,
+            department_id=employee.department_id,
+            employee=employee,
+        )
+
     await session.commit()  # Persist the employee before best-effort audit
     await _audit(
         session,
@@ -227,10 +318,23 @@ async def create_employee(
         action="employee.created",
         resource_type="employee",
         resource_id=employee.id,
-        detail={"email": employee.email, "name": employee.name},
+        detail={
+            "email": employee.email,
+            "name": employee.name,
+            "credentials_generated": bool(cred.get("generated")),
+        },
     )
 
-    return EmployeeResponse.model_validate(employee)
+    resp = EmployeeResponse.model_validate(employee)
+    resp.has_login = bool(cred.get("generated"))
+    raw_pw = cred.get("temporary_password")
+    resp.temporary_password = str(raw_pw) if raw_pw else None
+    raw_invite = cred.get("invitation_url")
+    resp.invitation_url = str(raw_invite) if raw_invite else None
+    resp.existing_account = bool(cred.get("existing_account"))
+    if resp.has_login:
+        resp.login_url = "/login"
+    return resp
 
 
 # ---------------------------------------------------------------------------
@@ -243,7 +347,7 @@ async def list_employees(
     department_id: uuid.UUID | None = None,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
-) -> list:
+) -> list[EmployeeResponse]:
     """List employees (tenant-scoped). Optional department filter."""
     from app.models.employee import Employee
 
@@ -253,7 +357,22 @@ async def list_employees(
     query = query.order_by(Employee.name)
 
     result = await session.execute(query)
-    return list(result.scalars().all())
+    employees = list(result.scalars().all())
+
+    login_emails_res = await session.execute(
+        select(UserAccount.email).where(
+            UserAccount.company_id == user.company_id,
+            UserAccount.active.is_(True),
+        )
+    )
+    login_emails = {e.lower() for e in login_emails_res.scalars().all()}
+
+    items: list[EmployeeResponse] = []
+    for emp in employees:
+        item = EmployeeResponse.model_validate(emp)
+        item.has_login = emp.email.lower() in login_emails
+        items.append(item)
+    return items
 
 
 # ---------------------------------------------------------------------------
@@ -453,20 +572,17 @@ async def reactivate_employee(
     return {"reactivated": True, "employee_id": employee_id}
 
 
-# ── Enterprise: Admin Password Reset ────────────────────────────────────
+# ── Enterprise: Employee Credentials & Password Reset ────────────────────
 
 
+@router.post("/employees/{employee_id}/generate-credentials")
 @router.post("/employees/{employee_id}/reset-password")
 async def admin_reset_employee_password(
     employee_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(require_admin),
 ) -> dict:
-    """Admin resets an employee's password (generates temporary password)."""
-    import secrets
-    import string
-
-    from app.core.security import hash_password
+    """Provision or reset an employee's login credentials (generates temporary password)."""
     from app.models.employee import Employee
 
     result = await session.execute(
@@ -479,40 +595,40 @@ async def admin_reset_employee_password(
     if emp is None:
         raise HTTPException(status_code=404, detail="Employee not found")
 
-    # Find linked user account
-    ua_result = await session.execute(
-        select(UserAccount).where(
-            UserAccount.email == emp.email,
-            UserAccount.company_id == user.company_id,
-        )
+    service = OrgService(session, user.company_id)
+    cred = await service.provision_member_login(
+        email=emp.email,
+        name=emp.name,
+        role=UserRole.EMPLOYEE,
+        department_id=emp.department_id,
+        employee=emp,
     )
-    ua = ua_result.scalar_one_or_none()
-    if ua is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No user account linked to this employee",
-        )
-
-    # Generate temporary password
-    alphabet = string.ascii_letters + string.digits + "!@#$%"
-    temp_password = "Cs" + "".join(secrets.choice(alphabet) for _ in range(10)) + "!1"
-
-    ua.password_hash = hash_password(temp_password)
     await session.commit()
 
     await _audit(
         session,
         company_id=user.company_id,
         actor_id=user.id,
-        action="employee.password_reset",
+        action="employee.credentials_generated",
         resource_type="employee",
         resource_id=employee_id,
-        detail={"email": emp.email, "by": "admin"},
+        detail={
+            "email": emp.email,
+            "by": "admin",
+            "generated": bool(cred.get("generated")),
+        },
     )
 
     return {
-        "reset": True,
-        "employee_id": employee_id,
-        "temporary_password": temp_password,
-        "message": "Share this temporary password securely. User must change it on next login.",
+        "reset": bool(cred.get("generated")),
+        "generated": bool(cred.get("generated")),
+        "existing_account": bool(cred.get("existing_account")),
+        "employee_id": str(employee_id),
+        "email": emp.email,
+        "name": emp.name,
+        "temporary_password": cred.get("temporary_password"),
+        "invitation_url": cred.get("invitation_url"),
+        "login_url": cred.get("login_url", "/login"),
+        "message": cred.get("message")
+        or "Share this temporary password securely. User should change it on next login.",
     }

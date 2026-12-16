@@ -4,6 +4,13 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-16 15:25 +05:00 — Business website, org registration config, and credential provisioning
+
+- Upgraded public website (`LandingPage.tsx`, `/product`) with B2B onboarding showcase + Sign In / Business Sign Up / Personal Sign Up CTAs.
+- Extended `POST /identity/register-organisation` + `RegisterPage.tsx` to configure country, timezone, approved domains, visibility policy, k-threshold, and starter department (initializing `CompanySettings` + starter `Department` and syncing `Company.approved_email_domains_json` in `settings_svc.py`).
+- Added `GET /admin/managers`, `POST /admin/managers/{id}/reset-password`, `POST /admin/employees/{id}/generate-credentials`, optional immediate `generate_credentials` on employee/manager creation (`services/org.py`, `api/v1/admin.py`), and rebuilt `EmployeesPage.tsx` with Employees / Managers / Departments tabs + Generated Login Credentials banner.
+- Added `test_business_onboarding.py` and `e2e/business-onboarding.spec.ts`. Verified `./scripts/check.sh` exit 0 (`pytest` 639 passed / 2 skipped, 82.22% coverage) and `npx playwright test` 7 passed (7/7); reset and re-seeded clean PostgreSQL demo DB.
+
 ## 2026-12-16 14:00 +05:00 — Audit, bug fixes, unified seeding & full verification
 
 - Backend fixes: resolved ruff/mypy/bandit issues (`pyproject.toml`, `models/identity.py`, `services/{assessment,auth,identity}.py`, `api/v1/{auth,identity,me}.py`); respected `ctx == "personal"` & `membership_id` in `api/deps.py`; handled `company_id is None` in `me.py`, `url_scans.py`, `reports.py`, `notifications.py`, `assistant.py`; added `qr_text`/`incident_description` case analysis (`api/v1/cases.py`) and server-graded `POST /learning/lessons/{slug}/knowledge-check` (`api/v1/learning.py`) with integration tests.

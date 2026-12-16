@@ -2,6 +2,17 @@
 
 > Append one entry per milestone or significant change. Format: `## [M16] 2026-12-09 — Hardening, E2E, documentation, production scripts
 
+## [Business-Portal] 2026-12-16 — Business Website, Self-Service Config & Member Credential Generation
+
+### Added
+- **Business & Product Website** (`frontend/src/pages/LandingPage.tsx`, `/product` route in `AppRouter.tsx`): public product site showcasing B2B 4-step workspace onboarding, individual capabilities, Sign In (`/login`), Personal Sign Up (`/register?tab=individual`), and Register Business (`/register?tab=organisation`).
+- **Business Registration with Initial Configuration** (`backend/app/schemas/identity.py`, `backend/app/services/identity.py`, `backend/app/api/v1/identity.py`, `frontend/src/pages/RegisterPage.tsx`): `POST /identity/register-organisation` accepts country, timezone, approved email domains, member visibility policy, k-anonymity threshold, and starter department, creating versioned `CompanySettings` and the starter `Department` automatically.
+- **Manager, Employee & Credential Provisioning** (`backend/app/schemas/org.py`, `backend/app/services/org.py`, `backend/app/api/v1/admin.py`, `frontend/src/pages/admin/EmployeesPage.tsx`):
+  - Added `GET /admin/managers`, `POST /admin/managers/{user_id}/reset-password`, optional immediate credential generation on `POST /admin/managers/invite` and `POST /admin/employees`, and `POST /admin/employees/{employee_id}/generate-credentials` (preserving personal account privacy if an unlinked personal user already exists).
+  - Upgraded `/admin/employees` into a 3-tab People, Managers & Departments console with inline add forms, access-status badges, and a copyable Generated Login Credentials card.
+  - Added Business setup quick-links on `AdminDashboardPage.tsx` and Member sign-in links on `LoginPage.tsx`.
+- **Verification**: added `backend/tests/integration/test_business_onboarding.py` (2 tests) and `frontend/e2e/business-onboarding.spec.ts`; `./scripts/check.sh` passed (`639 passed, 2 skipped`, `82.22%` coverage) and Playwright E2E passed (`7/7`).
+
 ## [Fix-Audit] 2026-12-16 — End-to-End Polish, Context Isolation, Seeding & Live Verification
 
 ### Added

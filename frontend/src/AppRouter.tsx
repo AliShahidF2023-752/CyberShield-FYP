@@ -82,6 +82,7 @@ const router = createBrowserRouter([
   { path: "/verify/:code", element: <VerifyCertificatePage /> },
   { path: "/verify-email", element: <VerifyEmailPage /> },
   { path: "/accept-invitation", element: <AcceptInvitationPage /> },
+  { path: "/product", element: <LandingPage /> },
   { path: "/", element: <RootRedirect /> },
 
   // Authenticated routes

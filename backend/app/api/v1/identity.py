@@ -32,6 +32,7 @@ from app.schemas.identity import (
     OrgVisibilityResponse,
     RegisterIndividualRequest,
     RegisterOrganisationRequest,
+    RegisterOrganisationResponse,
     SwitchContextRequest,
     VerifyEmailRequest,
 )
@@ -103,25 +104,42 @@ async def verify_email(
     return MessageResponse(message="Email verified. You can now sign in.")
 
 
-@router.post("/register-organisation", response_model=MessageResponse, status_code=201)
+@router.post(
+    "/register-organisation",
+    response_model=RegisterOrganisationResponse,
+    status_code=201,
+)
 @limiter.limit("5/hour")
 async def register_organisation(
     request: Request,  # noqa: ARG001 - required by slowapi
     body: RegisterOrganisationRequest = Body(),
     session: AsyncSession = Depends(get_session),
-) -> MessageResponse:
-    """Create a company and its first admin (verified immediately)."""
+) -> RegisterOrganisationResponse:
+    """Create a company, initial configuration, and its first admin (verified immediately)."""
     try:
-        await identity.register_organisation(
+        company, _user, _membership, _token = await identity.register_organisation(
             session,
             company_name=body.company_name,
             admin_email=body.admin_email,
             admin_password=body.admin_password,
             admin_name=body.admin_name,
+            country=body.country,
+            timezone=body.timezone,
+            approved_domains=body.approved_domains,
+            members_visibility=body.members_visibility,
+            k_threshold=body.k_threshold,
+            initial_department=body.initial_department,
         )
     except EmailAlreadyRegisteredError:
-        return MessageResponse(message="If that email is available, registration succeeded.")
-    return MessageResponse(message="Organisation registered. The admin can now sign in.")
+        return RegisterOrganisationResponse(
+            message="If that email is available, registration succeeded."
+        )
+    return RegisterOrganisationResponse(
+        message="Organisation registered. The admin can now sign in.",
+        company_id=str(company.id),
+        company_slug=company.slug,
+        company_name=company.name,
+    )
 
 
 @router.post("/accept-invitation", response_model=MessageResponse)

@@ -16,6 +16,15 @@ class RegisterOrganisationRequest(BaseModel):
     admin_email: EmailStr
     admin_password: str = Field(..., min_length=8, max_length=128)
     admin_name: str = Field(..., min_length=1, max_length=120)
+    country: str = Field(default="PK", min_length=2, max_length=60)
+    timezone: str = Field(default="Asia/Karachi", min_length=1, max_length=60)
+    approved_domains: list[str] = Field(default_factory=list)
+    members_visibility: str = Field(
+        default="aggregate_only",
+        pattern="^(aggregate_only|manager_individual|admin_individual)$",
+    )
+    k_threshold: int = Field(default=5, ge=3, le=10)
+    initial_department: str = Field(default="General", min_length=1, max_length=120)
 
 
 class AcceptInvitationRequest(BaseModel):
@@ -69,6 +78,13 @@ class MfaDisableRequest(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class RegisterOrganisationResponse(BaseModel):
+    message: str
+    company_id: str | None = None
+    company_slug: str | None = None
+    company_name: str | None = None
 
 
 class OrgVisibilityResponse(BaseModel):

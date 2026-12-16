@@ -20,7 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   // Admin
   { path: "/admin/dashboard", label: "Dashboard", icon: "dashboard", roles: ["company_admin"] },
   { path: "/admin/campaigns", label: "Campaigns", icon: "campaign", roles: ["company_admin"] },
-  { path: "/admin/employees", label: "Employees", icon: "people", roles: ["company_admin"] },
+  { path: "/admin/employees", label: "People & credentials", icon: "people", roles: ["company_admin"] },
   { path: "/admin/risk-analytics", label: "Risk analytics", icon: "monitoring", roles: ["company_admin"] },
   { path: "/admin/org-culture", label: "Security culture", icon: "diversity_3", roles: ["company_admin"] },
   { path: "/admin/reports", label: "Reports", icon: "description", roles: ["company_admin"] },

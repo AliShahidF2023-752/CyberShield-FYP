@@ -127,11 +127,30 @@ class SettingsService:
             approved_domains=validated.get("approved_domains", current.approved_domains),
             extension_policy=validated.get("extension_policy", current.extension_policy),
             feature_flags=validated.get("feature_flags", current.feature_flags),
+            members_visibility=current.members_visibility,
+            external_lookups_enabled=current.external_lookups_enabled,
+            security_contact_email=current.security_contact_email,
+            security_contact_name=current.security_contact_name,
+            reporting_links=current.reporting_links,
+            k_threshold=current.k_threshold,
             changed_by=actor_id,
             changed_at=datetime.now(UTC),
             change_reason=reason,
         )
         self.session.add(new_settings)
+
+        # Keep Company table's approved_email_domains_json / timezone / retention_days
+        # in sync with versioned CompanySettings so employee creation & org pages match.
+        from app.models.company import Company
+
+        company = await self.session.get(Company, company_id)
+        if company is not None:
+            if "approved_domains" in validated:
+                company.approved_email_domains_json = validated["approved_domains"]
+            if "timezone" in validated:
+                company.timezone = validated["timezone"]
+            if "retention_days" in validated:
+                company.retention_days = validated["retention_days"]
 
         # Audit log (AC1: every change is audit-logged)
         audit = AuditLog(

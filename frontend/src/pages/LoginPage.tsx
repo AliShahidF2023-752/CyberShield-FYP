@@ -186,9 +186,21 @@ export default function LoginPage() {
         )}
 
         <p className="mt-4 text-center text-sm text-slate-500">
+          Sign in with your business (admin, manager, employee) or personal credentials.
+        </p>
+        <p className="mt-2 text-center text-sm text-slate-500">
           No account?{" "}
-          <Link to="/register" className="font-medium text-navy hover:underline">
-            Create one
+          <Link to="/register?tab=individual" className="font-medium text-navy hover:underline">
+            Create personal
+          </Link>{" "}
+          ·{" "}
+          <Link to="/register?tab=organisation" className="font-medium text-navy hover:underline">
+            Register business
+          </Link>
+        </p>
+        <p className="mt-2 text-center text-xs">
+          <Link to="/product" className="text-slate-400 hover:text-slate-600">
+            ← Back to product website
           </Link>
         </p>
 

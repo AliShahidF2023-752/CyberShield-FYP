@@ -57,6 +57,197 @@ class OrgService:
     # Managers (UC-06)
     # ------------------------------------------------------------------
 
+    async def list_managers(self) -> list[UserAccount]:
+        """List active/inactive managers for this company."""
+        from sqlalchemy import select
+
+        result = await self.session.execute(
+            select(UserAccount)
+            .where(
+                UserAccount.company_id == self.company_id,
+                UserAccount.role.in_([UserRole.DEPARTMENT_MANAGER, UserRole.TEAM_MANAGER]),
+            )
+            .order_by(UserAccount.name)
+        )
+        return list(result.scalars().all())
+
+    @staticmethod
+    def _make_temp_password() -> str:
+        """Generate a strong temporary password satisfying password policies."""
+        import string
+
+        alphabet = string.ascii_letters + string.digits + "!@#$%"
+        return "Cs" + "".join(secrets.choice(alphabet) for _ in range(10)) + "!1"
+
+    async def provision_member_login(
+        self,
+        *,
+        email: str,
+        name: str,
+        role: UserRole,
+        department_id: uuid.UUID | None = None,
+        employee: Employee | None = None,
+    ) -> dict[str, object]:
+        """Create or reset login credentials for an org member (manager/employee).
+
+        Returns a dict containing ``temporary_password``, ``login_url``,
+        ``existing_account``, and optional ``invitation_url``.
+        Never overwrites an unlinked personal user's existing password.
+        """
+        from datetime import UTC, datetime
+        from urllib.parse import quote
+
+        from sqlalchemy import select
+
+        from app.models.identity import (
+            Membership,
+            MembershipRole,
+            MembershipStatus,
+            User,
+            UserStatus,
+        )
+
+        email_lower = email.lower()
+        membership_role = {
+            UserRole.COMPANY_ADMIN: MembershipRole.COMPANY_ADMIN,
+            UserRole.DEPARTMENT_MANAGER: MembershipRole.DEPARTMENT_MANAGER,
+            UserRole.TEAM_MANAGER: MembershipRole.TEAM_MANAGER,
+        }.get(role, MembershipRole.EMPLOYEE)
+
+        # Check existing company UserAccount first.
+        ua_result = await self.session.execute(
+            select(UserAccount).where(
+                UserAccount.company_id == self.company_id,
+                UserAccount.email == email_lower,
+            )
+        )
+        ua = ua_result.scalar_one_or_none()
+
+        user_result = await self.session.execute(
+            select(User).where(User.email_lower == email_lower)
+        )
+        global_user = user_result.scalar_one_or_none()
+
+        # Protect independent personal accounts not yet in this company.
+        if ua is None and global_user is not None:
+            mem_res = await self.session.execute(
+                select(Membership).where(
+                    Membership.user_id == global_user.id,
+                    Membership.company_id == self.company_id,
+                )
+            )
+            if mem_res.scalar_one_or_none() is None:
+                from app.models.company import Company
+
+                comp = await self.session.get(Company, self.company_id)
+                comp_name = comp.name if comp else "organisation"
+                invite_url = (
+                    f"/accept-invitation?email={quote(email_lower)}"
+                    f"&company={quote(comp_name)}&role={quote(role.value)}"
+                )
+                return {
+                    "generated": False,
+                    "existing_account": True,
+                    "temporary_password": None,
+                    "login_url": "/login",
+                    "invitation_url": invite_url,
+                    "message": (
+                        "This email already has a CyberShield account. Share the invitation link "
+                        "so they can join using their existing password."
+                    ),
+                }
+
+        temp_password = self._make_temp_password()
+        pw_hash = hash_password(temp_password)
+
+        if global_user is None:
+            global_user = User(
+                email=email_lower,
+                email_lower=email_lower,
+                display_name=name,
+                password_hash=pw_hash,
+                status=UserStatus.ACTIVE,
+                email_verified_at=datetime.now(UTC),
+                mfa_enabled=False,
+            )
+            self.session.add(global_user)
+            await self.session.flush()
+        else:
+            # Update global User password only if user has no active membership in another org.
+            other_mem = await self.session.execute(
+                select(Membership.id).where(
+                    Membership.user_id == global_user.id,
+                    Membership.company_id != self.company_id,
+                    Membership.status == MembershipStatus.ACTIVE,
+                )
+            )
+            if other_mem.scalar_one_or_none() is None:
+                global_user.password_hash = pw_hash
+                if global_user.status != UserStatus.ACTIVE:
+                    global_user.status = UserStatus.ACTIVE
+                    global_user.email_verified_at = datetime.now(UTC)
+
+        if ua is None:
+            ua = UserAccount(
+                id=global_user.id,
+                company_id=self.company_id,
+                department_id=department_id,
+                role=role,
+                name=name,
+                email=email_lower,
+                password_hash=pw_hash,
+                active=True,
+            )
+            existing_id = await self.session.get(UserAccount, global_user.id)
+            if existing_id is not None:
+                ua.id = uuid.uuid4()
+            self.session.add(ua)
+            await self.session.flush()
+        else:
+            ua.password_hash = pw_hash
+            ua.active = True
+
+        # Ensure Membership row exists and is ACTIVE for this org.
+        mem_result = await self.session.execute(
+            select(Membership).where(
+                Membership.user_id == global_user.id,
+                Membership.company_id == self.company_id,
+            )
+        )
+        membership = mem_result.scalar_one_or_none()
+        if membership is None:
+            membership = Membership(
+                user_id=global_user.id,
+                company_id=self.company_id,
+                role=membership_role,
+                department_id=department_id,
+                employee_id=(employee.id if employee else None),
+                status=MembershipStatus.ACTIVE,
+                joined_at=datetime.now(UTC),
+            )
+            self.session.add(membership)
+        else:
+            membership.status = MembershipStatus.ACTIVE
+            membership.role = membership_role
+            if department_id is not None:
+                membership.department_id = department_id
+            if employee is not None:
+                membership.employee_id = employee.id
+
+        if employee is not None and employee.user_id is None:
+            employee.user_id = global_user.id
+
+        await self.session.flush()
+        return {
+            "generated": True,
+            "existing_account": False,
+            "temporary_password": temp_password,
+            "login_url": "/login",
+            "invitation_url": None,
+            "user_account": ua,
+            "message": "Temporary credentials generated. User can sign in immediately via /login.",
+        }
+
     async def invite_manager(
         self,
         name: str,
