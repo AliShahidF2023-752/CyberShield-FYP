@@ -79,6 +79,7 @@ from app.models.learning import (
 )
 from app.models.llm_call_log import LLMCallLog
 from app.models.notification import Notification, NotificationType
+from app.models.organization_invitation import OrganizationInvitation
 from app.models.password_reset import PasswordResetToken
 from app.models.platform_admin import (
     ContentReviewItem,
@@ -245,6 +246,7 @@ __all__ = [
     "MembershipStatus",
     "ModuleTopic",
     "Notification",
+    "OrganizationInvitation",
     "NotificationType",
     "OrgLeaderboardSettings",
     "PasswordResetToken",

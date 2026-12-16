@@ -94,7 +94,7 @@ class OrgService:
         ``existing_account``, and optional ``invitation_url``.
         Never overwrites an unlinked personal user's existing password.
         """
-        from datetime import UTC, datetime
+        from datetime import UTC, datetime, timedelta
         from urllib.parse import quote
 
         from sqlalchemy import select
@@ -138,11 +138,26 @@ class OrgService:
             )
             if mem_res.scalar_one_or_none() is None:
                 from app.models.company import Company
+                from app.models.organization_invitation import OrganizationInvitation
 
                 comp = await self.session.get(Company, self.company_id)
                 comp_name = comp.name if comp else "organisation"
+                raw_token = secrets.token_urlsafe(32)
+                self.session.add(
+                    OrganizationInvitation(
+                        company_id=self.company_id,
+                        email_lower=email_lower,
+                        token_hash=hash_token(raw_token),
+                        role=membership_role.value,
+                        department_id=department_id,
+                        employee_id=employee.id if employee else None,
+                        expires_at=datetime.now(UTC) + timedelta(hours=24),
+                    )
+                )
+                await self.session.flush()
                 invite_url = (
-                    f"/accept-invitation?email={quote(email_lower)}"
+                    f"/accept-invitation?token={quote(raw_token)}"
+                    f"&email={quote(email_lower)}"
                     f"&company={quote(comp_name)}&role={quote(role.value)}"
                 )
                 return {

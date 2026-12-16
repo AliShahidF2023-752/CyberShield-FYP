@@ -19,7 +19,8 @@ from app.api.deps import get_current_user
 from app.core.config import get_settings
 from app.core.db import get_session
 from app.models.company import Company
-from app.models.identity import Membership, MembershipStatus, User, UserStatus
+from app.models.identity import Membership, MembershipRole, MembershipStatus, User, UserStatus
+from app.models.organization_invitation import OrganizationInvitation
 from app.models.user_account import UserAccount
 from app.schemas.identity import (
     AcceptInvitationRequest,
@@ -147,11 +148,27 @@ async def accept_invitation(
     body: AcceptInvitationRequest = Body(),
     session: AsyncSession = Depends(get_session),
 ) -> MessageResponse:
-    """Accept an organisation invitation. In a real deployment the company_id
-    and role come from a signed invitation token; here the client supplies them
-    after validating the token client-side (the token itself is verified by the
-    invitation-issuing endpoint in a later milestone)."""
-    # For N1 the invitation is accepted for the FIRST active company the email's
+    """Accept a single-use, tenant-scoped invitation token."""
+    from datetime import UTC, datetime
+
+    from app.core.security import hash_token
+
+    invitation_result = await session.execute(
+        select(OrganizationInvitation).where(
+            OrganizationInvitation.token_hash == hash_token(body.token),
+            OrganizationInvitation.used_at.is_(None),
+            OrganizationInvitation.expires_at > datetime.now(UTC),
+        )
+    )
+    invitation = invitation_result.scalar_one_or_none()
+    if invitation is None or invitation.email_lower != body.email.lower():
+        raise HTTPException(status_code=400, detail="Invalid or expired invitation")
+
+    try:
+        invitation_role = MembershipRole(invitation.role)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid invitation role") from exc
+
     # Look up an existing global account for this email.
     result = await session.execute(select(User).where(User.email_lower == body.email.lower()))
     user = result.scalar_one_or_none()
@@ -170,10 +187,23 @@ async def accept_invitation(
         )
         # Activate directly — the invitation already proved mailbox access.
         new_user.status = UserStatus.ACTIVE
-        from datetime import UTC, datetime
-
         new_user.email_verified_at = datetime.now(UTC)
-        await session.commit()
+    try:
+        await identity.accept_invitation(
+            session,
+            email=body.email,
+            company_id=invitation.company_id,
+            role=invitation_role,
+            password=None,
+            display_name=body.display_name,
+            employee_id=invitation.employee_id,
+            department_id=invitation.department_id,
+        )
+    except IdentityError as exc:
+        raise HTTPException(status_code=400, detail=exc.message) from exc
+
+    invitation.used_at = datetime.now(UTC)
+    await session.commit()
     return MessageResponse(message="Invitation accepted.")
 
 

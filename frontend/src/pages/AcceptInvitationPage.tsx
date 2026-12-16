@@ -18,6 +18,7 @@ const POLICY_VERSION = "v1";
 export default function AcceptInvitationPage() {
   const [params] = useSearchParams();
   const email = params.get("email") || "";
+  const token = params.get("token") || "";
   const company = params.get("company") || "your organisation";
   const role = params.get("role") || "employee";
 
@@ -34,10 +35,16 @@ export default function AcceptInvitationPage() {
       setState("error");
       return;
     }
+    if (!token || !inviteEmail) {
+      setMessage("This invitation link is invalid or incomplete.");
+      setState("error");
+      return;
+    }
     setState("working");
     setMessage(null);
     try {
       const r = await api.post<{ message: string }>("/identity/accept-invitation", {
+        token,
         email: inviteEmail,
         password: password || null,
         display_name: displayName || null,

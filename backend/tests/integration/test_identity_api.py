@@ -435,9 +435,44 @@ async def test_org_visibility_endpoint(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_accept_invitation_creates_account(client: AsyncClient, session_factory) -> None:
+    # A real invitation token is required; email/company/role are no longer
+    # trusted client-supplied authorization fields.
+    import secrets
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.company import Company
+    from app.models.organization_invitation import OrganizationInvitation
+    from app.services.identity import hash_token
+
+    raw_token = secrets.token_urlsafe(32)
+    async with session_factory() as s:
+        company = Company(
+            name="Invite Org",
+            slug="invite-org",
+            country="PK",
+            timezone="Asia/Karachi",
+        )
+        s.add(company)
+        await s.flush()
+        s.add(
+            OrganizationInvitation(
+                company_id=company.id,
+                email_lower="invitee@example.com",
+                token_hash=hash_token(raw_token),
+                role="employee",
+                expires_at=datetime.now(UTC) + timedelta(hours=24),
+            )
+        )
+        await s.commit()
+
     r = await client.post(
         "/api/v1/identity/accept-invitation",
-        json={"email": "invitee@example.com", "password": TEST_PW, "display_name": "I"},
+        json={
+            "token": raw_token,
+            "email": "invitee@example.com",
+            "password": TEST_PW,
+            "display_name": "I",
+        },
     )
     assert r.status_code == 200
     # Account created + activated
@@ -454,9 +489,60 @@ async def test_accept_invitation_creates_account(client: AsyncClient, session_fa
 async def test_accept_invitation_missing_password(client: AsyncClient) -> None:
     r = await client.post(
         "/api/v1/identity/accept-invitation",
-        json={"email": "nopw2@example.com"},
+        json={"token": "x" * 32, "email": "nopw2@example.com"},
     )
     assert r.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_accept_invitation_rejects_mismatched_or_replayed_token(
+    client: AsyncClient, session_factory
+) -> None:
+    import secrets
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.company import Company
+    from app.models.organization_invitation import OrganizationInvitation
+    from app.services.identity import hash_token
+
+    raw_token = secrets.token_urlsafe(32)
+    async with session_factory() as s:
+        company = Company(
+            name="Bound Invite Org",
+            slug="bound-invite-org",
+            country="PK",
+            timezone="Asia/Karachi",
+        )
+        s.add(company)
+        await s.flush()
+        s.add(
+            OrganizationInvitation(
+                company_id=company.id,
+                email_lower="bound@example.com",
+                token_hash=hash_token(raw_token),
+                role="employee",
+                expires_at=datetime.now(UTC) + timedelta(hours=24),
+            )
+        )
+        await s.commit()
+
+    mismatch = await client.post(
+        "/api/v1/identity/accept-invitation",
+        json={"token": raw_token, "email": "attacker@example.com", "password": TEST_PW},
+    )
+    assert mismatch.status_code == 400
+
+    accepted = await client.post(
+        "/api/v1/identity/accept-invitation",
+        json={"token": raw_token, "email": "bound@example.com", "password": TEST_PW},
+    )
+    assert accepted.status_code == 200
+
+    replay = await client.post(
+        "/api/v1/identity/accept-invitation",
+        json={"token": raw_token, "email": "bound@example.com", "password": TEST_PW},
+    )
+    assert replay.status_code == 400
 
 
 @pytest.mark.asyncio

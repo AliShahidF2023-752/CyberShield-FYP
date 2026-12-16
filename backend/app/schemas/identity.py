@@ -28,6 +28,7 @@ class RegisterOrganisationRequest(BaseModel):
 
 
 class AcceptInvitationRequest(BaseModel):
+    token: str = Field(..., min_length=32, max_length=128)
     email: EmailStr
     password: str | None = Field(default=None, min_length=8, max_length=128)
     display_name: str | None = Field(default=None, max_length=120)
