@@ -1,22 +1,25 @@
-#!/usr/bin/env bash
-# CyberShield setup for Windows (WSL2 required)
-# This is a placeholder — actual implementation in M16 when production scripts are finalized
-set -euo pipefail
+$ErrorActionPreference = "Stop"
 
-echo "=== CyberShield Windows Setup (WSL2) ==="
-echo ""
-echo "This script assumes you are running inside WSL2 with Ubuntu 22.04+."
-echo ""
-echo "Prerequisites:"
-echo "  1. WSL2 installed: wsl --install"
-echo "  2. Ubuntu 22.04+ installed from Microsoft Store"
-echo "  3. Inside WSL: sudo apt update && sudo apt install -y build-essential git curl"
-echo ""
-echo "Next steps:"
-echo "  1. Clone this repository into WSL: git clone <your-repo> ~/cybershield"
-echo "  2. cd ~/cybershield"
-echo "  3. Run: ./scripts/setup.sh"
-echo ""
-echo "For native Windows (non-WSL), see docs/WINDOWS_NATIVE.md (created in M16)."
-echo ""
-exit 0
+Write-Host "=== CyberShield Windows Setup (WSL2) ==="
+
+if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
+    throw "WSL2 is required. Install it with: wsl --install"
+}
+
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$wslProjectRoot = (wsl.exe wslpath -a $projectRoot).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($wslProjectRoot)) {
+    throw "Could not translate the project path for WSL: $projectRoot"
+}
+
+# Quote the path for the shell command while preserving spaces in Windows paths.
+$quotedRoot = $wslProjectRoot.Replace("'", "'\''")
+$command = "cd '$quotedRoot' && chmod +x scripts/setup.sh && ./scripts/setup.sh"
+
+Write-Host "Running the native setup inside WSL: $wslProjectRoot"
+wsl.exe bash -lc $command
+if ($LASTEXITCODE -ne 0) {
+    throw "WSL setup failed with exit code $LASTEXITCODE"
+}
+
+Write-Host "Setup complete. Start the stack in WSL with: ./scripts/dev.sh"

@@ -10,7 +10,7 @@
  */
 
 import { getState, queueEvent, removeQueuedEvents } from "../lib/storage";
-import { uploadEvents } from "../lib/api";
+import { queryVerdict, uploadEvents } from "../lib/api";
 
 const BATCH_INTERVAL_SECONDS = 30;
 const BATCH_MAX_EVENTS = 10;
@@ -65,12 +65,14 @@ export function flushEventQueue(): Promise<void> {
   }
 
   const flush = runFlushEventQueue();
-  flushInFlight = flush.finally(() => {
-    if (flushInFlight === flush) {
+  let inFlight: Promise<void>;
+  inFlight = flush.finally(() => {
+    if (flushInFlight === inFlight) {
       flushInFlight = null;
     }
   });
-  return flushInFlight;
+  flushInFlight = inFlight;
+  return inFlight;
 }
 
 // ─── Message handling (from popup / content script) ────────────────────
@@ -90,6 +92,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === "FLUSH_NOW") {
     void flushEventQueue().then(() => sendResponse({ flushed: true }));
+    return true;
+  }
+
+  if (message.type === "QUERY_VERDICT") {
+    void queryVerdict(message.domainHash)
+      .then((verdict) => sendResponse(verdict))
+      .catch(() => sendResponse({ verdict: "unknown", action: "warn" }));
     return true;
   }
 

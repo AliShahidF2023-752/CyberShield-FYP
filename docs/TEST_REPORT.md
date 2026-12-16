@@ -4,6 +4,18 @@
 
 All numbers below are from **actual runs** on the dates shown. Nothing is estimated.
 
+## Latest maintenance verification (2026-12-16)
+
+The complete quality gate passed after the N16 hardening fixes:
+
+- Backend: **644 passed, 2 skipped**; ruff, mypy, bandit, and coverage gate passed.
+- Frontend: TypeScript, Vitest, and production build passed.
+- Chrome extension: TypeScript, Vitest, and MV3 production build passed.
+- Alembic: no pending upgrade operations.
+- `pip-audit -r backend/requirements.txt --strict`: no known vulnerabilities.
+
+The older milestone entries below are retained as historical results.
+
 ## 1. Backend test suite
 
 | Gate run | Date | Result |

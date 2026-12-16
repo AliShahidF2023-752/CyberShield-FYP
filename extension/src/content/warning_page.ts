@@ -9,9 +9,17 @@
 
 import { computeDomainHash } from "../lib/hash";
 import { getState, setState, queueEvent } from "../lib/storage";
-import { queryVerdict } from "../lib/api";
-
-const BATCH_INTERVAL_SECONDS = 30;
+function queryVerdictFromBackground(domainHash: string) {
+  return new Promise<{ verdict: string; action: string }>((resolve, reject) => {
+    chrome.runtime.sendMessage({ type: "QUERY_VERDICT", domainHash }, (response) => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+        return;
+      }
+      resolve(response as { verdict: string; action: string });
+    });
+  });
+}
 
 async function checkAndWarn() {
   const state = await getState();
@@ -34,7 +42,7 @@ async function checkAndWarn() {
   // Query verdict by hash (never sends the URL)
   let verdict;
   try {
-    verdict = await queryVerdict(domainHash);
+    verdict = await queryVerdictFromBackground(domainHash);
   } catch {
     return; // API unreachable → fail open (no warning)
   }

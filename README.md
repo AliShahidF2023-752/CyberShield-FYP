@@ -52,10 +52,11 @@ Mailpit UI: http://localhost:8025 (development email capture).
 
 ## Current milestone
 
-**N16 — Hardening, Tests, Docs** (migration milestones N0–N16; see `progress.md` for full status
-and `changes.md` for the working log). The platform has migrated from an organisation-only
-phishing-simulation tool to a dual-audience cyber-resilience platform. Baseline test ladder:
-N0 338 → … → N16 617 passed / 2 skipped (never dropped).
+**Maintenance after N16** (migration milestones N0–N16; see `progress.md` for full status and
+`changes.md` for the working log). The platform has migrated from an organisation-only
+phishing-simulation tool to a dual-audience cyber-resilience platform. Latest verified backend
+baseline: **644 passed / 2 skipped**; frontend and Chrome extension type checks, tests, and builds
+also pass.
 
 ## Project structure
 
