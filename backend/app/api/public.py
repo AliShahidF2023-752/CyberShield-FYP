@@ -7,6 +7,7 @@ Server-rendered HTML (no auth required — tokens are the auth).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -24,6 +25,19 @@ router = APIRouter(tags=["public-sim"])
 
 TEMPLATE_DIR = Path(__file__).parent.parent / "templates" / "public"
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
+
+
+def render_template(name: str, context: dict[str, Any], **kwargs: Any) -> HTMLResponse:
+    """Render a public page using Starlette's current template API."""
+    return cast(
+        HTMLResponse,
+        templates.TemplateResponse(
+            request=cast(Request, context["request"]),
+            name=name,
+            context=context,
+            **kwargs,
+        ),
+    )
 
 
 def parse_token_path(path: str) -> tuple[str, str]:
@@ -52,14 +66,14 @@ async def landing_page(
 
     if not result.valid:
         # UC-19 2a: nothing recorded for invalid tokens
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
         )
 
     if result.target is None or result.campaign is None or result.employee is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
@@ -101,7 +115,7 @@ async def landing_page(
     red_flags = result.template.red_flags_json if result.template else []
     next_url = f"/s/{token_path}/learn"
 
-    return templates.TemplateResponse(
+    return render_template(
         "landing.html",
         {
             "request": request,
@@ -128,14 +142,14 @@ async def simulated_login_page(
     result = await sim_service.validate_token(prefix, token)
 
     if not result.valid:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
         )
 
     if result.target is None or result.campaign is None or result.employee is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
@@ -158,7 +172,7 @@ async def simulated_login_page(
 
     submit_url = f"/s/{token_path}/login"
 
-    return templates.TemplateResponse(
+    return render_template(
         "login.html",
         {
             "request": request,
@@ -185,14 +199,14 @@ async def simulated_login_submit(
     result = await sim_service.validate_token(prefix, token)
 
     if not result.valid:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
         )
 
     if result.target is None or result.campaign is None or result.employee is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
@@ -243,14 +257,14 @@ async def learning_page(
     result = await sim_service.validate_token(prefix, token)
 
     if not result.valid:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
         )
 
     if result.target is None or result.campaign is None or result.employee is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
@@ -273,7 +287,7 @@ async def learning_page(
     learn_more_url = "/my/dashboard"  # Placeholder — real link in M11
     report_url = f"/s/{token_path}/report"
 
-    return templates.TemplateResponse(
+    return render_template(
         "learn.html",
         {
             "request": request,
@@ -303,14 +317,14 @@ async def report_phishing(
     result = await sim_service.validate_token(prefix, token)
 
     if not result.valid:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
         )
 
     if result.target is None or result.campaign is None or result.employee is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,

@@ -39,7 +39,7 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
     import asyncio
 
     from app.core.db import task_session
-    from app.core.mailer import MailpitSender
+    from app.core.mailer import get_mail_sender
     from app.models.campaign import Campaign
     from app.models.campaign_target import CampaignTarget
     from app.models.campaign_template import CampaignTemplate
@@ -85,7 +85,7 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
             jinja_env = get_jinja_env()
             email_template = jinja_env.get_template("simulation_email.html.j2")
 
-            sender = MailpitSender()
+            sender = get_mail_sender()
             sent_count = 0
             skipped_count = 0
             batch = []
@@ -110,11 +110,13 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
 
                 # Send email
                 try:
-                    await sender.send(
+                    sent = await sender.send(
                         to=employee.email,
                         subject=template.subject,
                         body=html_body,
                     )
+                    if not sent:
+                        raise RuntimeError("mail sender rejected delivery")
 
                     now = datetime.now(UTC)
                     target.tracking_token_hash = token_hash
@@ -124,8 +126,8 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
                     # Tracking links stay valid for 14 days (spec: launch + 14d)
                     target.expires_at = now + timedelta(days=14)
 
-                    batch.append(target)
                     sent_count += 1
+                    batch.append(target)
 
                     # Batch commit per 50 targets
                     if len(batch) >= 50:
@@ -135,10 +137,15 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
                 except Exception:
                     target.delivery_failed = True
                     skipped_count += 1
+                    # Keep failure state durable even when every recipient in
+                    # the batch fails; the final commit below persists it.
+                    batch.append(target)
 
             # Final commit
-            if batch:
-                await session.commit()
+            # Commit even when the last/only rows failed.  Otherwise a batch
+            # containing no successful deliveries leaves delivery_failed only
+            # in the in-memory SQLAlchemy identity map.
+            await session.commit()
 
             return {"sent": sent_count, "failed": skipped_count, "skipped": skipped_count}
 

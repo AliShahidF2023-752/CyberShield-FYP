@@ -29,7 +29,12 @@ class Settings(BaseSettings):
     celery_eager: bool = Field(default=False, alias="CELERY_EAGER")
 
     # Security
-    secret_key: str = Field(default="dev-secret-key-change-in-prod", alias="SECRET_KEY")
+    # Long enough for HS256's minimum recommendation. Production deployments
+    # must still override this with a unique secret via SECRET_KEY.
+    secret_key: str = Field(
+        default="dev-only-secret-key-change-this-before-production-32-bytes-minimum",
+        alias="SECRET_KEY",
+    )
     access_token_expire_minutes: int = Field(default=15, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_days: int = Field(default=7, alias="REFRESH_TOKEN_EXPIRE_DAYS")
     # Argon2id parameters (spec §6): memory 64 MB, parallelism 1, time cost 2

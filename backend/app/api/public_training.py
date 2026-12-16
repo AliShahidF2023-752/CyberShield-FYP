@@ -11,6 +11,7 @@ import hashlib
 import logging
 from datetime import UTC
 from pathlib import Path
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -33,6 +34,19 @@ router = APIRouter(tags=["public-training"])
 
 TEMPLATES_DIR = Path(__file__).parent.parent / "templates" / "public"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+def render_template(name: str, context: dict[str, Any], **kwargs: Any) -> HTMLResponse:
+    """Render a public training page using Starlette's current template API."""
+    return cast(
+        HTMLResponse,
+        templates.TemplateResponse(
+            request=cast(Request, context["request"]),
+            name=name,
+            context=context,
+            **kwargs,
+        ),
+    )
 
 
 def hash_assignment_token(raw_token: str) -> str:
@@ -86,7 +100,7 @@ async def lesson_page(
     assignment, module, error = await validate_assignment_token(session, token)
 
     if error or assignment is None or module is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
@@ -105,7 +119,7 @@ async def lesson_page(
     )
     questions = list(q_result.scalars().all())
 
-    return templates.TemplateResponse(
+    return render_template(
         "lesson.html",
         {
             "request": request,
@@ -127,7 +141,7 @@ async def quiz_page(
     assignment, module, error = await validate_assignment_token(session, token)
 
     if error or assignment is None or module is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
@@ -152,7 +166,7 @@ async def quiz_page(
         for q in questions
     ]
 
-    return templates.TemplateResponse(
+    return render_template(
         "quiz.html",
         {
             "request": request,
@@ -260,13 +274,13 @@ async def quiz_result(
     assignment, module, error = await _validate_token_allowing_completed(session, token)
 
     if error or assignment is None or module is None:
-        return templates.TemplateResponse(
+        return render_template(
             "invalid.html",
             {"request": request},
             status_code=404,
         )
 
-    return templates.TemplateResponse(
+    return render_template(
         "quiz_result.html",
         {
             "request": request,
