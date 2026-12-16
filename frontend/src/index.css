@@ -336,6 +336,60 @@ select:focus-visible {
 .cs-capability-indigo { background: #111323; border-color: rgba(129, 140, 248, 0.18); }
 .cs-capability-amber { background: #19150c; border-color: rgba(245, 183, 71, 0.18); }
 
+/* Workflow focus treatment: the active stage should read like a live system state. */
+#workflow > div > div:last-child > div:first-child {
+  background:
+    linear-gradient(180deg, rgba(13, 16, 23, 0.98), rgba(9, 12, 18, 0.98)),
+    radial-gradient(circle at 20% 15%, rgba(45, 212, 191, 0.08), transparent 45%);
+}
+
+#workflow button[aria-pressed="true"] {
+  border: 1px solid rgba(45, 212, 191, 0.18);
+  background: linear-gradient(90deg, rgba(45, 212, 191, 0.14), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 3px 0 0 #2dd4bf, 0 10px 24px rgba(0, 0, 0, 0.16);
+}
+
+#workflow button:not([aria-pressed="true"]) {
+  opacity: 0.9;
+}
+
+#workflow button:not([aria-pressed="true"]):hover {
+  opacity: 1;
+}
+
+#workflow button[aria-pressed="true"] > span:last-child > span:last-child {
+  color: #99f6e4;
+}
+
+#workflow .cs-stage-swap {
+  position: relative;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(45, 212, 191, 0.1), transparent 25%),
+    linear-gradient(145deg, #102022 0%, #0d181a 46%, #0d1017 100%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+
+#workflow .cs-stage-swap::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #2dd4bf, #818cf8, transparent);
+  content: "";
+  opacity: 0.8;
+}
+
+#workflow .cs-stage-swap > div:nth-of-type(1) > span {
+  box-shadow: 0 0 0 8px rgba(45, 212, 191, 0.05), 0 0 30px rgba(45, 212, 191, 0.12);
+}
+
+#workflow .cs-stage-swap > a {
+  margin-top: auto;
+}
+
 @keyframes cs-signal-pulse {
   0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.65); }
   70% { box-shadow: 0 0 0 7px rgba(94, 234, 212, 0); }
@@ -378,4 +432,10 @@ select:focus-visible {
   .cs-button-primary:hover,
   .cs-bento-card:hover,
   .cs-capability:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #workflow button:not([aria-pressed="true"]):hover {
+    transform: translateX(3px);
+  }
 }
