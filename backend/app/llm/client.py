@@ -90,7 +90,8 @@ class LLMClient:
                 )
 
             data = resp.json()
-            content = data["choices"][0]["message"]["content"]
+            msg = data["choices"][0]["message"]
+            content = msg.get("content") or msg.get("reasoning_content") or ""
             usage = data.get("usage", {})
 
             return LLMResponse(

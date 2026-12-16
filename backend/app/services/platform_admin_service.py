@@ -235,15 +235,23 @@ class PlatformAdminService:
 
             # Probe the base URL (Ollama /api/tags or OpenAI-compatible /v1/models).
             # Restrict to http/https only (never file:/ or custom schemes).
+            from app.core.config import get_settings
+
             url = config.base_url.rstrip("/")
             if config.provider == "ollama":
                 url += "/api/tags"
             else:
-                url += "/v1/models"
+                if not url.endswith("/v1"):
+                    url += "/v1"
+                url += "/models"
             parsed = urlparse(url)
             if parsed.scheme not in ("http", "https"):
                 raise PlatformAdminError("AI base_url must be an http(s) URL")
-            req = urllib.request.Request(url, method="GET")
+            headers = {}
+            settings = get_settings()
+            if config.provider != "ollama" and settings.llm_api_key:
+                headers["Authorization"] = f"Bearer {settings.llm_api_key}"
+            req = urllib.request.Request(url, headers=headers, method="GET")
             with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 — scheme validated above
                 ok = resp.status == 200
         except Exception as exc:
