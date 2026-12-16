@@ -121,9 +121,9 @@ export default function ManagerDashboardPage() {
           icon="group"
         />
         <KPICard
-          label="Needs focus"
+          label="Flagged"
           value={data.flagged_employees}
-          sublabel="Below score 55 with 2+ clicks"
+          sublabel="Score below 55 with 2+ clicks"
           icon="flag"
           tone={data.flagged_employees > 0 ? "high" : "low"}
         />

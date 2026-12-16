@@ -36,10 +36,10 @@ interface RiskAnalytics {
 // is unchanged; only these user-facing labels differ.
 const TIER_LABELS: Record<string, string> = {
   critical: "Needs focus",
-  high_risk: "Needs focus",
-  at_risk: "Building",
-  developing: "Developing",
-  aware: "Strong",
+  high_risk: "Building",
+  at_risk: "Developing",
+  developing: "Strong",
+  aware: "Resilient",
 };
 
 const TIER_ICONS: Record<string, string> = {
@@ -142,7 +142,10 @@ export default function RiskAnalyticsPage() {
         </div>
         <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-2xl font-bold text-red-600">{data.flagged_employees}</p>
-          <p className="text-xs text-[var(--muted-foreground)]">Needs focus</p>
+          <p className="text-xs text-[var(--muted-foreground)]">Flagged</p>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Score below 55 with 2+ clicks
+          </p>
         </div>
         <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-2xl font-bold">{data.average_score}</p>

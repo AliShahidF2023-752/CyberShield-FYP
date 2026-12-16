@@ -4,6 +4,25 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-16 21:35 +05:00 — Readiness label mapping fixes
+
+- `frontend/src/pages/admin/RiskAnalyticsPage.tsx`: fixed the tier→readiness label map to the
+  spec bands (`critical`→Needs focus, `high_risk`→Building, `at_risk`→Developing,
+  `developing`→Strong, `aware`→Resilient); previously `high_risk`/`at_risk`/`developing`/`aware`
+  were shifted and `Resilient` was missing.
+- Flagged employee counts are now labelled “Flagged” (not “Needs focus”) in
+  `frontend/src/pages/admin/RiskAnalyticsPage.tsx` and `frontend/src/pages/ManagerDashboardPage.tsx`;
+  both show the flag condition as a sublabel (“Score below 55 with 2+ clicks”).
+- Added regression tests `frontend/src/test/risk-analytics-ui.test.tsx` (3 tests) covering the
+  tier labels, the flagged label, and the manager dashboard label.
+- Verified: frontend `tsc -b` clean, `vitest` 17 passed (14 existing + 3 new), `npm run build`
+  OK, lint (only pre-existing warnings). Backend: one-line CORS allowlist fix (see below).
+- Live browser check: `/admin/risk-analytics` now shows the readiness labels
+  (Needs focus / Building / Developing / Strong / Resilient) and a “Flagged” KPI;
+  `/department/dashboard` shows “FLAGGED” with the flag-condition sublabel.
+- `backend/app/main.py`: CORS allowlist for debug mode now uses
+  `settings.frontend_url` instead of a hardcoded `http://localhost:5173`.
+
 ## 2026-12-16 21:05 +05:00 — End-to-end reliability fixes (Celery, click tracking, wizard, demo data)
 
 - Celery worker: `app/tasks/celery_app.py` now lists every task module in `include=[...]`
