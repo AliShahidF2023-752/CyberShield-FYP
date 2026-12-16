@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
-from app.core.db import async_session_factory
+from app.core.db import task_session
 from app.models.training import AssignmentStatus, TrainingAssignment
 from app.services.notifications import send_training_reminder
 from app.tasks.celery_app import celery_app
@@ -24,7 +24,7 @@ async def _send_training_reminders() -> dict:
 
     Returns: {sent: int, overdue: int}
     """
-    async with async_session_factory() as session:
+    async with task_session() as session:
         now = datetime.now(UTC)
         cutoff = now + timedelta(days=3)
 

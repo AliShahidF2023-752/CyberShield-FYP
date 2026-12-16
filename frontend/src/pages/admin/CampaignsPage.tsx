@@ -90,13 +90,15 @@ export default function CampaignsPage() {
             Manage phishing simulation campaigns
           </p>
         </div>
-        <Link
-          to={`${base}/campaigns/new`}
-          className="flex items-center gap-2 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-light"
-        >
-          <span className="material-symbols-outlined text-[20px]">add</span>
-          New campaign
-        </Link>
+        {base === "/admin" && (
+          <Link
+            to="/admin/campaigns/new"
+            className="flex items-center gap-2 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-light"
+          >
+            <span className="material-symbols-outlined text-[20px]">add</span>
+            New campaign
+          </Link>
+        )}
       </div>
 
       {/* Filter */}
@@ -124,13 +126,19 @@ export default function CampaignsPage() {
           <p className="mt-2 text-sm text-on-surface-variant">
             Create your first campaign to start testing security awareness
           </p>
-          <Link
-            to={`${base}/campaigns/new`}
-            className="mt-6 flex items-center gap-2 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-light"
-          >
-            <span className="material-symbols-outlined text-[20px]">add</span>
-            Create campaign
-          </Link>
+          {base === "/admin" ? (
+            <Link
+              to="/admin/campaigns/new"
+              className="mt-6 flex items-center gap-2 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-light"
+            >
+              <span className="material-symbols-outlined text-[20px]">add</span>
+              Create campaign
+            </Link>
+          ) : (
+            <p className="mt-4 text-sm text-on-surface-variant">
+              Campaigns are created by a company administrator.
+            </p>
+          )}
         </div>
       ) : (
         /* Campaign table */

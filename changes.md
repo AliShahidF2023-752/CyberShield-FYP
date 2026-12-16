@@ -4,6 +4,45 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-16 21:05 +05:00 — End-to-end reliability fixes (Celery, click tracking, wizard, demo data)
+
+- Celery worker: `app/tasks/celery_app.py` now lists every task module in `include=[...]`
+  (`delivery`, `risk`, `reports`, `retention`, `rag`, `training`) — the worker registry was empty
+  and queued delivery/report/risk tasks failed with `KeyError`.
+- Celery task sessions: added `task_session()` in `app/core/db.py` (disposes the asyncpg pool
+  after each task so `asyncio.run()` per task doesn't hit "Future attached to a different loop");
+  all six task modules now use it. Pinned `kombu==5.4.2` + `billiard==4.2.1` in
+  `backend/requirements.txt` to match `celery==5.4.0` + `redis==5.2.1`.
+- Click tracking: `GET /s/{token_path}` (`app/api/public.py`) now records `clicked` (the email
+  tracking link landing IS the click) and records `opened` once per target; previously only
+  `opened` was stored, so click-rate KPIs, results funnels and the risk engine never saw clicks.
+  It also passes the click event to the risk hook.
+- Admin dashboard (`app/api/v1/dashboard.py`): "employees tested" and rate denominators now count
+  delivered targets only (`sent_at IS NOT NULL`), matching manager overview and excluding drafts.
+- Campaign wizard (`CreateCampaignPage.tsx`): requires a department, filters eligible targets to
+  that department, and step 3 now submits for approval (navigates to campaign detail) instead of
+  calling `/launch` on an unapproved draft; avoids duplicate creation when stepping back.
+- Campaign results (`CampaignResultsPage.tsx`): approval/launch workflow respects creator
+  self-approval rule, shows explicit waiting/approval states, adds the authorisation checkbox
+  before launch, and "Delivered"/funnel rates use `sent` instead of total targets (draft shows 0).
+- Campaign list (`CampaignsPage.tsx`): "New campaign" CTA only renders for company admins (manager
+  routes previously linked to non-existent `/department|/team/campaigns/new` 404 pages).
+- Campaign list API (`app/api/v1/campaigns.py`): department managers also see company-wide
+  campaigns (`department_id IS NULL`) they may approve; dept-managed campaigns stay scoped.
+- Demo data: new idempotent `backend/scripts/seed_campaigns.py` (wired into `seed_all.py`) seeds
+  three completed/active campaigns with targets, opened/clicked/submitted/reported/safe events,
+  audit entries and notifications, plus one pending-approval draft for Operations; fixed
+  `.env.example` (removed corrupted SMTP line) and documented `PLATFORM_DOMAIN/SCHEME`,
+  `URL_ENCRYPTION_KEY`, `FRONTEND_URL`, local LLM and embedding vars.
+- Tests: added `TestLandingRecordsClick` (`tests/integration/test_public_sim.py`) and
+  `tests/unit/test_task_registry.py`. Verified: backend `pytest -q` 641 passed / 2 skipped,
+  ruff/format/mypy/bandit clean; frontend `tsc -b`, `vitest` 14 passed, `npm run build`, lint OK;
+  Playwright E2E 7 passed; in-app browser audit of all admin, department, team and employee routes
+  had zero console errors / failed requests.
+- Verified live loop: launch (DB 5 targets) → Celery delivery 5/5 to Mailpit → tracking link
+  records opened+clicked and risk recalculates → approval/launch/report generation all work.
+  Cleaned probe/E2E artifacts from the demo DB; it now contains only seeded demo data.
+
 ## 2026-12-16 20:31 +05:00 — Readiness presentation fixes & regression tests
 
 - `/my/dashboard` (`MyDashboardPage.tsx`): single readiness index from the Twin; removed the duplicate legacy "My Awareness" scorecard and red "Flagged for extra training" banner; replaced with a supportive "Extra practice suggested" notice, "Activity summary", neutral counters ("Simulations", "Links clicked"), and clearer empty-training copy.

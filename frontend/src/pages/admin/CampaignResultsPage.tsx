@@ -50,7 +50,14 @@ export default function CampaignResultsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [authorised, setAuthorised] = useState(false);
   const user = getStoredUser();
+  const isCreator = !!user && !!data?.manager_id && data.manager_id === user.id;
+  const canApprove =
+    !!user &&
+    ["department_manager", "company_admin", "super_admin"].includes(user.role) &&
+    !isCreator;
+  const canLaunch = !!user && ["company_admin", "super_admin"].includes(user.role);
 
   const load = useCallback(async () => {
     if (!campaignId) return;
@@ -103,31 +110,20 @@ export default function CampaignResultsPage() {
     );
   }
 
+  // Funnel rates use delivered (sent) targets as the base — targets added to a
+  // draft that has not launched yet have not been delivered.
+  const sent = data.sent;
+  const pctOfSent = (n: number) => (sent > 0 ? Math.round((n / sent) * 100) : 0);
   const funnel = [
-    { label: "Delivered", count: data.total_targets, pct: 100 },
     {
-      label: "Opened",
-      count: data.opened,
-      pct: data.total_targets > 0 ? Math.round((data.opened / data.total_targets) * 100) : 0,
+      label: "Delivered",
+      count: sent,
+      pct: data.total_targets > 0 ? Math.round((sent / data.total_targets) * 100) : 0,
     },
-    {
-      label: "Clicked",
-      count: data.clicked,
-      pct: data.total_targets > 0 ? Math.round((data.clicked / data.total_targets) * 100) : 0,
-    },
-    {
-      label: "Submitted",
-      count: data.credential_submitted,
-      pct:
-        data.total_targets > 0
-          ? Math.round((data.credential_submitted / data.total_targets) * 100)
-          : 0,
-    },
-    {
-      label: "Reported",
-      count: data.reported,
-      pct: data.total_targets > 0 ? Math.round((data.reported / data.total_targets) * 100) : 0,
-    },
+    { label: "Opened", count: data.opened, pct: pctOfSent(data.opened) },
+    { label: "Clicked", count: data.clicked, pct: pctOfSent(data.clicked) },
+    { label: "Submitted", count: data.credential_submitted, pct: pctOfSent(data.credential_submitted) },
+    { label: "Reported", count: data.reported, pct: pctOfSent(data.reported) },
   ];
 
   return (
@@ -135,10 +131,19 @@ export default function CampaignResultsPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-2xl font-bold text-navy">{data.campaign_name}</h1>
             <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
               {STATUS_LABELS[data.status] ?? data.status}
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                data.approval_status === "approved"
+                  ? "bg-green-100 text-green-800"
+                  : "bg-amber-100 text-amber-800"
+              }`}
+            >
+              {data.approval_status === "approved" ? "Approved" : "Pending approval"}
             </span>
           </div>
           <p className="text-sm text-on-surface-variant mt-1">
@@ -170,67 +175,84 @@ export default function CampaignResultsPage() {
             </div>
           )}
           <div className="flex flex-wrap gap-3">
-            {data.approval_status === "draft" &&
-              (user.role === "department_manager" ||
-                user.role === "company_admin" ||
-                user.role === "super_admin") && (
-                <>
-                  <button
-                    onClick={() => void runAction("approve", {}, "Campaign approved.")}
-                    disabled={actionBusy}
-                    className="px-4 py-2 rounded-card bg-navy text-white text-sm font-medium hover:bg-navy-dark disabled:opacity-50 transition-colors"
-                  >
-                    Approve campaign
-                  </button>
-                  <button
-                    onClick={() => void runAction("reject", { reason: "Rejected via UI" }, "Campaign rejected — back to draft.")}
-                    disabled={actionBusy}
-                    className="px-4 py-2 rounded-card border border-border text-sm font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50 transition-colors"
-                  >
-                    Reject
-                  </button>
-                </>
-              )}
+            {data.approval_status !== "approved" && data.status === "draft" && (
+              <>
+                {canApprove ? (
+                  <>
+                    <button
+                      onClick={() => void runAction("approve", {}, "Campaign approved — ready for launch.")}
+                      disabled={actionBusy}
+                      className="px-4 py-2 rounded-card bg-navy text-white text-sm font-medium hover:bg-navy-dark disabled:opacity-50 transition-colors"
+                    >
+                      Approve campaign
+                    </button>
+                    <button
+                      onClick={() => void runAction("reject", { reason: "Rejected via UI" }, "Campaign rejected — back to draft.")}
+                      disabled={actionBusy}
+                      className="px-4 py-2 rounded-card border border-border text-sm font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50 transition-colors"
+                    >
+                      Reject
+                    </button>
+                  </>
+                ) : isCreator ? (
+                  <p className="text-sm text-on-surface-variant">
+                    Waiting for approval. A department manager (not the campaign creator)
+                    must approve this campaign before it can be launched.
+                  </p>
+                ) : (
+                  <p className="text-sm text-on-surface-variant">
+                    Waiting for department manager approval before this campaign can launch.
+                  </p>
+                )}
+              </>
+            )}
             {data.approval_status === "approved" && data.status === "draft" && (
-              (user.role === "company_admin" || user.role === "super_admin") ? (
-                <button
-                  onClick={() =>
-                    void runAction(
-                      "launch",
-                      { consent_confirmed: true, consent_policy_version: "v1" },
-                      "Campaign launched — simulation emails are being delivered."
-                    )
-                  }
-                  disabled={actionBusy || data.total_targets === 0}
-                  className="px-4 py-2 rounded-card bg-risk-low text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
-                  title={data.total_targets === 0 ? "Add targets before launching" : undefined}
-                >
-                  Launch campaign
-                </button>
+              canLaunch ? (
+                <div className="space-y-3">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-card border border-tertiary-container bg-tertiary-container p-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={authorised}
+                      onChange={(e) => setAuthorised(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span className="text-on-surface-variant">
+                      I authorise this launch and confirm the targeted employees have
+                      recorded consent for simulated phishing emails.
+                    </span>
+                  </label>
+                  <button
+                    onClick={() =>
+                      void runAction(
+                        "launch",
+                        { consent_confirmed: authorised, consent_policy_version: "v1" },
+                        "Campaign launched — simulation emails are being delivered."
+                      )
+                    }
+                    disabled={actionBusy || !authorised || data.total_targets === 0}
+                    className="px-4 py-2 rounded-card bg-risk-low text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
+                    title={data.total_targets === 0 ? "Add targets before launching" : undefined}
+                  >
+                    Launch campaign
+                  </button>
+                </div>
               ) : (
                 <p className="text-sm text-on-surface-variant">
-                  Approved. A company administrator must launch this campaign.
+                  Approved. A company administrator must authorise and launch this campaign.
                 </p>
               )
             )}
-            {data.status === "active" && (
-              (user.role === "company_admin" || user.role === "super_admin") && (
-                <button
-                  onClick={() =>
-                    void runAction("complete", {}, "Campaign marked complete.")
-                  }
-                  disabled={actionBusy}
-                  className="px-4 py-2 rounded-card border border-border text-sm font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50 transition-colors"
-                  title="Mark this campaign complete (stops further activity)"
-                >
-                  Mark complete
-                </button>
-              )
-            )}
-            {data.approval_status === "draft" && user.role === "team_manager" && (
-              <p className="text-sm text-on-surface-variant">
-                Waiting for department manager approval before this campaign can launch.
-              </p>
+            {data.status === "active" && canLaunch && (
+              <button
+                onClick={() =>
+                  void runAction("complete", {}, "Campaign marked complete.")
+                }
+                disabled={actionBusy}
+                className="px-4 py-2 rounded-card border border-border text-sm font-medium text-on-surface-variant hover:bg-canvas disabled:opacity-50 transition-colors"
+                title="Mark this campaign complete (stops further activity)"
+              >
+                Mark complete
+              </button>
             )}
           </div>
         </section>

@@ -65,25 +65,37 @@ async def landing_page(
             status_code=404,
         )
 
-    # Record 'opened' event
+    # The simulated email's tracking link lands here, so this request IS the
+    # click: record it (click-rate KPI + negative risk signal). Clicking also
+    # proves the email was opened, so record 'opened' once for funnels that
+    # count opens (there is no separate open pixel in the email).
     event_service = EventService(session, result.campaign.company_id)
     client_ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent", "")
 
-    await event_service.record_event(
+    if result.target.opened_at is None:
+        await event_service.record_event(
+            target_id=result.target.id,
+            employee_id=result.employee.id,
+            event_type=EventType.OPENED,
+            event_source=EventSource.SIMULATION_PAGE,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+
+    clicked_event = await event_service.record_event(
         target_id=result.target.id,
         employee_id=result.employee.id,
-        event_type=EventType.OPENED,
+        event_type=EventType.CLICKED,
         event_source=EventSource.SIMULATION_PAGE,
         client_ip=client_ip,
         user_agent=user_agent,
     )
     await session.commit()
 
-    # Trigger risk hook (M9 stub, M10 real)
-    events = await event_service.get_events_for_target(result.target.id)
-    for event in events[-1:]:  # Just the latest
-        on_event(event)
+    # Trigger risk recalculation for the click (M10)
+    if clicked_event is not None:
+        on_event(clicked_event)
 
     # Render landing page
     red_flags = result.template.red_flags_json if result.template else []

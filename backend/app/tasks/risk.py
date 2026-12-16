@@ -20,13 +20,13 @@ logger = logging.getLogger(__name__)
 
 async def _recalculate(employee_id: uuid.UUID) -> dict:
     """Core recalculation logic (async, own session)."""
-    from app.core.db import async_session_factory
+    from app.core.db import task_session
     from app.risk.engine import RiskEngine
     from app.risk.recipient import risk_recipient_role, should_notify_managers
     from app.services.assignment import AssignmentEngine
     from app.services.notifications import send_risk_alert, send_training_assignment_notice
 
-    async with async_session_factory() as session:
+    async with task_session() as session:
         engine = RiskEngine(session)
         result = await engine.calculate(employee_id)
 

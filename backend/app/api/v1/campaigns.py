@@ -346,8 +346,12 @@ async def list_campaigns(
             detail="Campaign list is not available to employee accounts.",
         )
     if user.role == UserRole.DEPARTMENT_MANAGER:
+        # Department managers oversee their own department AND company-wide
+        # campaigns (no department filter), which they may approve.
         if user.department_id is not None:
-            query = query.where(Campaign.department_id == user.department_id)
+            query = query.where(
+                (Campaign.department_id == user.department_id) | (Campaign.department_id.is_(None))
+            )
     elif user.role == UserRole.TEAM_MANAGER:
         # Campaigns whose targets include employees managed by this team manager
         managed_emp = select(Employee.id).where(

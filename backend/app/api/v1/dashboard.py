@@ -73,21 +73,21 @@ async def dashboard_overview(
     )
     total_employees = total_employees_q.scalar() or 0
 
-    # Employees tested = those with at least one campaign target
+    # Employees tested = those with at least one delivered campaign target
+    # (sent_at set by the delivery task; draft/unsent targets don't count).
     tested_q = await session.execute(
         select(func.count(func.distinct(CampaignTarget.employee_id)))
         .join(Campaign, CampaignTarget.campaign_id == Campaign.id)
-        .where(Campaign.company_id == cid)
+        .where(Campaign.company_id == cid, CampaignTarget.sent_at.isnot(None))
     )
     employees_tested = tested_q.scalar() or 0
 
-    # Denominator for rates = total campaign targets sent (the population that
-    # received a simulation). Campaign launches create targets, not SENT events,
-    # so target count is the correct "sent" base.
+    # Denominator for rates = delivered campaign targets (the population that
+    # actually received a simulation).
     sent_q = await session.execute(
         select(func.count(CampaignTarget.id))
         .join(Campaign, CampaignTarget.campaign_id == Campaign.id)
-        .where(Campaign.company_id == cid)
+        .where(Campaign.company_id == cid, CampaignTarget.sent_at.isnot(None))
     )
     sent_count = sent_q.scalar() or 0
 
@@ -97,6 +97,7 @@ async def dashboard_overview(
         .join(Campaign, CampaignTarget.campaign_id == Campaign.id)
         .where(
             Campaign.company_id == cid,
+            CampaignTarget.sent_at.isnot(None),
             SecurityEvent.event_type == EventType.CLICKED,
         )
     )
@@ -111,6 +112,7 @@ async def dashboard_overview(
         .join(Campaign, CampaignTarget.campaign_id == Campaign.id)
         .where(
             Campaign.company_id == cid,
+            CampaignTarget.sent_at.isnot(None),
             SecurityEvent.event_type == EventType.CREDENTIAL_FORM_SUBMITTED,
         )
     )
@@ -126,6 +128,7 @@ async def dashboard_overview(
         .join(Campaign, CampaignTarget.campaign_id == Campaign.id)
         .where(
             Campaign.company_id == cid,
+            CampaignTarget.sent_at.isnot(None),
             SecurityEvent.event_type == EventType.THREAT_REPORTED,
         )
     )

@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from app.core.db import async_session_factory
+from app.core.db import task_session
 from app.models.report_job import ReportJob, ReportJobStatus
 from app.reports.generator import ReportGenerator
 from app.tasks.celery_app import celery_app
@@ -25,7 +25,7 @@ async def _generate_report(job_id: str) -> dict:
 
     Inner async implementation; wrapped by the Celery task below.
     """
-    async with async_session_factory() as session:
+    async with task_session() as session:
         result = await session.execute(select(ReportJob).where(ReportJob.id == uuid.UUID(job_id)))
         job = result.scalar_one_or_none()
 

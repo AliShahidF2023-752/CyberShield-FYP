@@ -189,6 +189,7 @@ async def run_all() -> None:
     from scripts.create_super_admin import create_super_admin
     from scripts.seed import seed as seed_core
     from scripts.seed_assessments import seed_assessments
+    from scripts.seed_campaigns import seed_campaigns
     from scripts.seed_gamification import seed_gamification
     from scripts.seed_incidents import seed_playbooks
     from scripts.seed_learning import _run_all as seed_learning_all
@@ -199,6 +200,7 @@ async def run_all() -> None:
     await seed_core()
     await create_super_admin()
     await sync_identity_and_settings()
+    await seed_campaigns()
     await seed_learning_all()
     await seed_assessments()
     await seed_scenarios()

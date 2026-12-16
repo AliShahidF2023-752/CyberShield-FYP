@@ -308,3 +308,60 @@ class TestTargetStatusUpdates:
         target = result.scalar_one()
         assert target.first_clicked_at is not None
         assert target.last_clicked_at is not None
+
+
+class TestLandingRecordsClick:
+    """The email's tracking link lands on /s/{token}; that request is the click.
+
+    Regression: the landing route used to record only 'opened', so click-rate
+    KPIs, the results funnel and the risk engine never saw a click.
+    """
+
+    @pytest.mark.asyncio
+    async def test_landing_records_open_and_click(
+        self, client, session: AsyncSession, sim_setup, monkeypatch
+    ):
+        # Don't dispatch a Celery risk task from a test (Redis not required).
+        monkeypatch.setattr("app.api.public.on_event", lambda _event: None)
+
+        from sqlalchemy import select
+
+        token_path = f"{sim_setup['prefix']}.{sim_setup['raw_token']}"
+        response = await client.get(f"/s/{token_path}")
+        assert response.status_code == 200
+
+        rows = (
+            (
+                await session.execute(
+                    select(SecurityEvent).where(
+                        SecurityEvent.campaign_target_id == sim_setup["target"].id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        event_types = [row.event_type for row in rows]
+        assert EventType.CLICKED in event_types
+        assert event_types.count(EventType.OPENED) == 1
+        assert event_types.count(EventType.CLICKED) == 1
+
+        await session.refresh(sim_setup["target"])
+        assert sim_setup["target"].opened_at is not None
+        assert sim_setup["target"].first_clicked_at is not None
+
+        # A rapid repeat hit is de-duplicated (UC-20 AC1).
+        assert (await client.get(f"/s/{token_path}")).status_code == 200
+        rows = (
+            (
+                await session.execute(
+                    select(SecurityEvent).where(
+                        SecurityEvent.campaign_target_id == sim_setup["target"].id,
+                        SecurityEvent.event_type == EventType.CLICKED,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(rows) == 1

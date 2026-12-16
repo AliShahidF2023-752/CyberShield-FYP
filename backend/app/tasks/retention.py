@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from app.core.db import async_session_factory
+from app.core.db import task_session
 from app.services.retention import run_retention
 from app.tasks.celery_app import celery_app
 
@@ -21,7 +21,7 @@ async def _retention_job() -> dict:
 
     Logs a summary of deleted rows.
     """
-    async with async_session_factory() as session:
+    async with task_session() as session:
         summary = await run_retention(session)
 
     logger.info("Retention job summary: %s", summary)

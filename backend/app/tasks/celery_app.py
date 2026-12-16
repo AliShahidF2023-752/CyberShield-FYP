@@ -17,10 +17,21 @@ _settings = get_settings()
 REDIS_URL = _settings.redis_url or os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 _CELERY_EAGER = _settings.celery_eager or os.environ.get("CELERY_EAGER", "").lower() == "true"
 
+# NOTE: Celery only autodiscovers `app.tasks.tasks` by default, so every task
+# module must be listed explicitly — otherwise the worker starts with an empty
+# registry and rejects queued tasks with KeyError (delivery, reports, risk).
 celery_app = Celery(
     "cybershield",
     broker=REDIS_URL,
     backend=REDIS_URL,
+    include=[
+        "app.tasks.delivery",
+        "app.tasks.reports",
+        "app.tasks.risk",
+        "app.tasks.retention",
+        "app.tasks.rag",
+        "app.tasks.training",
+    ],
 )
 
 celery_app.conf.update(

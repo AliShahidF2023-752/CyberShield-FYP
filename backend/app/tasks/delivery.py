@@ -38,7 +38,7 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
     """
     import asyncio
 
-    from app.core.db import async_session_factory
+    from app.core.db import task_session
     from app.core.mailer import MailpitSender
     from app.models.campaign import Campaign
     from app.models.campaign_target import CampaignTarget
@@ -50,7 +50,7 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
         campaign_uuid = uuid.UUID(campaign_id)
         company_uuid = uuid.UUID(company_id)
 
-        async with async_session_factory() as session:
+        async with task_session() as session:
             # Get campaign + template
             result = await session.execute(
                 select(Campaign).where(

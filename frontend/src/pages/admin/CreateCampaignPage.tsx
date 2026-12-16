@@ -91,6 +91,11 @@ export default function CreateCampaignPage() {
 
     try {
       if (step === 1) {
+        if (campaignId) {
+          // Campaign already created on a previous pass through step 1.
+          setStep(2);
+          return;
+        }
         // Create campaign
         const response = await api.post<{ id: string }>("/campaigns", {
           name,
@@ -106,13 +111,11 @@ export default function CreateCampaignPage() {
           employee_ids: Array.from(selectedEmployees),
         });
         setStep(3);
-      } else if (step === 3) {
-        // Launch
-        await api.post(`/campaigns/${campaignId}/launch`, {
-          consent_confirmed: consentConfirmed,
-          consent_policy_version: "v1",
-        });
-        navigate("/admin/campaigns");
+      } else if (step === 3 && campaignId) {
+        // Submit for approval (UC-16): launch itself happens on the campaign
+        // detail page after a department manager approves it and an
+        // administrator ticks the authorisation checkbox.
+        navigate(`/admin/campaigns/${campaignId}`);
       }
     } catch (err) {
       const detail =
@@ -132,7 +135,12 @@ export default function CreateCampaignPage() {
     );
   }
 
-  const eligibleEmployees = employees.filter((e) => e.consent_status === "granted");
+  // When a department is selected, only its employees are eligible targets.
+  const eligibleEmployees = employees.filter(
+    (e) =>
+      e.consent_status === "granted" &&
+      (!departmentId || e.department_id === departmentId)
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -140,7 +148,7 @@ export default function CreateCampaignPage() {
       <div>
         <h1 className="text-2xl font-semibold text-navy">Create campaign</h1>
         <p className="mt-1 text-sm text-on-surface-variant">
-          Step {step} of 3 — {["Details", "Targets", "Launch"][step - 1]}
+          Step {step} of 3 — {["Details", "Targets", "Review & submit"][step - 1]}
         </p>
       </div>
 
@@ -193,14 +201,19 @@ export default function CreateCampaignPage() {
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-on-surface">
-              Department (optional)
+              Department
             </label>
             <select
               value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
+              onChange={(e) => {
+                setDepartmentId(e.target.value);
+                setSelectedEmployees(new Set());
+              }}
               className="w-full rounded-card border border-border px-3 py-2.5 text-sm focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
             >
-              <option value="">All departments</option>
+              <option value="" disabled>
+                Select a department
+              </option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -251,7 +264,7 @@ export default function CreateCampaignPage() {
           <div className="flex justify-end pt-2">
             <button
               onClick={handleNext}
-              disabled={!name || !templateId || submitting}
+              disabled={!name || !departmentId || !templateId || submitting}
               className="rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-navy-light disabled:opacity-50"
             >
               {submitting ? "Creating…" : "Next: choose targets"}
@@ -308,23 +321,33 @@ export default function CreateCampaignPage() {
               disabled={selectedEmployees.size === 0 || submitting}
               className="rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-navy-light disabled:opacity-50"
             >
-              {submitting ? "Adding…" : "Next: review & launch"}
+              {submitting ? "Adding…" : "Next: review & submit"}
             </button>
           </div>
         </div>
       )}
 
-      {/* Step 3: Launch */}
+      {/* Step 3: Review & submit for approval */}
       {step === 3 && (
         <div className="space-y-4 rounded-card border border-border bg-surface p-6">
           <div>
-            <h2 className="font-medium text-on-surface">Review & launch</h2>
+            <h2 className="font-medium text-on-surface">Review & submit</h2>
             <p className="mt-1 text-sm text-on-surface-variant">
-              Campaign: <strong>{name}</strong> · {selectedEmployees.size} targets
+              Campaign: <strong>{name}</strong> · {selectedEmployees.size} targets ·{" "}
+              {departments.find((d) => d.id === departmentId)?.name ?? "All departments"}
             </p>
           </div>
 
-          {/* Consent checkbox (spec §2 rule 3) */}
+          <div className="rounded-card border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+            <div className="font-medium">Approval workflow</div>
+            <p className="mt-1">
+              A manager for the selected department reviews and approves this campaign
+              (approvers cannot approve their own campaigns). After approval, a company
+              administrator authorises and launches it from the campaign page.
+            </p>
+          </div>
+
+          {/* Consent confirmation (spec §2 rule 3) */}
           <div className="rounded-card border border-tertiary-container bg-tertiary-container p-4">
             <label className="flex cursor-pointer items-start gap-3">
               <input
@@ -334,7 +357,7 @@ export default function CreateCampaignPage() {
                 className="mt-0.5"
               />
               <div>
-                <div className="font-medium text-tertiary">Authorisation confirmed</div>
+                <div className="font-medium text-tertiary">Target confirmation</div>
                 <div className="mt-1 text-sm text-on-surface-variant">
                   I confirm that all selected employees have recorded consent for simulated
                   phishing emails, and this campaign is authorised by the organisation.
@@ -355,7 +378,7 @@ export default function CreateCampaignPage() {
               disabled={!consentConfirmed || submitting}
               className="rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-navy-light disabled:opacity-50"
             >
-              {submitting ? "Launching…" : "Launch campaign"}
+              {submitting ? "Submitting…" : "Submit for approval"}
             </button>
           </div>
         </div>

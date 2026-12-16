@@ -25,11 +25,11 @@ async def _reingest_all_companies() -> dict[str, int]:
 
     Called by the Celery beat schedule (weekly).
     """
-    from app.core.db import async_session_factory
+    from app.core.db import task_session
 
     results: dict[str, int] = {}
 
-    async with async_session_factory() as session:
+    async with task_session() as session:
         # Get all companies (Company has no is_active field)
         result = await session.execute(select(Company))
         companies = result.scalars().all()
