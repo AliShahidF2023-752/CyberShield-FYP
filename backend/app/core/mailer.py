@@ -20,9 +20,23 @@ class MailSender(Protocol):
 class MailpitSender:
     """Development email sender using Mailpit (localhost SMTP)."""
 
-    def __init__(self, host: str = "localhost", port: int = 1025) -> None:
+    def __init__(
+        self,
+        host: str = "localhost",
+        port: int = 1025,
+        username: str | None = None,
+        password: str | None = None,
+        use_tls: bool = False,
+        start_tls: bool = False,
+        sender: str = "CyberShield <noreply@cybershield.local>",
+    ) -> None:
         self.host = host
         self.port = port
+        self.username = username
+        self.password = password
+        self.use_tls = use_tls
+        self.start_tls = start_tls
+        self.sender = sender
 
     async def send(self, to: str, subject: str, body: str) -> bool:
         """Send email via Mailpit SMTP."""
@@ -32,7 +46,7 @@ class MailpitSender:
             import aiosmtplib
 
             message = EmailMessage()
-            message["From"] = "CyberShield <noreply@cybershield.local>"
+            message["From"] = self.sender
             message["To"] = to
             message["Subject"] = subject
             message.set_content(body)
@@ -41,8 +55,12 @@ class MailpitSender:
                 message,
                 hostname=self.host,
                 port=self.port,
+                username=self.username,
+                password=self.password,
+                use_tls=self.use_tls,
+                start_tls=self.start_tls,
             )
-            logger.info("Email sent to %s via Mailpit", to)
+            logger.info("Email sent to %s via SMTP", to)
             return True
         except Exception as e:
             logger.error("Failed to send email to %s: %s", to, e)
@@ -63,11 +81,21 @@ class StubSender:
 
 
 def get_mail_sender() -> MailSender:
-    """Factory: return the appropriate sender based on config."""
+    """Factory: return the configured SMTP sender.
+
+    Local development points at Mailpit by default. Production must provide
+    real SMTP settings; connection failures are returned as ``False`` instead
+    of being reported as successful stub deliveries.
+    """
     from app.core.config import get_settings
 
     settings = get_settings()
-    if settings.debug:
-        return MailpitSender(host=settings.smtp_host, port=settings.smtp_port)
-    # Production: use real SMTP (implemented in M16)
-    return StubSender()
+    return MailpitSender(
+        host=settings.smtp_host,
+        port=settings.smtp_port,
+        username=settings.smtp_user,
+        password=settings.smtp_password,
+        use_tls=settings.smtp_use_tls,
+        start_tls=settings.smtp_start_tls,
+        sender=settings.smtp_from,
+    )

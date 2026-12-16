@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     smtp_port: int = Field(default=1025, alias="SMTP_PORT")  # Mailpit default
     smtp_user: str | None = Field(default=None, alias="SMTP_USER")
     smtp_password: str | None = Field(default=None, alias="SMTP_PASSWORD")
+    smtp_use_tls: bool = Field(default=False, alias="SMTP_USE_TLS")
+    smtp_start_tls: bool = Field(default=False, alias="SMTP_START_TLS")
+    smtp_from: str = Field(default="CyberShield <noreply@cybershield.local>", alias="SMTP_FROM")
 
     # Platform domain (for tracking links — spec §2 rule 10)
     platform_domain: str = Field(default="localhost:8001", alias="PLATFORM_DOMAIN")
