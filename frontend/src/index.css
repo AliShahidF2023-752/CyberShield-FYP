@@ -216,3 +216,143 @@ select:focus-visible {
   direction: ltr;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Stitch v7 homepage: carbon canvas, neon signal accents, and bento motion. */
+.cs-site {
+  --cs-carbon: #06070b;
+  --cs-surface: #0d1017;
+  --cs-border: rgba(255, 255, 255, 0.1);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+.cs-site button,
+.cs-site a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cs-site-header {
+  will-change: backdrop-filter;
+}
+
+.cs-grid-glow {
+  background-image:
+    linear-gradient(rgba(45, 212, 191, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45, 212, 191, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 50% 10%, rgba(45, 212, 191, 0.08), transparent 38%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
+  mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.8) 55%, transparent 100%);
+}
+
+.cs-gradient-text {
+  background: linear-gradient(110deg, #ffffff 6%, #5eead4 54%, #818cf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cs-button-primary {
+  background: #2dd4bf;
+  color: #061015;
+  box-shadow: 0 8px 28px rgba(45, 212, 191, 0.16);
+  transition: transform 220ms var(--ease-spring), background-color 180ms ease, box-shadow 220ms ease;
+}
+
+.cs-button-primary:hover {
+  background: #5eead4;
+  box-shadow: 0 12px 34px rgba(45, 212, 191, 0.28);
+  transform: translateY(-2px);
+}
+
+.cs-live-dot {
+  box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.65);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cs-live-dot {
+    animation: cs-signal-pulse 2s ease-out infinite;
+  }
+
+  .cs-engine-card {
+    animation: cs-card-breathe 8s ease-in-out infinite;
+  }
+
+  .cs-hero-in {
+    animation: cs-rise-in 700ms var(--ease-spring) backwards;
+    animation-delay: var(--cs-delay, 0ms);
+  }
+
+  .cs-stage-swap {
+    animation: cs-stage-in 360ms var(--ease-spring) both;
+  }
+
+  .cs-bento-card,
+  .cs-capability {
+    transition: transform 300ms var(--ease-spring), border-color 220ms ease, box-shadow 300ms ease;
+  }
+
+  .cs-bento-card:hover,
+  .cs-capability:hover {
+    border-color: rgba(94, 234, 212, 0.35);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.24);
+    transform: translateY(-5px);
+  }
+}
+
+.cs-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.3rem 0.55rem;
+  color: #94a3b8;
+  font-family: "Spline Sans Mono", ui-monospace, monospace;
+  font-size: 0.625rem;
+  line-height: 1;
+}
+
+.cs-capability-teal { background: #0d181a; border-color: rgba(45, 212, 191, 0.18); }
+.cs-capability-indigo { background: #111323; border-color: rgba(129, 140, 248, 0.18); }
+.cs-capability-amber { background: #19150c; border-color: rgba(245, 183, 71, 0.18); }
+
+@keyframes cs-signal-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.65); }
+  70% { box-shadow: 0 0 0 7px rgba(94, 234, 212, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0); }
+}
+
+@keyframes cs-card-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes cs-stage-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    .cs-scroll-reveal[data-reveal="hidden"] { opacity: 0; transform: translateY(18px); }
+    .cs-scroll-reveal[data-reveal="visible"] { animation: cs-rise-in 560ms var(--ease-spring) both; }
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: entry) {
+    .cs-scroll-reveal {
+      animation: cs-rise-in auto linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 28%;
+    }
+  }
+}
+
+@media (max-width: 639px) {
+  .cs-grid-glow { background-size: 32px 32px, 32px 32px, 100% 100%; }
+  .cs-engine-card { margin-inline: -0.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-button-primary:hover,
+  .cs-bento-card:hover,
+  .cs-capability:hover { transform: none; }
+}
