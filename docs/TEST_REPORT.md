@@ -9,7 +9,7 @@ All numbers below are from **actual runs** on the dates shown. Nothing is estima
 The complete quality gate passed after the assignment queue, invitation concurrency, and MV3
 manifest fixes:
 
-- Backend: **648 passed, 2 skipped**; ruff, mypy, bandit, and coverage gate passed.
+- Backend: **649 passed, 2 skipped**; ruff, mypy, bandit, and coverage gate passed.
 - Frontend: TypeScript, Vitest, and production build passed.
 - Chrome extension: TypeScript, Vitest, and MV3 production build passed.
 - Alembic: no pending upgrade operations.

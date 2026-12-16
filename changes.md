@@ -4,6 +4,15 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-17 00:50 +05:00 — Extension privacy and auth edge cases
+
+- Hardened browser extension request schemas with `extra="forbid"`; verdict and event payloads can no
+  longer silently discard URL-like fields or accept arbitrary metadata that could contain browsing
+  data. Added privacy regression coverage.
+- Fixed frontend `isAuthenticated()` so an empty stored access token is treated as signed out.
+- Verified: full quality gate **649 passed / 2 skipped**, frontend 18 tests/build passed, extension 7
+  tests/build passed, ruff/mypy/Bandit/coverage clean.
+
 ## 2026-12-17 00:35 +05:00 — Training assignment queue lifecycle
 
 - Fixed the adaptive assignment cap: when an employee already has three open assignments, the new

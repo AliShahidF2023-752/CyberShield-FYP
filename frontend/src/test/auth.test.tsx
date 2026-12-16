@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { homeForRole, getStoredUser, type User } from "../lib/auth";
+import { homeForRole, getStoredUser, isAuthenticated, type User } from "../lib/auth";
 import LoginPage from "../pages/LoginPage";
 import DeniedPage from "../pages/DeniedPage";
 import { RequireRole } from "../lib/guards";
@@ -39,6 +39,11 @@ describe("auth helpers", () => {
 
   it("returns null when no user stored", () => {
     expect(getStoredUser()).toBeNull();
+  });
+
+  it("does not treat an empty access token as authenticated", () => {
+    localStorage.setItem("access_token", "");
+    expect(isAuthenticated()).toBe(false);
   });
 });
 

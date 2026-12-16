@@ -94,7 +94,7 @@ export function getAccessToken(): string | null {
 }
 
 export function isAuthenticated(): boolean {
-  return getAccessToken() !== null;
+  return Boolean(getAccessToken());
 }
 
 /** One of the caller's active organisation memberships (N15 context switcher). */

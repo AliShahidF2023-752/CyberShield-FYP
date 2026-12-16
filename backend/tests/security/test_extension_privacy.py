@@ -6,9 +6,11 @@ enrolment stores only hashed tokens; events store only domain hashes.
 
 import pytest
 import pytest_asyncio
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.api.v1.browser import EventBatchItem, VerdictRequest
 from app.models.browser import BrowserEnrollment, BrowserSecurityEvent
 from app.models.company import Company
 from app.models.department import Department
@@ -83,6 +85,17 @@ async def privacy_setup(session: AsyncSession):
 
 class TestExtensionPrivacy:
     """Spec rule 7: only salted domain hashes, never URLs or history."""
+
+    def test_api_schemas_reject_url_like_fields(self):
+        """HTTP payloads must not silently discard URL-bearing fields."""
+        with pytest.raises(ValidationError):
+            VerdictRequest(domain_hash="a" * 64, url="https://example.test")
+        with pytest.raises(ValidationError):
+            EventBatchItem(
+                event_type="warning_shown",
+                domain_hash="a" * 64,
+                metadata={"url": "https://example.test"},
+            )
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("forbidden_field", FORBIDDEN_FIELDS)

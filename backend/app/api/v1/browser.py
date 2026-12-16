@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +30,8 @@ router = APIRouter(prefix="/browser", tags=["browser-extension"])
 
 
 class EnrolRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     token: str = Field(..., min_length=8, max_length=128)
     extension_instance_id: str = Field(..., min_length=8, max_length=64)
     extension_version: str | None = None
@@ -50,11 +52,9 @@ class PolicyResponse(BaseModel):
 
 
 class VerdictRequest(BaseModel):
-    domain_hash: str = Field(..., min_length=64, max_length=64)
+    model_config = ConfigDict(extra="forbid")
 
-    @model_validator(mode="after")
-    def reject_url_fields(self) -> VerdictRequest:
-        return self
+    domain_hash: str = Field(..., min_length=64, max_length=64)
 
 
 class VerdictResponse(BaseModel):
@@ -63,32 +63,18 @@ class VerdictResponse(BaseModel):
 
 
 class EventBatchItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     event_type: str
     domain_hash: str = Field(..., min_length=64, max_length=64)
     risk_category: str | None = None
     policy_action: str | None = None
-    metadata: dict[str, Any] | None = None
-
-    @model_validator(mode="after")
-    def reject_url_fields(self) -> EventBatchItem:
-        # SECURITY: reject any extra fields that look like URLs
-        forbidden = {"url", "path", "query", "full_url", "href", "link", "uri"}
-        extra = set(self.model_extra or {})
-        if forbidden & extra:
-            raise ValueError(f"Forbidden URL-like field in payload: {extra & forbidden}")
-        return self
 
 
 class EventBatchRequest(BaseModel):
-    events: list[EventBatchItem] = Field(..., min_length=1, max_length=100)
+    model_config = ConfigDict(extra="forbid")
 
-    @model_validator(mode="after")
-    def reject_url_fields(self) -> EventBatchRequest:
-        forbidden = {"url", "path", "query", "full_url", "href", "link", "uri"}
-        extra = set(self.model_extra or {})
-        if forbidden & extra:
-            raise ValueError(f"Forbidden URL-like field in payload: {extra & forbidden}")
-        return self
+    events: list[EventBatchItem] = Field(..., min_length=1, max_length=100)
 
 
 class EventBatchResponse(BaseModel):
