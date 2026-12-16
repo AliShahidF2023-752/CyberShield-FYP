@@ -83,7 +83,10 @@ async def validate_assignment_token(
 
     # Load module
     mod_result = await session.execute(
-        select(TrainingModule).where(TrainingModule.id == assignment.module_id)
+        select(TrainingModule).where(
+            TrainingModule.id == assignment.module_id,
+            TrainingModule.company_id == assignment.company_id,
+        )
     )
     module = mod_result.scalar_one_or_none()
 
@@ -115,7 +118,10 @@ async def lesson_page(
 
     # Load questions for the quiz preview (count only — no answers to client)
     q_result = await session.execute(
-        select(TrainingQuestion).where(TrainingQuestion.module_id == module.id)
+        select(TrainingQuestion).where(
+            TrainingQuestion.module_id == module.id,
+            TrainingQuestion.company_id == assignment.company_id,
+        )
     )
     questions = list(q_result.scalars().all())
 
@@ -150,7 +156,10 @@ async def quiz_page(
     # Load questions — NEVER send correct answers to client
     q_result = await session.execute(
         select(TrainingQuestion)
-        .where(TrainingQuestion.module_id == module.id)
+        .where(
+            TrainingQuestion.module_id == module.id,
+            TrainingQuestion.company_id == assignment.company_id,
+        )
         .order_by(TrainingQuestion.id.asc())
     )
     questions = list(q_result.scalars().all())
@@ -313,7 +322,10 @@ async def _validate_token_allowing_completed(
         return None, None, "unknown_token"
 
     mod_result = await session.execute(
-        select(TrainingModule).where(TrainingModule.id == assignment.module_id)
+        select(TrainingModule).where(
+            TrainingModule.id == assignment.module_id,
+            TrainingModule.company_id == assignment.company_id,
+        )
     )
     module = mod_result.scalar_one_or_none()
 
