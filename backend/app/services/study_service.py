@@ -146,7 +146,7 @@ class StudyService:
             protocol_id=protocol_id,
             participant_code=code,
             owner_user_id=owner_user_id,
-            arm=StudyArm.CONTROL,  # placeholder until consent assigns the arm
+            arm=None,
             consent_status=ConsentStatus.NOT_CONSENTED,
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
@@ -278,7 +278,7 @@ class StudyService:
             )
             row: dict = {
                 "participant_code": p.participant_code,
-                "arm": p.arm.value,
+                "arm": p.arm.value if p.arm else None,
                 "block_number": p.block_number,
                 "consented_at": p.consented_at.isoformat() if p.consented_at else None,
             }

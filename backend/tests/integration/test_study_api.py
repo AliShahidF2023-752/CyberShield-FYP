@@ -207,6 +207,7 @@ class TestStudyAPI:
         participant = reg.json()
         assert participant["participant_code"].startswith("STUDY-")
         assert participant["consent_status"] == "not_consented"
+        assert participant["arm"] is None
 
         # Consent -> arm assigned.
         consent = await super_client.post(

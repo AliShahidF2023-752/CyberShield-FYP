@@ -48,7 +48,7 @@ class ProtocolResponse(BaseModel):
 class ParticipantResponse(BaseModel):
     id: uuid.UUID
     participant_code: str
-    arm: str
+    arm: str | None
     consent_status: str
     block_number: int | None
 
