@@ -43,7 +43,7 @@ class IncidentPlaybook(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "incident_playbooks"
 
-    category: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    category: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     urgency: Mapped[str] = mapped_column(String(16), nullable=False)
     # The full playbook body (triage, containment, securing, verification,

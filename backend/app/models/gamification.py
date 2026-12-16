@@ -95,7 +95,7 @@ class Badge(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "badges"
 
-    key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     # Icon hint + colour for the UI.
@@ -159,7 +159,7 @@ class Challenge(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "challenges"
 
-    key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     # What must be done (e.g. {"type": "complete_lessons", "count": 5}).
@@ -249,9 +249,7 @@ class Certificate(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     criteria_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
     issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # Random 128-bit URL-safe verification code.
-    verification_code: Mapped[str] = mapped_column(
-        String(64), nullable=False, unique=True, index=True
-    )
+    verification_code: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     # Hash of the certificate content (for integrity).
     content_hash: Mapped[str | None] = mapped_column(String(128))
     # Holder consent to show their name on the public verification page.
