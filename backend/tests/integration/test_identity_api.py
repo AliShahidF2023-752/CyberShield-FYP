@@ -239,7 +239,20 @@ async def test_leave_organisation(client: AsyncClient, session_factory) -> None:
 
     # It is gone from the active memberships list.
     r = await client.get("/api/v1/identity/memberships", headers=auth)
-    assert not any(m["company_id"] == company_id for m in r.json())
+    # Leaving revokes the org-scoped context, so the old token must not be
+    # reused as a personal or different-organisation token.
+    assert r.status_code == 401
+
+    # A fresh personal-context token can still access the surviving account.
+    r = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "leave-api@leave.example", "password": TEST_PW},
+    )
+    assert r.status_code == 200
+    personal_auth = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    r = await client.get("/api/v1/identity/memberships", headers=personal_auth)
+    assert r.status_code == 200
+    assert r.json() == []
 
     # The membership row is LEFT (not deleted) and the user still exists.
     async with session_factory() as s:
@@ -263,10 +276,10 @@ async def test_leave_organisation(client: AsyncClient, session_factory) -> None:
         ).scalar_one()
         assert u is not None  # personal account preserved
 
-    # Leaving again: the membership is already LEFT, so there is no ACTIVE
-    # membership to leave — the service reports "No membership found" (404).
+    # Leaving again with the revoked org token is rejected before the service
+    # is reached because the token's membership context is no longer active.
     r = await client.delete(f"/api/v1/identity/memberships/{company_id}", headers=auth)
-    assert r.status_code == 404
+    assert r.status_code == 401
 
 
 @pytest.mark.asyncio
