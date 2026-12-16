@@ -52,22 +52,45 @@ async def get_current_user(
         ) from exc
     ctx = claims.get("ctx")
     membership_id_raw = claims.get("membership_id")
+    membership_id: uuid.UUID | None = None
+
+    # An explicit membership claim is a hard context binding. Never fall back
+    # to another active membership if that membership was revoked or left.
+    if membership_id_raw is not None:
+        try:
+            membership_id = uuid.UUID(str(membership_id_raw))
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid membership context",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+
+    if ctx == "personal" and membership_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid personal context",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Identity-model tokens are also represented by legacy shadow rows during
+    # migration. Resolve an explicit membership claim first, otherwise a
+    # revoked membership could fall through to that shadow row.
+    if membership_id is not None:
+        member_view = await _resolve_identity_user(session, uid, membership_id=membership_id)
+        if member_view is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Membership context is no longer active",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return member_view
 
     # Respect explicit personal or membership-scoped context claims (N15).
     if ctx == "personal":
         personal_view = await _resolve_identity_user(session, uid, personal_only=True)
         if personal_view is not None:
             return personal_view
-    elif membership_id_raw:
-        try:
-            mid = uuid.UUID(str(membership_id_raw))
-        except ValueError:
-            mid = None
-        if mid is not None:
-            member_view = await _resolve_identity_user(session, uid, membership_id=mid)
-            if member_view is not None:
-                return member_view
-
     result = await session.execute(select(UserAccount).where(UserAccount.id == uid))
     user = result.scalar_one_or_none()
 
@@ -75,7 +98,12 @@ async def get_current_user(
         # Migration fallback: the token may belong to the NEW global identity
         # model (users + memberships). Resolve it and return a UserAccount-shaped
         # view so the rest of the app (which depends on UserAccount) keeps working.
-        identity_user = await _resolve_identity_user(session, uid)
+        identity_user = await _resolve_identity_user(
+            session,
+            uid,
+            personal_only=ctx == "personal",
+            membership_id=membership_id,
+        )
         if identity_user is not None:
             return identity_user
         raise HTTPException(
@@ -125,7 +153,13 @@ async def _resolve_identity_user(
             query = query.where(Membership.id == membership_id)
         m_result = await session.execute(query)
         memberships = m_result.scalars().all()
-        if memberships:
+        if not memberships:
+            # An explicit membership claim must resolve to exactly an active
+            # membership; returning a personal-shaped view here would bypass
+            # the token's organisation binding.
+            if membership_id is not None:
+                return None
+        else:
             membership = memberships[0]
 
     role_value = membership.role.value if membership else "employee"

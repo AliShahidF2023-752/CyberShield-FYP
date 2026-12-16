@@ -54,6 +54,8 @@ async def session():
 @pytest_asyncio.fixture
 async def clean(session: AsyncSession):
     """Wipe identity + company tables before each test."""
+    from app.models.user_account import UserAccount
+
     for model in (
         ShareGrant,
         PlatformRoleRow,
@@ -62,6 +64,10 @@ async def clean(session: AsyncSession):
         Company,
     ):
         await session.execute(model.__table__.delete())
+    # Identity users have migration-era shadow rows in the legacy table. Clear
+    # them too or the sentinel-company uniqueness constraint makes this suite
+    # order-dependent after a failed/interrupted test run.
+    await session.execute(UserAccount.__table__.delete())
     await session.commit()
     return session
 
@@ -328,6 +334,74 @@ async def test_switch_to_unknown_org_rejected(clean: AsyncSession) -> None:
     )
     with pytest.raises(IdentityError):
         await identity.switch_context(clean, user_id=user.id, company_id=uuid.uuid4())
+
+
+@pytest.mark.asyncio
+async def test_revoked_membership_context_does_not_fall_back(clean: AsyncSession) -> None:
+    """A revoked org token must not silently switch to another membership."""
+    from fastapi import HTTPException
+
+    from app.api.deps import get_current_user
+    from app.core.security import create_access_token
+
+    user, verification_token = await identity.register_individual(
+        clean,
+        email="multi-org@example.com",
+        password="Str0ngPass!",
+        display_name="Multi Org",
+    )
+    await identity.verify_email(clean, raw_token=verification_token)
+
+    first_company, _, first_membership, _ = await identity.register_organisation(
+        clean,
+        company_name="First Org",
+        admin_email="first-admin@example.com",
+        admin_password="Str0ngPass!",
+        admin_name="First Admin",
+    )
+    # Link the existing global user to the first organisation and create a
+    # second active membership so an unsafe fallback would be observable.
+    first_membership = await identity.accept_invitation(
+        clean,
+        email=user.email,
+        company_id=first_company.id,
+        role=MembershipRole.EMPLOYEE,
+        password=None,
+        display_name=user.display_name,
+    )
+    second_company, _, _, _ = await identity.register_organisation(
+        clean,
+        company_name="Second Org",
+        admin_email="second-admin@example.com",
+        admin_password="Str0ngPass!",
+        admin_name="Second Admin",
+    )
+    second_membership = await identity.accept_invitation(
+        clean,
+        email=user.email,
+        company_id=second_company.id,
+        role=MembershipRole.EMPLOYEE,
+        password=None,
+        display_name=user.display_name,
+    )
+    await clean.commit()
+
+    token = create_access_token(
+        user_id=user.id,
+        role=MembershipRole.EMPLOYEE.value,
+        company_id=first_company.id,
+        department_id=None,
+        team_scope=False,
+        ctx="org",
+        membership_id=first_membership[1].id,
+    )
+    first_membership[1].status = MembershipStatus.LEFT
+    await clean.commit()
+
+    with pytest.raises(HTTPException) as exc_info:
+        await get_current_user(token=token, session=clean)
+    assert exc_info.value.status_code == 401
+    assert second_membership[1].status == MembershipStatus.ACTIVE
 
 
 # ---------------------------------------------------------------------------
