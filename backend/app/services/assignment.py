@@ -84,8 +84,19 @@ class AssignmentEngine:
                 reason=f"No training module mapped for dimension: {dimension}",
             )
 
-        # 2. Find the module for this topic
-        module = await self._find_module_by_topic(topic)
+        # Resolve the employee's tenant before selecting a module. Training
+        # modules are tenant-owned, so a topic match must never cross tenants.
+        from app.models.employee import Employee
+
+        employee_result = await self.session.execute(
+            select(Employee.company_id).where(Employee.id == employee_id)
+        )
+        company_id = employee_result.scalar_one_or_none()
+        if company_id is None:
+            return AssignmentDecision(should_assign=False, reason="Employee not found")
+
+        # 2. Find the module for this topic within the employee's tenant.
+        module = await self._find_module_by_topic(topic, company_id)
         if module is None:
             return AssignmentDecision(
                 should_assign=False,
@@ -173,10 +184,13 @@ class AssignmentEngine:
         await self.session.flush()
         return assignment, raw_token
 
-    async def _find_module_by_topic(self, topic: ModuleTopic) -> TrainingModule | None:
+    async def _find_module_by_topic(
+        self, topic: ModuleTopic, company_id: uuid.UUID
+    ) -> TrainingModule | None:
         result = await self.session.execute(
             select(TrainingModule)
             .where(
+                TrainingModule.company_id == company_id,
                 TrainingModule.topic == topic,
                 TrainingModule.active.is_(True),
             )

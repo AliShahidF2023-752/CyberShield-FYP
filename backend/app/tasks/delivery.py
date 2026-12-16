@@ -65,6 +65,7 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
             tmpl_result = await session.execute(
                 select(CampaignTemplate).where(
                     CampaignTemplate.id == campaign.template_id,
+                    CampaignTemplate.company_id == company_uuid,
                 )
             )
             template: CampaignTemplate | None = tmpl_result.scalar_one_or_none()
@@ -77,6 +78,8 @@ def send_campaign_emails(self, campaign_id: str, company_id: str) -> dict:  # ty
                 .join(Employee, Employee.id == CampaignTarget.employee_id)
                 .where(
                     CampaignTarget.campaign_id == campaign_uuid,
+                    CampaignTarget.company_id == company_uuid,
+                    Employee.company_id == company_uuid,
                     CampaignTarget.sent_at.is_(None),  # AC2: skip already-sent
                 )
             )

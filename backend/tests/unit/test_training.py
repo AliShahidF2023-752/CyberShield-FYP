@@ -178,6 +178,41 @@ class TestAssignmentEngine:
         assert decision.module_id == training_setup["module_ch"].id
 
     @pytest.mark.asyncio
+    async def test_module_selection_is_tenant_scoped(self, session: AsyncSession, training_setup):
+        """A cheaper module in another company must never be selected."""
+        other_company = Company(
+            name="Other Training Org",
+            slug="other-training-org",
+            country="PK",
+            timezone="Asia/Karachi",
+        )
+        session.add(other_company)
+        await session.flush()
+        session.add(
+            TrainingModule(
+                company_id=other_company.id,
+                title="Foreign Credential Hygiene",
+                slug="foreign-credential-hygiene",
+                topic=ModuleTopic.CREDENTIAL_HYGIENE,
+                difficulty=1,
+                estimated_minutes=5,
+                learning_objectives_json=[],
+                content_md="# Foreign module",
+                passing_score=80,
+                active=True,
+            )
+        )
+        await session.commit()
+
+        decision = await AssignmentEngine(session).decide(
+            training_setup["employee"].id,
+            "credential_hygiene",
+            "High Risk",
+        )
+
+        assert decision.module_id == training_setup["module_ch"].id
+
+    @pytest.mark.asyncio
     async def test_training_engagement_no_assign(self, session: AsyncSession, training_setup):
         """training_engagement → no auto-assign (spec: none)."""
         engine = AssignmentEngine(session)
