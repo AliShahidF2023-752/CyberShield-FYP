@@ -7,7 +7,7 @@ The current settings are the row with is_current=true per company.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +23,15 @@ class CompanySettings(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin):
     """
 
     __tablename__ = "company_settings"
+    __table_args__ = (
+        UniqueConstraint("company_id", "version", name="uq_company_settings_version"),
+        Index(
+            "uq_company_settings_current",
+            "company_id",
+            unique=True,
+            postgresql_where=text("is_current = true"),
+        ),
+    )
 
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
