@@ -284,7 +284,9 @@ async def learning_page(
         "Use the company's official channels for sensitive actions",
     ]
 
-    learn_more_url = "/my/dashboard"  # Placeholder — real link in M11
+    from app.core.config import get_settings
+
+    learn_more_url = f"{get_settings().frontend_url.rstrip('/')}/my/dashboard"
     report_url = f"/s/{token_path}/report"
 
     return render_template(

@@ -631,3 +631,15 @@
 ### Quality gates
 - Full quality gate: backend 647 passed + 2 skipped; frontend and extension tests/builds passed.
 - `bash -n scripts/dev.sh` passed; browser API integration tests: 17 passed.
+
+## Maintenance audit — public training flow (2026-12-17)
+
+### Fixed
+- Public lesson and quiz entry routes now commit `ASSIGNED` → `IN_PROGRESS` and `started_at`,
+  including direct quiz-link entry.
+- Public simulation learning pages now link to the configured frontend dashboard instead of a
+  backend-relative placeholder URL that returned 404 in the split frontend/backend setup.
+
+### Quality gates
+- Full quality gate: backend 647 passed + 2 skipped; frontend and extension tests/builds passed.
+- Training unit tests: 15 passed; `ruff` and `mypy` clean.

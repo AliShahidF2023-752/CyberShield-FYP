@@ -115,6 +115,7 @@ async def lesson_page(
         from datetime import datetime
 
         assignment.started_at = datetime.now(UTC)
+        await session.commit()
 
     # Load questions for the quiz preview (count only — no answers to client)
     q_result = await session.execute(
@@ -152,6 +153,15 @@ async def quiz_page(
             {"request": request},
             status_code=404,
         )
+
+    # Users can open the quiz link directly without visiting the lesson page.
+    # Persist the same started state for both entry paths.
+    if assignment.status == AssignmentStatus.ASSIGNED:
+        assignment.status = AssignmentStatus.IN_PROGRESS
+        from datetime import datetime
+
+        assignment.started_at = datetime.now(UTC)
+        await session.commit()
 
     # Load questions — NEVER send correct answers to client
     q_result = await session.execute(

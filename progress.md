@@ -21,6 +21,9 @@ checks/builds green, Alembic aligned, and dependency audit clean. Now in **maint
 - **Maintenance verification (2026-12-17):** Browser verdict regression covered; full backend suite
   **647 passed, 2 skipped**, frontend and extension checks/builds passed, and `scripts/dev.sh`
   passed Bash 3.2 syntax validation.
+- **Maintenance verification (2026-12-17):** Public training start-state and simulation learning-link
+  fixes verified; full quality gate remained **647 passed, 2 skipped** with frontend and extension
+  checks/builds green.
 - **Iteration-900 close-out (2026-12-13): baseline re-verified.** Full pytest run after port-8001 kill
   + restart: **635 passed, 2 skipped, exit 0** (109.96s). Backend health 200, frontend 200. The
   635/2 baseline asserted in iterations 340–900 commit messages is now confirmed by a real run.
