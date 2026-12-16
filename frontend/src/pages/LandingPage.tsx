@@ -304,41 +304,41 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[var(--color-canvas,#F9F9FD)] text-slate-800">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border,#D5DAE2)] bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#071827]/90 text-white backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-          <Link to="/" className="flex items-center gap-2 group">
-            <span className="material-symbols-outlined text-[#1F4E79] transition-transform duration-300 group-hover:scale-110">
+          <Link to="/" className="group flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#7CE7D6] transition-transform duration-300 group-hover:scale-110">
               shield
             </span>
-            <span className="text-lg font-bold tracking-tight text-[#1F4E79]">CyberShield</span>
+            <span className="text-lg font-bold tracking-tight text-white">CyberShield</span>
           </Link>
-          <div className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-            <a href="#for-business" className="transition-colors hover:text-[#1F4E79]">
+          <div className="hidden items-center gap-6 text-sm font-medium text-blue-100/75 md:flex">
+            <a href="#for-business" className="transition-colors hover:text-[#7CE7D6]">
               For businesses
             </a>
-            <a href="#platform" className="transition-colors hover:text-[#1F4E79]">
+            <a href="#platform" className="transition-colors hover:text-[#7CE7D6]">
               Platform
             </a>
-            <a href="#trust" className="transition-colors hover:text-[#1F4E79]">
+            <a href="#trust" className="transition-colors hover:text-[#7CE7D6]">
               Trust &amp; scope
             </a>
           </div>
           <nav className="flex flex-wrap items-center gap-2">
             <Link
               to="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-[#1F4E79] transition-colors hover:bg-slate-100"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-blue-100 transition-colors hover:bg-white/10 hover:text-white"
             >
               Sign in
             </Link>
             <Link
               to="/register?tab=individual"
-              className="hidden rounded-lg border border-[#1F4E79] px-3.5 py-2 text-sm font-medium text-[#1F4E79] transition-colors hover:bg-blue-50 sm:inline-block"
+              className="hidden rounded-lg border border-white/20 px-3.5 py-2 text-sm font-medium text-blue-50 transition-colors hover:border-[#7CE7D6]/60 hover:bg-white/10 sm:inline-block"
             >
               Personal sign up
             </Link>
             <Link
               to="/register?tab=organisation"
-              className="rounded-lg bg-[#1F4E79] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#163a5c] hover:shadow"
+              className="rounded-lg bg-[#7CE7D6] px-4 py-2 text-sm font-semibold text-[#071827] shadow-[0_0_24px_rgba(124,231,214,0.18)] transition-all hover:bg-[#a6ffcb] hover:shadow-[0_0_30px_rgba(124,231,214,0.32)]"
             >
               Register business
             </Link>
@@ -347,30 +347,33 @@ export default function LandingPage() {
       </header>
 
       {/* Hero + Live Interactive Journey Preview */}
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-[radial-gradient(circle_at_15%_15%,#E9F1FF_0%,transparent_48%),radial-gradient(circle_at_85%_20%,#D4E4FA_0%,transparent_42%)]">
+      <section className="relative overflow-hidden border-b border-white/10 bg-[#071827] text-white">
+        <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(124,231,214,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(124,231,214,0.08)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_82%)]" />
+        <div className="pointer-events-none absolute -left-32 top-16 h-96 w-96 rounded-full bg-[#1F4E79]/45 blur-[100px]" />
+        <div className="pointer-events-none absolute right-0 top-0 h-[34rem] w-[34rem] rounded-full bg-[#0b5b67]/25 blur-[120px]" />
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-14 lg:grid-cols-12 lg:py-20">
           {/* Left hero copy */}
           <div className="lg:col-span-6">
             <div
-              className="cs-hero-in inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/90 px-4 py-1.5 text-xs font-medium text-[#1F4E79] shadow-xs"
+              className="cs-hero-in inline-flex items-center gap-2 rounded-full border border-[#7CE7D6]/30 bg-[#7CE7D6]/10 px-4 py-1.5 text-xs font-medium text-[#a6ffcb] shadow-[0_0_24px_rgba(124,231,214,0.08)]"
               style={delayStyle(0)}
             >
               <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="cs-pulse-dot absolute inline-flex h-full w-full rounded-full bg-[#1F4E79]" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1F4E79]" />
+                <span className="cs-pulse-dot absolute inline-flex h-full w-full rounded-full bg-[#7CE7D6]" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#7CE7D6]" />
               </span>
               AI-Powered Cyber Resilience · Privacy-First · Local Model
             </div>
 
             <h1
-              className="cs-hero-in mt-5 text-4xl font-bold tracking-tight text-[#1F4E79] sm:text-5xl"
+              className="cs-hero-in mt-5 max-w-3xl text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl lg:leading-[1.05]"
               style={delayStyle(80)}
             >
-              Beyond Awareness. Towards Cyber Resilience.
+              Beyond awareness. <span className="text-[#7CE7D6]">Towards cyber resilience.</span>
             </h1>
 
             <p
-              className="cs-hero-in mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg"
+              className="cs-hero-in mt-4 max-w-xl text-base leading-relaxed text-blue-100/75 sm:text-lg"
               style={delayStyle(160)}
             >
               Learn, understand, anticipate, defend and evolve. Built for businesses running
@@ -380,21 +383,21 @@ export default function LandingPage() {
             <div className="cs-hero-in mt-7 flex flex-wrap gap-3" style={delayStyle(240)}>
               <Link
                 to="/register?tab=organisation"
-                className="cs-card-spring inline-flex items-center gap-2 rounded-lg bg-[#1F4E79] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#163a5c]"
+                className="cs-card-spring inline-flex items-center gap-2 rounded-lg bg-[#7CE7D6] px-5 py-3 text-sm font-semibold text-[#071827] shadow-[0_8px_24px_rgba(124,231,214,0.18)] hover:bg-[#a6ffcb]"
               >
                 <span className="material-symbols-outlined text-[20px]">business</span>
                 Register your business
               </Link>
               <Link
                 to="/register?tab=individual"
-                className="cs-card-spring inline-flex items-center gap-2 rounded-lg border border-[#1F4E79] bg-white px-5 py-3 text-sm font-semibold text-[#1F4E79] hover:bg-blue-50"
+                className="cs-card-spring inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm hover:border-[#7CE7D6]/60 hover:bg-white/10"
               >
                 <span className="material-symbols-outlined text-[20px]">person_add</span>
                 Create personal account
               </Link>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white/90 px-5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <span className="material-symbols-outlined text-[20px]">login</span>
                 Sign in
@@ -402,7 +405,7 @@ export default function LandingPage() {
             </div>
 
             <div
-              className="cs-hero-in mt-8 grid grid-cols-2 gap-3 border-t border-slate-200/80 pt-6 sm:grid-cols-4"
+              className="cs-hero-in mt-8 grid grid-cols-2 gap-3 border-t border-white/15 pt-6 sm:grid-cols-4"
               style={delayStyle(320)}
             >
               {[
@@ -412,8 +415,8 @@ export default function LandingPage() {
                 ["Local", "Zero cloud AI leak"],
               ].map(([stat, label]) => (
                 <div key={label}>
-                  <div className="font-mono text-xl font-bold text-[#1F4E79]">{stat}</div>
-                  <div className="text-xs text-slate-500">{label}</div>
+                  <div className="font-mono text-xl font-bold text-[#7CE7D6]">{stat}</div>
+                  <div className="text-xs text-blue-100/60">{label}</div>
                 </div>
               ))}
             </div>
@@ -430,20 +433,20 @@ export default function LandingPage() {
               style={delayStyle(800)}
               aria-hidden="true"
             />
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 transition-shadow duration-300 hover:shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div className="rounded-2xl border border-white/15 bg-white/[0.08] p-6 shadow-[0_25px_80px_rgba(0,0,0,0.32)] backdrop-blur-xl transition-shadow duration-300 hover:shadow-[0_30px_90px_rgba(0,0,0,0.42)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px] text-[#1F4E79]">
+                  <span className="material-symbols-outlined text-[20px] text-[#7CE7D6]">
                     route
                   </span>
-                  <span className="text-sm font-semibold text-[#1F4E79]">
+                  <span className="text-sm font-semibold text-white">
                     Threat-to-Resilience Engine
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMotionPaused((p) => !p)}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-blue-100 transition-colors hover:bg-white/15"
                 >
                   <span className="material-symbols-outlined text-[14px]">
                     {motionPaused ? "play_arrow" : "pause"}
@@ -527,9 +530,9 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-100/65">
                 <span>Every verdict starts an improvement journey, never a dead end.</span>
-                <Link to="/register" className="font-semibold text-[#1F4E79] hover:underline">
+                <Link to="/register" className="font-semibold text-[#7CE7D6] hover:underline">
                   Try it live →
                 </Link>
               </div>

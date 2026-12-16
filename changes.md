@@ -4,6 +4,16 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-17 01:25 +05:00 — Public website visual identity upgrade
+
+- Reworked the public landing hero into a darker, more distinctive CyberShield experience: midnight
+  grid canvas, mint signal accents, glass navigation, stronger headline contrast, and a luminous live
+  Threat-to-Resilience Engine preview.
+- Preserved the existing trust messaging, routes, motion pause control, reduced-motion behavior, and
+  responsive layout while improving CTA hierarchy and product presence.
+- Verified: frontend Vitest **18 passed**, TypeScript/build passed, lint passed with existing warnings,
+  and Playwright E2E **7 passed**.
+
 ## 2026-12-17 01:05 +05:00 — Dashboard visual polish
 
 - Refreshed the employee dashboard with a focused security-cockpit hero, readiness ring, clearer
