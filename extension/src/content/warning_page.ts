@@ -113,9 +113,10 @@ function showWarning(url: string, domainHash: string, verdict: string) {
       event_type: "threat_reported",
       domain_hash: domainHash,
       timestamp: Date.now(),
+    }).then(() => {
+      // Notify background only after the event is durably queued.
+      chrome.runtime.sendMessage({ type: "FLUSH_NOW" });
     });
-    // Notify background to flush immediately
-    chrome.runtime.sendMessage({ type: "FLUSH_NOW" });
     overlay.remove();
   });
 

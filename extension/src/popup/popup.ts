@@ -12,15 +12,31 @@ const enrolForm = document.getElementById("enrol-form") as HTMLElement;
 const tokenInput = document.getElementById("token") as HTMLInputElement;
 const consentCheckbox = document.getElementById("consent") as HTMLInputElement;
 const enrolBtn = document.getElementById("enrol-btn") as HTMLButtonElement;
+const pauseBtn = document.getElementById("pause-btn") as HTMLButtonElement;
+
+function renderEnrolledState(paused: boolean) {
+  statusEl.textContent = paused
+    ? "⏸️ Protection paused"
+    : "✅ Enrolled — protection active";
+  statusEl.className = paused ? "status not-enrolled" : "status enrolled";
+  pauseBtn.textContent = paused ? "Resume Protection" : "Pause Protection";
+  pauseBtn.style.display = "block";
+  enrolForm.style.display = "none";
+}
 
 async function init() {
   const state = await getState();
   if (state.enrolled) {
-    statusEl.textContent = "✅ Enrolled — protection active";
-    statusEl.className = "status enrolled";
-    enrolForm.style.display = "none";
+    renderEnrolledState(state.paused);
   }
 }
+
+pauseBtn.addEventListener("click", async () => {
+  const state = await getState();
+  if (!state.enrolled) return;
+  await setState({ paused: !state.paused });
+  renderEnrolledState(!state.paused);
+});
 
 enrolBtn.addEventListener("click", async () => {
   const token = tokenInput.value.trim();
@@ -52,11 +68,10 @@ enrolBtn.addEventListener("click", async () => {
         enrolled: true,
         instanceId: result.instance_id || instanceId,
         salt: policy.salt,
+        paused: false,
       });
 
-      statusEl.textContent = "✅ Enrolled — protection active";
-      statusEl.className = "status enrolled";
-      enrolForm.style.display = "none";
+      renderEnrolledState(false);
     } else {
       statusEl.textContent = result.message;
     }
