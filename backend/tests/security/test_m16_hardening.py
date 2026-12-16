@@ -7,6 +7,7 @@ Spec §6 hardening checklist + Part L acceptance.
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import jwt
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
@@ -249,6 +250,27 @@ class TestRoleEscalation:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert admin_response.status_code == 403
+
+    @pytest.mark.asyncio
+    async def test_malformed_subject_is_rejected_as_401(self, client):
+        """A signed token with a non-UUID subject must never cause a 500."""
+        from app.core.config import get_settings
+
+        token = jwt.encode(
+            {
+                "sub": "not-a-uuid",
+                "role": "company_admin",
+                "company_id": str(uuid.uuid4()),
+                "exp": datetime.now(UTC) + timedelta(minutes=5),
+            },
+            get_settings().secret_key,
+            algorithm="HS256",
+        )
+        response = await client.get(
+            "/api/v1/admin/departments",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 401
 
 
 # ─── 4. Security headers ───────────────────────────────────────────────

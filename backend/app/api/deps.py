@@ -42,7 +42,14 @@ async def get_current_user(
             detail="Token missing subject",
         )
 
-    uid = uuid.UUID(user_id)
+    try:
+        uid = uuid.UUID(str(user_id))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token subject",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
     ctx = claims.get("ctx")
     membership_id_raw = claims.get("membership_id")
 
