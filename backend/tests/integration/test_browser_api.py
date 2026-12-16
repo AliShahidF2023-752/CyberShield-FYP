@@ -406,3 +406,27 @@ class TestPolicyIsolation:
 
         verdict2 = await service.query_verdict(company2.id, "d" * 64)
         assert verdict2["verdict"] == "unknown"
+
+    @pytest.mark.asyncio
+    async def test_telemetry_does_not_erase_reported_verdict(
+        self, session: AsyncSession, browser_setup
+    ):
+        """A later warning display or safe action cannot erase a threat report."""
+        service = BrowserService(session)
+        company_id = browser_setup["company"].id
+        employee_id = browser_setup["employee"].id
+
+        await service.record_event_batch(
+            company_id=company_id,
+            employee_id=employee_id,
+            extension_instance_id="inst-001",
+            events=[
+                {"event_type": "threat_reported", "domain_hash": "r" * 64},
+                {"event_type": "warning_shown", "domain_hash": "r" * 64},
+                {"event_type": "safe_decision", "domain_hash": "r" * 64},
+            ],
+        )
+        await session.commit()
+
+        verdict = await service.query_verdict(company_id, "r" * 64)
+        assert verdict == {"verdict": "malicious", "action": "block"}

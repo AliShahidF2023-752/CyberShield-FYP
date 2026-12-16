@@ -8,7 +8,7 @@ All numbers below are from **actual runs** on the dates shown. Nothing is estima
 
 The complete quality gate passed after the invitation concurrency and MV3 manifest fixes:
 
-- Backend: **644 passed, 2 skipped**; ruff, mypy, bandit, and coverage gate passed.
+- Backend: **647 passed, 2 skipped**; ruff, mypy, bandit, and coverage gate passed.
 - Frontend: TypeScript, Vitest, and production build passed.
 - Chrome extension: TypeScript, Vitest, and MV3 production build passed.
 - Alembic: no pending upgrade operations.
@@ -136,7 +136,8 @@ in isolation.
 ## 5. Dependency audits
 
 - `npm audit` (frontend): run during M16b Playwright install — 0 vulnerabilities reported at install time. Re-run with `RUN_AUDIT=1 ./scripts/check.sh`.
-- `pip-audit`: not yet run in CI; the gate supports it via `RUN_AUDIT=1`. **Honest status: pending first run** — recorded here rather than claimed clean.
+- `pip-audit`: verified on 2026-12-17 with `-r backend/requirements.txt --strict`; no known
+  vulnerabilities were reported. It remains optional in CI via `RUN_AUDIT=1`.
 
 ## 6. Known limitations (recorded honestly)
 

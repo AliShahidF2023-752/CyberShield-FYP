@@ -9,7 +9,7 @@
 ## Current milestone
 **MIGRATION N0–N16 COMPLETE + 900 BROWSER ITERATIONS COMPLETE (goal finished).** All 17 milestones
 done; final acceptance (Part 11) verified — all 7 criteria MET (`docs/FINAL_ACCEPTANCE.md`).
-Latest full verification on 2026-12-17: **644 passed / 2 skipped** (pytest), frontend and extension
+Latest full verification on 2026-12-17: **647 passed / 2 skipped** (pytest), frontend and extension
 checks/builds green, Alembic aligned, and dependency audit clean. Now in **maintenance**.
 
 ### Browser iteration log
@@ -18,6 +18,9 @@ checks/builds green, Alembic aligned, and dependency audit clean. Now in **maint
   known vulnerabilities.
 - **Maintenance verification (2026-12-17):** Full quality gate passed after invitation race and MV3
   manifest fixes; focused identity/privacy tests: **35 passed**, extension tests: **7 passed**.
+- **Maintenance verification (2026-12-17):** Browser verdict regression covered; full backend suite
+  **647 passed, 2 skipped**, frontend and extension checks/builds passed, and `scripts/dev.sh`
+  passed Bash 3.2 syntax validation.
 - **Iteration-900 close-out (2026-12-13): baseline re-verified.** Full pytest run after port-8001 kill
   + restart: **635 passed, 2 skipped, exit 0** (109.96s). Backend health 200, frontend 200. The
   635/2 baseline asserted in iterations 340–900 commit messages is now confirmed by a real run.

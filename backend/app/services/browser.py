@@ -215,6 +215,9 @@ class BrowserService:
             .where(
                 BrowserSecurityEvent.company_id == company_id,
                 BrowserSecurityEvent.domain_hash == domain_hash,
+                BrowserSecurityEvent.event_type.in_(
+                    (BrowserEventType.THREAT_REPORTED, BrowserEventType.WARNING_IGNORED)
+                ),
             )
             .order_by(BrowserSecurityEvent.occurred_at.desc())
             .limit(1)
@@ -224,7 +227,9 @@ class BrowserService:
         if last_event is None:
             return {"verdict": "unknown", "action": "warn"}
 
-        # Derive verdict from event history
+        # Warning/display and safe-decision events are telemetry, not verdicts.
+        # Only explicit threat reports and ignored warnings can establish a
+        # cached verdict; otherwise later telemetry would erase a report.
         if last_event.event_type == BrowserEventType.THREAT_REPORTED:
             return {"verdict": "malicious", "action": "block"}
         if last_event.event_type == BrowserEventType.WARNING_IGNORED:

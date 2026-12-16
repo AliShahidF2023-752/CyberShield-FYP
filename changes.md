@@ -618,3 +618,16 @@
 ### Quality gates
 - Full quality gate: backend 644 passed + 2 skipped; frontend and extension tests/builds passed.
 - Focused identity/privacy tests: 35 passed; extension tests: 7 passed.
+
+## Maintenance audit — browser and macOS fixes (2026-12-17)
+
+### Fixed
+- Browser verdict lookup now ignores telemetry-only events when deriving reputation, so a later
+  warning display or safe action cannot erase an explicit threat report.
+- Replaced Bash 4-only `wait -n` in `scripts/dev.sh` with a Bash 3.2-compatible process monitor for
+  the documented macOS fallback runner.
+- Updated the test report to record the completed dependency audit.
+
+### Quality gates
+- Full quality gate: backend 647 passed + 2 skipped; frontend and extension tests/builds passed.
+- `bash -n scripts/dev.sh` passed; browser API integration tests: 17 passed.

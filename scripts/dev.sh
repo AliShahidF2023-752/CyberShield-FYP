@@ -89,9 +89,23 @@ else
   echo ""
   echo "Press Ctrl+C to stop all processes"
   
-  # Trap Ctrl+C to kill all background processes
-  trap "kill $API_PID $WORKER_PID $BEAT_PID ${VITE_PID:-} 2>/dev/null; exit" INT TERM
-  
-  # Wait for any process to exit
-  wait -n
+  # Trap Ctrl+C and normal exit to kill all background processes. This uses
+  # only Bash 3.2-compatible features because macOS ships that version.
+  cleanup() {
+    trap - INT TERM EXIT
+    kill "$API_PID" "$WORKER_PID" "$BEAT_PID" ${VITE_PID:-} 2>/dev/null || true
+  }
+  trap cleanup INT TERM EXIT
+
+  # Bash 3.2 has no `wait -n`; poll the child processes instead so the
+  # fallback runner stays alive and still notices a crashed service.
+  while true; do
+    for pid in "$API_PID" "$WORKER_PID" "$BEAT_PID" ${VITE_PID:-}; do
+      if ! kill -0 "$pid" 2>/dev/null; then
+        echo "A development process exited (PID $pid); stopping the stack."
+        exit 1
+      fi
+    done
+    sleep 1
+  done
 fi
