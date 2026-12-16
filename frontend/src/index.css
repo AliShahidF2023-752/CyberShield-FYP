@@ -46,10 +46,33 @@
 }
 
 body {
-  background-color: var(--color-canvas);
+  background:
+    radial-gradient(circle at 88% -10%, rgba(233, 241, 255, 0.9), transparent 34rem),
+    var(--color-canvas);
   color: var(--color-on-surface);
   font-family: var(--font-sans);
   margin: 0;
+}
+
+button,
+a {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(45, 107, 163, 0.42);
+  outline-offset: 2px;
+}
+
+.cs-panel {
+  border: 1px solid rgba(213, 218, 226, 0.9);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 12px 30px rgba(31, 78, 121, 0.06);
 }
 
 /* Lively compositor-safe motion utilities (Modern Web Guidance) */

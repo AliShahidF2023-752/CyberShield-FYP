@@ -4,6 +4,16 @@
 > Format: `## YYYY-MM-DD HH:MM TZ — <title>` then bullet lines (what changed, files, tests, next).
 > Milestone-level entries mirror CHANGELOG.md; this file is the finer-grained agent working log.
 
+## 2026-12-17 01:05 +05:00 — Dashboard visual polish
+
+- Refreshed the employee dashboard with a focused security-cockpit hero, readiness ring, clearer
+  primary actions, responsive layout, and stronger visual hierarchy for recommendations.
+- Added consistent elevated panel styling, subtle canvas depth, pointer affordances, and visible
+  keyboard focus rings across links, controls, and form fields.
+- Removed the duplicated employee-name rendering in the dashboard header.
+- Verified: frontend Vitest **18 passed**, TypeScript/build passed, lint passed with existing warnings,
+  and Playwright E2E **7 passed**.
+
 ## 2026-12-17 00:50 +05:00 — Extension privacy and auth edge cases
 
 - Hardened browser extension request schemas with `extra="forbid"`; verdict and event payloads can no

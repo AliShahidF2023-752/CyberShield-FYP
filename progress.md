@@ -4,7 +4,7 @@
 > If this file and the repository disagree, **the repository wins** — update this file to match.
 
 ## Last Updated
-2026-12-17T00:50:00+05:00
+2026-12-17T01:05:00+05:00
 
 ## Current milestone
 **MIGRATION N0–N16 COMPLETE + 900 BROWSER ITERATIONS COMPLETE (goal finished).** All 17 milestones
@@ -29,6 +29,8 @@ checks/builds green, Alembic aligned, and dependency audit clean. Now in **maint
 - **Maintenance verification (2026-12-17):** Browser-extension payload schemas now reject URL-like
   fields and empty frontend access tokens no longer authenticate; full gate passed with **649 passed,
   2 skipped**, frontend 18 tests/build and extension 7 tests/build green.
+- **Maintenance verification (2026-12-17):** Employee dashboard visual hierarchy and accessibility
+  polish verified; frontend 18 tests/build and Playwright E2E 7 tests passed.
 - **Iteration-900 close-out (2026-12-13): baseline re-verified.** Full pytest run after port-8001 kill
   + restart: **635 passed, 2 skipped, exit 0** (109.96s). Backend health 200, frontend 200. The
   635/2 baseline asserted in iterations 340–900 commit messages is now confirmed by a real run.

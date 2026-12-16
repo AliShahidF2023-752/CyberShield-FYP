@@ -239,9 +239,11 @@ export default function MyDashboardPage() {
   // One readiness index for the page: prefer the Twin aggregate; only fall
   // back to the legacy summary score when no Twin is available.
   const readinessScore = twin?.overall_index ?? summary?.score ?? null;
+  const firstName = displayName.split(" ")[0] || "there";
+  const readinessPercent = readinessScore === null ? 0 : Math.min(100, Math.max(0, readinessScore));
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-1 sm:p-2 lg:p-4">
       {/* First-login consent notice (W-04) — full modal with accept/decline */}
       {consent?.show_notice && (
         <ConsentNoticeModal
@@ -252,91 +254,99 @@ export default function MyDashboardPage() {
       )}
 
       {/* ── New-direction (W-41): primary action + continue-journey + Twin ── */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-800">My Cyber Resilience</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {displayName}
-              {summary?.department ? ` · ${summary.department}` : ""}
+      <section className="cs-scroll-reveal relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#102f4d] via-navy to-[#2d6ba3] p-6 text-white shadow-[0_20px_45px_rgba(31,78,121,0.22)] sm:p-8">
+        <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full border-[28px] border-white/10" />
+        <div className="pointer-events-none absolute -bottom-32 right-20 h-64 w-64 rounded-full border border-white/10" />
+        <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="mb-2 text-sm font-semibold text-blue-100">My Cyber Resilience</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-blue-100/80">
+              Personal security cockpit
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Good to see you, {firstName}.
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-blue-50/85 sm:text-base">
+              Build calm, repeatable habits for the moments when a message, link, or request feels off.
+            </p>
+            <p className="mt-3 text-xs text-blue-100/70">
+              {summary?.department ? `${summary.department} · ` : ""}Your workspace is private by default.
             </p>
           </div>
-          <Link
-            to="/my/journey"
-            className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark"
-          >
-            Check something suspicious
-          </Link>
-        </div>
-
-        {(twin || summary) && (
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 p-4">
-              <div className="text-3xl font-bold text-navy">{readinessScore ?? "—"}</div>
-              <div className="mt-1 text-sm font-medium text-slate-600">
-                {readinessLabel(readinessScore)}
-              </div>
-              <div className="mt-1 text-xs text-slate-400">
-                {twin
-                  ? `${twin.assessed_dimensions} of ${twin.total_dimensions} dimensions assessed`
-                  : "Readiness index"}
+          <div className="flex items-center gap-5 self-start lg:self-center">
+            <div
+              className="grid h-28 w-28 shrink-0 place-items-center rounded-full p-2 shadow-inner shadow-black/20"
+              style={{
+                background: `conic-gradient(#d4e4fa ${readinessPercent}%, rgba(255,255,255,0.16) ${readinessPercent}% 100%)`,
+              }}
+              role="img"
+              aria-label={`${readinessScore ?? "Not assessed"} readiness index`}
+            >
+              <div className="grid h-full w-full place-items-center rounded-full bg-[#173e63]">
+                <div className="text-center">
+                  <div className="text-2xl font-bold">{readinessScore ?? "—"}</div>
+                  <div className="text-[10px] uppercase tracking-wide text-blue-100/75">index</div>
+                </div>
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 p-4 sm:col-span-2">
-              {twin && (
-                <Link to="/my/twin" className="text-sm font-medium text-navy underline">
-                  View your Cybersecurity Twin →
-                </Link>
-              )}
-              <p className="mt-2 text-xs text-slate-400">
-                Illustrative readiness index based on your training and practice. It is not a
-                verified security rating.
+            <div className="hidden min-w-28 sm:block">
+              <p className="text-xs font-medium uppercase tracking-wide text-blue-100/70">Readiness</p>
+              <p className="mt-1 text-lg font-semibold">{readinessLabel(readinessScore)}</p>
+              <p className="mt-1 text-xs text-blue-100/70">
+                {twin ? `${twin.assessed_dimensions}/${twin.total_dimensions} dimensions assessed` : "Keep building your profile"}
               </p>
             </div>
           </div>
+        </div>
+        <div className="relative mt-8 flex flex-wrap items-center gap-3 border-t border-white/15 pt-5">
+          <Link
+            to="/my/journey"
+            className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-navy shadow-sm transition hover:bg-blue-50"
+          >
+            <span className="material-symbols-outlined text-[18px]">troubleshoot</span>
+            Check something suspicious
+          </Link>
+          {twin && (
+            <Link
+              to="/my/twin"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10"
+            >
+              View my Twin <span aria-hidden="true">→</span>
+            </Link>
+          )}
+        </div>
+        {(twin || summary) && (
+          <p className="relative mt-4 text-xs text-blue-100/65">
+            Illustrative readiness index based on your training and practice — not a verified security rating.
+          </p>
         )}
-
         {recommendations.length > 0 && (
-          <div className="mt-4">
-            <div className="mb-2 text-sm font-semibold text-slate-700">
-              Recommended next actions
-            </div>
+          <div className="relative mt-6 rounded-xl border border-white/15 bg-black/10 p-4">
+            <div className="mb-3 text-sm font-semibold text-white">Recommended next actions</div>
             <ul className="space-y-2">
               {recommendations.slice(0, 3).map((r, i) => (
-                <li
-                  key={i}
-                  className="rounded-lg border border-slate-200 p-3 text-sm"
-                >
+                <li key={i} className="rounded-lg border border-white/10 bg-white/10 p-3 text-sm backdrop-blur-sm">
                   {r.href ? (
-                    <Link
-                      to={r.href}
-                      className="font-medium text-navy underline hover:text-navy-dark"
-                    >
+                    <Link to={r.href} className="font-medium text-white underline decoration-white/40 underline-offset-2 hover:text-blue-100">
                       {r.title ?? r.dimension ?? "Recommended action"}
                     </Link>
                   ) : (
-                    <span className="font-medium text-slate-800">
-                      {r.title ?? r.dimension ?? "Recommended action"}
-                    </span>
+                    <span className="font-medium text-white">{r.title ?? r.dimension ?? "Recommended action"}</span>
                   )}
-                  {r.reason && (
-                    <span className="mt-1 block text-xs text-slate-500">
-                      Why: {r.reason}
-                    </span>
-                  )}
+                  {r.reason && <span className="mt-1 block text-xs text-blue-100/70">Why: {r.reason}</span>}
                 </li>
               ))}
             </ul>
           </div>
         )}
-      </div>
+      </section>
 
       {summary && (
         <>
           {/* Activity summary — supporting evidence only. The single readiness
               index already lives in the My Cyber Resilience card above, so this
               section never shows a competing score or risk-label banner. */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="cs-panel p-6">
             <div className="flex items-start justify-between flex-wrap gap-3">
               <div>
                 <h2 className="text-base font-semibold text-slate-800">Activity summary</h2>
@@ -403,7 +413,7 @@ export default function MyDashboardPage() {
 
           {/* History chart (simple SVG — no chart lib needed) */}
           {chartPoints.length > 1 && (
-            <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <div className="cs-panel p-6">
               <h2 className="text-sm font-semibold text-slate-700 mb-3">Readiness history</h2>
               <svg
                 viewBox={`0 0 ${chartPoints.length * 30} 120`}
@@ -430,7 +440,7 @@ export default function MyDashboardPage() {
           )}
 
           {/* Assigned training */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="cs-panel p-6">
             <h2 className="text-sm font-semibold text-slate-700 mb-3">My training</h2>
             {training.length === 0 ? (
               <p className="text-sm text-slate-500">
@@ -472,7 +482,7 @@ export default function MyDashboardPage() {
           </div>
 
           {/* Report phishing shortcut */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="cs-panel p-6">
             <h2 className="text-sm font-semibold text-slate-700 mb-2">
               Report a phishing attempt
             </h2>
@@ -502,7 +512,7 @@ export default function MyDashboardPage() {
           </div>
 
           {/* Browser extension protection */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="cs-panel p-6">
             <h2 className="text-sm font-semibold text-slate-700 mb-2">
               Browser protection extension
             </h2>
@@ -543,7 +553,7 @@ export default function MyDashboardPage() {
       )}
 
       {/* URL scanner access */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
+      <div className="cs-panel p-6">
         <h2 className="text-sm font-semibold text-slate-700 mb-2">Check a link</h2>
         <p className="text-xs text-slate-500">
           Not sure about a link? Use the{" "}
@@ -555,7 +565,7 @@ export default function MyDashboardPage() {
       </div>
 
       {/* Account security — change password */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
+      <div className="cs-panel p-6">
         <h2 className="text-sm font-semibold text-slate-700 mb-2">Change password</h2>
         <p className="text-xs text-slate-500 mb-4">
           Use a unique password of at least 8 characters. You will stay signed in on
