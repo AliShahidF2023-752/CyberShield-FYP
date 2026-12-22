@@ -215,6 +215,9 @@ class TestResilienceJourney:
         assert improve["stage"] == "closed"
         assert improve["status"] == "closed"
         assert len(improve["evidence_ids"]) >= 1
+        # "Before" is measured before the evidence write, "after" after it —
+        # the two must differ (the journey adds evidence).
+        assert improve["overall_index_after"] != improve["overall_index_before"]
         assert "disclaimer" in improve
 
         # Journey view shows all steps audited

@@ -67,7 +67,12 @@ class OrgCultureService:
         return settings.k_threshold or DEFAULT_K
 
     async def _member_ids(self, department_id: uuid.UUID | None = None) -> list[uuid.UUID]:
-        """Active member user_ids for the org (optionally one department)."""
+        """Active member user_ids for the org (optionally one department).
+
+        Distinct: a user can hold two ACTIVE memberships in one company
+        (e.g. after a role change), and duplicates would inflate the k
+        denominator and double-count their data.
+        """
         q = select(Membership.user_id).where(
             Membership.company_id == self._company_id,
             Membership.status == MembershipStatus.ACTIVE,
@@ -75,7 +80,7 @@ class OrgCultureService:
         if department_id is not None:
             q = q.where(Membership.department_id == department_id)
         result = await self._session.execute(q)
-        return [row[0] for row in result.all()]
+        return list(dict.fromkeys(row[0] for row in result.all()))
 
     @staticmethod
     def _suppress(value: float | None, count: int, k: int) -> dict:
@@ -137,6 +142,17 @@ class OrgCultureService:
             "k_threshold": k,
         }
 
+    async def _count_contributors(self, query) -> int:
+        """Distinct members who actually contribute a row to an aggregate.
+
+        k-anonymity must be judged on the contributing set, not the whole
+        roster: with 7 members but only 2 snapshots, the mean would reveal
+        those 2 individuals. Each aggregate below suppresses when fewer
+        than k distinct members have data.
+        """
+        result = await self._session.execute(query)
+        return len({row[0] for row in result.all()})
+
     async def _aggregate_readiness(self, member_ids: list[uuid.UUID]) -> dict:
         """Mean org-context readiness index across members (k-suppressed)."""
         if not member_ids:
@@ -149,7 +165,15 @@ class OrgCultureService:
         )
         avg = result.scalar()
         k = await self._k_threshold()
-        suppressed = self._suppress(float(avg) if avg is not None else None, len(member_ids), k)
+        contributors = await self._count_contributors(
+            select(TwinSnapshot.owner_user_id).where(
+                TwinSnapshot.owner_user_id.in_(member_ids),
+                TwinSnapshot.origin == self._origin,
+            )
+        )
+        suppressed = self._suppress(
+            float(avg) if avg is not None else None, contributors, k
+        )
         if suppressed["suppressed"] or suppressed["value"] is None:
             return suppressed
         return {
@@ -167,6 +191,9 @@ class OrgCultureService:
             )
         )
         enrolled = result.scalar() or 0
+        # Privacy (k-anonymity): a 2-enrolled-of-7 org would otherwise reveal
+        # those 2 individuals. The rate is a share of the whole roster, so
+        # suppress on the roster size (not the enrolled count).
         pct = (enrolled / len(member_ids)) * 100 if member_ids else 0
         k = await self._k_threshold()
         suppressed = self._suppress(pct, len(member_ids), k)
@@ -183,34 +210,50 @@ class OrgCultureService:
         )
         avg = result.scalar()
         k = await self._k_threshold()
-        return self._suppress(float(avg) if avg is not None else None, len(member_ids), k)
+        contributors = await self._count_contributors(
+            select(AssessmentResult.owner_user_id).where(
+                AssessmentResult.owner_user_id.in_(member_ids)
+            )
+        )
+        return self._suppress(
+            float(avg) if avg is not None else None, contributors, k
+        )
 
     async def _weak_areas(self, member_ids: list[uuid.UUID]) -> list[dict]:
         """Twin dimensions with the lowest mean score (k-suppressed)."""
         if not member_ids:
             return []
         result = await self._session.execute(
-            select(TwinSnapshot.per_dimension_json).where(
+            select(TwinSnapshot.owner_user_id, TwinSnapshot.per_dimension_json).where(
                 TwinSnapshot.owner_user_id.in_(member_ids),
                 TwinSnapshot.origin == self._origin,
             )
         )
-        # Accumulate per-dimension scores.
+        # Accumulate per-dimension scores, tracking distinct contributors.
+        # One member with 50 snapshots must not satisfy k=5 alone.
         dim_scores: dict[str, list[float]] = {}
-        for (per_dim,) in result.all():
+        dim_contributors: dict[str, set[uuid.UUID]] = {}
+        for owner_id, per_dim in result.all():
             if not isinstance(per_dim, dict):
                 continue
             for dim, info in per_dim.items():
                 if isinstance(info, dict) and info.get("score") is not None:
                     dim_scores.setdefault(dim, []).append(float(info["score"]))
+                    dim_contributors.setdefault(dim, set()).add(owner_id)
 
         k = await self._k_threshold()
         weak = []
         for dim, scores in dim_scores.items():
-            if len(scores) < k:
+            if len(dim_contributors.get(dim, set())) < k:
                 continue  # suppress small groups
             mean = sum(scores) / len(scores)
-            weak.append({"dimension": dim, "mean_score": round(mean, 1), "group_size": len(scores)})
+            weak.append(
+                {
+                    "dimension": dim,
+                    "mean_score": round(mean, 1),
+                    "group_size": len(dim_contributors[dim]),
+                }
+            )
         # Lowest first.
         weak.sort(key=lambda w: w["mean_score"])
         return weak[:5]
@@ -225,12 +268,15 @@ class OrgCultureService:
         result = await self._session.execute(
             select(func.count(func.distinct(TwinEvidence.owner_user_id))).where(
                 TwinEvidence.owner_user_id.in_(member_ids),
-                TwinEvidence.origin.like("org:%"),
+                # This organisation only — other orgs' org-origin evidence must
+                # not leak into this dashboard's reporter count.
+                TwinEvidence.origin == self._origin,
             )
         )
         reporters = result.scalar() or 0
         pct = (reporters / len(member_ids)) * 100 if member_ids else 0
         k = await self._k_threshold()
+        # Suppression on roster size: reporting is a share of the roster.
         suppressed = self._suppress(pct, len(member_ids), k)
         return {**suppressed, "reporters": reporters, "total": len(member_ids)}
 
@@ -271,7 +317,8 @@ class OrgCultureService:
         )
         outstanding = result.scalar() or 0
         k = await self._k_threshold()
-        # Outstanding count is a per-org aggregate; suppress if group is small.
+        # Count is a roster aggregate, not an individual value — suppress on
+        # roster size, like the other rate aggregates.
         if len(member_ids) < k:
             return {"value": None, "suppressed": True, "group_size": len(member_ids)}
         return {"value": outstanding, "suppressed": False, "group_size": len(member_ids)}

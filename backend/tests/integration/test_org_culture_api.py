@@ -274,6 +274,32 @@ class TestOrgCultureAPI:
         if body["members"] < 5:
             assert readiness["suppressed"] is True
 
+    async def test_k_anonymity_suppresses_on_contributor_count(
+        self, org_client: AsyncClient, session_factory
+    ):
+        """7 members but only 2 with org snapshots: the mean must still suppress.
+
+        Roster size (7) >= k (5) would otherwise leak those 2 individuals.
+        """
+        async with session_factory() as s:
+            # Delete org snapshots for 4 of the 6 employee members, leaving 2.
+            result = await s.execute(
+                text(
+                    "SELECT id FROM twin_snapshots WHERE origin LIKE 'org:%' "
+                    "ORDER BY taken_at ASC LIMIT 4"
+                )
+            )
+            ids = [r[0] for r in result.all()]
+            for sid in ids:
+                await s.execute(text("DELETE FROM twin_snapshots WHERE id=:i"), {"i": str(sid)})
+            await s.commit()
+
+        resp = await org_client.get("/api/v1/org-culture/dashboard")
+        body = resp.json()
+        assert body["members"] == 7  # roster unchanged
+        assert body["readiness"]["suppressed"] is True
+        assert body["readiness"]["value"] is None
+
     async def test_department_dashboard(self, org_client: AsyncClient):
         # Get departments.
         resp = await org_client.get("/api/v1/org-culture/departments")

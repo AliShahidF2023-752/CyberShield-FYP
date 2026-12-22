@@ -241,6 +241,7 @@ async def identity_login(
         token_type="bearer",  # nosec B106 - OAuth2 token type, not a password
         redirect=result.redirect,
         ctx=("org" if result.membership else "personal"),
+        mfa_required=result.mfa_required,
         user={
             "id": str(result.user.id),
             "email": result.user.email,
@@ -307,6 +308,7 @@ async def switch_context(
         token_type="bearer",  # nosec B106 - OAuth2 token type, not a password
         redirect=result.redirect,
         ctx=("org" if result.membership else "personal"),
+        mfa_required=result.mfa_required,
         user={
             "id": str(result.user.id),
             "email": result.user.email,

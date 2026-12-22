@@ -434,6 +434,10 @@ async def improve_case(
 
     # Evidence + snapshots stay in the case's own origin (personal vs org:<id>).
     origin = normalize_origin(case.context)
+    # "Before" must be measured BEFORE the new evidence is written — the
+    # previous order computed it after the write, so before == after always.
+    before_profile = await twin_service.compute_twin(session, user.id, origin=origin)
+
     evidence_service = EvidenceService(session)
     evidence_ids: list[uuid.UUID] = []
     for dim in targeted_dims:
@@ -452,7 +456,6 @@ async def improve_case(
 
     # Record the twin update linkage + take a new snapshot.
     service = CaseService(session)
-    before_profile = await twin_service.compute_twin(session, user.id, origin=origin)
     twin_update = await service.record_twin_update(
         case,
         evidence_ids,

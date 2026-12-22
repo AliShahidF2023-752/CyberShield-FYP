@@ -163,8 +163,56 @@ class TestRefreshToken:
         assert len(revoked) == 1
 
     @pytest.mark.asyncio
+    async def test_token_reuse_revokes_only_its_family(self, session: AsyncSession, test_user):
+        """Reuse kills the rotated chain, not a second independent login."""
+        from app.services.auth import AuthError, authenticate_user, refresh_access_token
+
+        # Two separate logins = two rotation families.
+        result1 = await authenticate_user(session, "manager@test.example", "SecurePass123!")
+        result2 = await authenticate_user(session, "manager@test.example", "SecurePass123!")
+
+        # Rotate family 1 once, then replay the spent token.
+        rotated1 = await refresh_access_token(session, result1.refresh_token)
+        with pytest.raises(AuthError):
+            await refresh_access_token(session, result1.refresh_token)
+
+        # Query order is unspecified. Expire_on_commit=False means instances
+        # from earlier service calls are stale — re-fetch with fresh rows.
+        from sqlalchemy import select
+
+        session.expunge_all()
+        sessions = (
+            (
+                await session.execute(
+                    select(RefreshSession).where(
+                        RefreshSession.user_id == test_user["user"].id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        # The spent token is revoked by the first refresh; replaying it must
+        # revoke the whole family (original + rotated) but NOT family 2.
+        assert len(sessions) == 3
+        families = {}
+        for s in sessions:
+            families.setdefault(s.family_id, []).append(s)
+        assert sorted(len(v) for v in families.values()) == [1, 2]
+        fam1 = next(v for v in families.values() if len(v) == 2)
+        other = next(v for v in families.values() if len(v) == 1)
+        assert all(s.revoked_at is not None for s in fam1)
+        assert other[0].revoked_at is None
+        second = await refresh_access_token(session, result2.refresh_token)
+        assert second.access_token
+
+    @pytest.mark.asyncio
     async def test_token_reuse_revokes_family(self, session: AsyncSession, test_user):
-        """Reusing an old refresh token revokes ALL sessions for that user."""
+        """Reusing an old refresh token revokes its rotation family only.
+
+        Updated for family_id: the second, independent login survives reuse
+        of the first chain's token (was: all sessions for the user).
+        """
         from app.services.auth import AuthError, authenticate_user, refresh_access_token
 
         # Login twice (two sessions)
@@ -178,15 +226,25 @@ class TestRefreshToken:
         with pytest.raises(AuthError):
             await refresh_access_token(session, result1.refresh_token)
 
-        # Now second token should also be revoked
+        # Expire_on_commit=False: instances are stale after the service's
+        # commit, so re-fetch fresh rows before asserting.
+        session.expunge_all()
         from sqlalchemy import select
 
         result = await session.execute(
             select(RefreshSession).where(RefreshSession.user_id == test_user["user"].id)
         )
         sessions = result.scalars().all()
-        # All sessions should be revoked
-        assert all(s.revoked_at is not None for s in sessions)
+        # Family 1 (original + rotated) revoked; the independent second login
+        # is a different family and must still be valid.
+        families = {}
+        for s in sessions:
+            families.setdefault(s.family_id, []).append(s)
+        assert sorted(len(v) for v in families.values()) == [1, 2]
+        fam1 = next(v for v in families.values() if len(v) == 2)
+        other = next(v for v in families.values() if len(v) == 1)
+        assert all(s.revoked_at is not None for s in fam1)
+        assert other[0].revoked_at is None
 
     @pytest.mark.asyncio
     async def test_expired_refresh_token(self, session: AsyncSession, test_user):

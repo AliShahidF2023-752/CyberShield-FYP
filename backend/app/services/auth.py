@@ -187,6 +187,7 @@ async def authenticate_user(
         company_id=user.company_id,
         user_id=user.id,
         token_hash=refresh_token_hashed,
+        family_id=uuid.uuid4(),
         expires_at=now + timedelta(days=7),
     )
     session.add(refresh_session)
@@ -224,11 +225,17 @@ async def refresh_access_token(
         raise AuthError("Invalid refresh token")
 
     if refresh_session.revoked_at is not None:
-        # Token reuse detected: revoke entire session family
+        # Token reuse detected: revoke this rotation family only — a stolen
+        # token should not sign the user out of unrelated devices/contexts.
+        if refresh_session.family_id is not None:
+            family_filter = RefreshSession.family_id == refresh_session.family_id
+        else:  # legacy rows predating family_id: fall back to company scope
+            family_filter = (
+                (RefreshSession.user_id == refresh_session.user_id)
+                & (RefreshSession.company_id == refresh_session.company_id)
+            )
         await session.execute(
-            update(RefreshSession)
-            .where(RefreshSession.user_id == refresh_session.user_id)
-            .values(revoked_at=now)
+            update(RefreshSession).where(family_filter).values(revoked_at=now)
         )
         await session.commit()
         raise AuthError("Refresh token has been revoked")
@@ -246,6 +253,7 @@ async def refresh_access_token(
         company_id=refresh_session.company_id,
         user_id=refresh_session.user_id,
         token_hash=new_refresh_hashed,
+        family_id=refresh_session.family_id or uuid.uuid4(),
         expires_at=now + timedelta(days=7),
     )
     session.add(new_session)

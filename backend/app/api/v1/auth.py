@@ -322,6 +322,7 @@ async def mfa_challenge(
                 company_id=(membership.company_id if membership else user.id),
                 user_id=user.id,
                 token_hash=hash_token(refresh_raw),
+                family_id=uuid.uuid4(),
                 expires_at=datetime.now(UTC) + timedelta(days=s.refresh_token_expire_days),
             )
         )

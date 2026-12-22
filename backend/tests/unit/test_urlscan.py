@@ -52,6 +52,21 @@ class TestNormalizer:
         with pytest.raises(UrlNormalisationError):
             normalize_url("")
 
+    def test_rejects_non_decimal_ip_literals(self):
+        """Hex/octal/short-form IPv4 literals resolve to loopback/private IPs."""
+        for url in (
+            "http://0x7f.0.0.1/",
+            "http://2130706433/",
+            "http://0177.0.0.1/",
+            "http://127.1/",
+            "http://0xa9fea9fe/",  # 169.254.169.254 (cloud metadata)
+        ):
+            with pytest.raises(UrlNormalisationError, match="Private"):
+                normalize_url(url)
+
+    def test_non_decimal_public_ip_canonicalised(self):
+        assert normalize_url("http://0x08080808/") == "http://8.8.8.8/"
+
     def test_idna_punycode(self):
         # Unicode host → punycode
         url = normalize_url("http://münchen.de/")

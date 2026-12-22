@@ -263,12 +263,16 @@ class ToolkitService:
                     "valid": False,
                     "note": f"Could not establish a trusted connection: {err}",
                 }
+            # A successful fetch does NOT prove the certificate matches the
+            # domain (a wildcard or a valid-but-wrong cert also passes), so
+            # state only what the fetch actually proved.
             return {
                 "source": "SSRF-guarded HTTPS fetch",
                 "valid": True,
                 "note": (
-                    "A trusted TLS connection was established (certificate validated "
-                    "by the system trust store)."
+                    "A TLS connection was established (certificate chain validated "
+                    "by the system trust store). Expiry and domain match were not "
+                    "inspected — check the certificate details in your browser."
                 ),
             }
         except ssl.SSLError as e:

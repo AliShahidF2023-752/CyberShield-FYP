@@ -392,6 +392,16 @@ async def test_mfa_enable_then_challenge_login(client: AsyncClient, session_fact
     assert lr2.json()["mfa_required"] is True
     assert lr2.json()["access_token"] == ""
 
+    # The identity-model login + switch-context must signal MFA too — an
+    # empty-token response there would otherwise look authenticated.
+    lr3 = await client.post(
+        "/api/v1/identity/login",
+        json={"email": "mfa-e2e@example.com", "password": TEST_PW},
+    )
+    assert lr3.status_code == 200
+    assert lr3.json()["mfa_required"] is True
+    assert lr3.json()["access_token"] == ""
+
     # Wrong code -> 401.
     bad = await client.post(
         "/api/v1/auth/mfa-challenge",

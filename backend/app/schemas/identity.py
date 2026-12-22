@@ -51,6 +51,8 @@ class IdentityLoginResponse(BaseModel):
     redirect: str
     ctx: str
     user: dict[str, str | uuid.UUID | None]
+    # True when the password was correct but MFA is enabled — no token yet.
+    mfa_required: bool = False
 
 
 class SwitchContextRequest(BaseModel):
