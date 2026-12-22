@@ -63,7 +63,7 @@ async def backfill() -> None:
                 continue
 
             kwargs_list = legacy_event_to_evidence_kwargs(
-                event_type, legacy_dim, ev.occurred_at
+                event_type, legacy_dim, ev.occurred_at, company_id=ev.company_id
             )
             for kw in kwargs_list:
                 await evidence_svc.record(

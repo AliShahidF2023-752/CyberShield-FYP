@@ -15,10 +15,11 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.assessment import QuestionBank, QuestionStatus
 from app.models.company import Company
 from app.models.gamification import Certificate
-from app.models.incident import IncidentReport
-from app.models.learning import Course
+from app.models.incident import IncidentPlaybook, IncidentReport
+from app.models.learning import ContentStatus, Course, LearningPath, Lesson
 from app.models.platform_admin import (
     ContentReviewItem,
     PlanTier,
@@ -30,7 +31,7 @@ from app.models.platform_admin import (
     ReviewStatus,
     SubscriptionStatus,
 )
-from app.models.scenario import ScenarioDefinition
+from app.models.scenario import ScenarioDefinition, ScenarioStatus
 from app.models.user_account import UserAccount
 
 # Default plans (seeded). price_per_seat is informational; no payment is taken.
@@ -343,8 +344,43 @@ class PlatformAdminService:
         item.reviewed_by = reviewed_by
         item.review_note = note
         item.reviewed_at = datetime.now(UTC)
+        if status == ReviewStatus.APPROVED:
+            await self._publish_approved_content(item)
         await self._session.flush()
         return item
+
+    async def _publish_approved_content(self, item: ContentReviewItem) -> None:
+        """Publish the reviewed content when its review item is approved.
+
+        Draft/in-review content stays hidden from learners until this runs.
+        Missing targets are tolerated (review queue items may reference content
+        that was removed or created elsewhere).
+        """
+        content_id = item.content_id
+        if item.item_type == ReviewItemType.COURSE:
+            row = await self._session.get(Course, content_id)
+            if row is not None:
+                row.status = ContentStatus.PUBLISHED
+        elif item.item_type == ReviewItemType.LESSON:
+            row_lesson = await self._session.get(Lesson, content_id)
+            if row_lesson is not None:
+                row_lesson.status = ContentStatus.PUBLISHED
+        elif item.item_type == ReviewItemType.PATH:
+            row_path = await self._session.get(LearningPath, content_id)
+            if row_path is not None:
+                row_path.status = ContentStatus.PUBLISHED
+        elif item.item_type == ReviewItemType.QUESTION:
+            row_question = await self._session.get(QuestionBank, content_id)
+            if row_question is not None:
+                row_question.status = QuestionStatus.REVIEWED
+        elif item.item_type == ReviewItemType.SCENARIO:
+            row_scenario = await self._session.get(ScenarioDefinition, content_id)
+            if row_scenario is not None:
+                row_scenario.status = ScenarioStatus.PUBLISHED
+        elif item.item_type == ReviewItemType.PLAYBOOK:
+            row_playbook = await self._session.get(IncidentPlaybook, content_id)
+            if row_playbook is not None:
+                row_playbook.active = True
 
     # ─── Platform analytics (aggregates only — no personal data) ────────
 

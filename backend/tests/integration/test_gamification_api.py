@@ -11,7 +11,7 @@ import uuid
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.db import get_session
@@ -19,6 +19,9 @@ from app.core.security import hash_password
 from app.main import create_app
 from app.models.company import Company
 from app.models.gamification import (
+    Badge,
+    Challenge,
+    Level,
     PointLedger,
 )
 from app.models.identity import User, UserStatus
@@ -65,12 +68,24 @@ async def auth_client(client: AsyncClient, session_factory):
             text(
                 "TRUNCATE point_ledger, user_badges, streaks, challenge_progress, "
                 "user_leaderboard_optouts, certificates, twin_evidence, "
-                "twin_snapshots, share_grants CASCADE"
+                "twin_snapshots, share_grants, lesson_progress, lessons, courses, "
+                "learning_paths, learning_path_items, assessment_results, "
+                "assessment_attempts, assessment_definitions CASCADE"
             )
         )
         await s.execute(UserAccount.__table__.delete())
         await s.execute(User.__table__.delete())
         await s.execute(Company.__table__.delete())
+        # Ensure platform-scoped gamification definitions exist (the suite may
+        # run against a freshly reset test database).
+        from scripts.seed_gamification import BADGES, CHALLENGES, LEVELS
+
+        if (await s.execute(select(func.count(Level.id)))).scalar_one() == 0:
+            s.add_all([Level(**lv) for lv in LEVELS])
+        if (await s.execute(select(func.count(Badge.id)))).scalar_one() == 0:
+            s.add_all([Badge(**b, active=True) for b in BADGES])
+        if (await s.execute(select(func.count(Challenge.id)))).scalar_one() == 0:
+            s.add_all([Challenge(**c, active=True) for c in CHALLENGES])
         await s.commit()
 
         company = Company(name="Gami Corp", slug="gami-corp", country="PK", timezone="Asia/Karachi")
@@ -100,6 +115,150 @@ async def auth_client(client: AsyncClient, session_factory):
                 status=UserStatus.ACTIVE,
             )
         )
+        # Eligibility data for certificate verification: two completed courses
+        # (one in a completed path), one unfinished course, and a passed exam.
+        from datetime import UTC, datetime
+
+        from app.models.assessment import (
+            AssessmentAttempt,
+            AssessmentDefinition,
+            AssessmentResult,
+            AssessmentType,
+            QuestionForm,
+            QuestionStatus,
+        )
+        from app.models.learning import (
+            ContentStatus,
+            Course,
+            LearningPath,
+            LearningPathItem,
+            Lesson,
+            LessonProgress,
+        )
+
+        now = datetime.now(UTC)
+        completed_scores = {"phishing-basics-cert": 85, "social-eng-basics-cert": 80}
+        courses: dict[str, Course] = {}
+        for title, slug, lesson_slug, score in (
+            ("Phishing Fundamentals", "phishing-fundamentals", "phishing-basics-cert", 85),
+            (
+                "Social Engineering Basics",
+                "social-engineering-basics",
+                "social-eng-basics-cert",
+                80,
+            ),
+        ):
+            course = Course(
+                id=uuid.uuid4(),
+                title=title,
+                slug=slug,
+                summary="s",
+                status=ContentStatus.PUBLISHED,
+                active=True,
+            )
+            s.add(course)
+            await s.flush()
+            lesson = Lesson(
+                id=uuid.uuid4(),
+                course_id=course.id,
+                title=f"{title} lesson",
+                slug=lesson_slug,
+                status=ContentStatus.PUBLISHED,
+                active=True,
+            )
+            s.add(lesson)
+            await s.flush()
+            s.add(
+                LessonProgress(
+                    id=uuid.uuid4(),
+                    owner_user_id=user_id,
+                    lesson_id=lesson.id,
+                    completed=True,
+                    completed_at=now,
+                    knowledge_check_passed=True,
+                    knowledge_check_score=completed_scores[lesson_slug],
+                )
+            )
+            courses[slug] = course
+
+        unfinished = Course(
+            id=uuid.uuid4(),
+            title="Unfinished Course",
+            slug="unfinished-course",
+            summary="s",
+            status=ContentStatus.PUBLISHED,
+            active=True,
+        )
+        s.add(unfinished)
+        await s.flush()
+        s.add(
+            Lesson(
+                id=uuid.uuid4(),
+                course_id=unfinished.id,
+                title="Unfinished lesson",
+                slug="unfinished-lesson",
+                status=ContentStatus.PUBLISHED,
+                active=True,
+            )
+        )
+
+        path = LearningPath(
+            id=uuid.uuid4(),
+            title="Security Awareness Path",
+            slug="security-awareness-path",
+            summary="s",
+            status=ContentStatus.PUBLISHED,
+            active=True,
+        )
+        s.add(path)
+        await s.flush()
+        s.add(
+            LearningPathItem(
+                id=uuid.uuid4(),
+                path_id=path.id,
+                course_id=courses["phishing-fundamentals"].id,
+                sort_order=0,
+            )
+        )
+
+        exam = AssessmentDefinition(
+            id=uuid.uuid4(),
+            name="Threat Detection Competency",
+            slug="threat-detection-competency",
+            type=AssessmentType.TOPIC,
+            description="d",
+            question_selection_rules_json={},
+            pass_mark=70,
+            status=QuestionStatus.REVIEWED,
+            active=True,
+        )
+        s.add(exam)
+        await s.flush()
+        attempt = AssessmentAttempt(
+            id=uuid.uuid4(),
+            owner_user_id=user_id,
+            assessment_id=exam.id,
+            question_ids_json=[],
+            form=QuestionForm.NONE,
+            started_at=now,
+            submitted_at=now,
+        )
+        s.add(attempt)
+        await s.flush()
+        s.add(
+            AssessmentResult(
+                id=uuid.uuid4(),
+                owner_user_id=user_id,
+                attempt_id=attempt.id,
+                assessment_id=exam.id,
+                score=90,
+                passed=True,
+                correct_count=9,
+                total_count=10,
+                computed_at=now,
+                is_best=True,
+            )
+        )
         await s.commit()
 
     async def _login(email: str) -> dict:
@@ -111,6 +270,22 @@ async def auth_client(client: AsyncClient, session_factory):
     client.headers.update(headers)
     yield client
     client.headers.pop("Authorization", None)
+    # Tear down rows created here so later suites' table clean-ups (which do
+    # not know about lesson progress / eligibility fixtures) stay FK-safe.
+    async with session_factory() as s:
+        await s.execute(
+            text(
+                "TRUNCATE point_ledger, user_badges, streaks, challenge_progress, "
+                "user_leaderboard_optouts, certificates, twin_evidence, "
+                "twin_snapshots, share_grants, lesson_progress, lessons, courses, "
+                "learning_paths, learning_path_items, assessment_results, "
+                "assessment_attempts, assessment_definitions CASCADE"
+            )
+        )
+        await s.execute(UserAccount.__table__.delete())
+        await s.execute(User.__table__.delete())
+        await s.execute(Company.__table__.delete())
+        await s.commit()
 
 
 @pytest.mark.integration
@@ -240,6 +415,68 @@ class TestCertificatesAPI:
         assert len(body["verification_code"]) > 10
         assert body["title"] == "Phishing Fundamentals"
 
+    async def test_certificate_criteria_are_server_derived_and_enforced(
+        self, auth_client: AsyncClient, app
+    ):
+        """Client-supplied criteria can never grant a certificate."""
+        # A course with an unfinished lesson is rejected despite claimed criteria.
+        resp = await auth_client.post(
+            "/api/v1/gamification/certificates",
+            json={
+                "type": "course",
+                "reference_title": "Unfinished Course",
+                "criteria": {"completed": True, "score": 100},
+            },
+        )
+        assert resp.status_code == 409
+
+        # Unknown course is rejected too.
+        resp = await auth_client.post(
+            "/api/v1/gamification/certificates",
+            json={
+                "type": "course",
+                "reference_title": "Made Up Course",
+                "criteria": {"completed": True, "score": 100},
+            },
+        )
+        assert resp.status_code == 409
+
+        # Completed course succeeds and stores the server-computed criteria
+        # (never the client's forged ones).
+        resp = await auth_client.post(
+            "/api/v1/gamification/certificates",
+            json={
+                "type": "course",
+                "reference_title": "Phishing Fundamentals",
+                "criteria": {"completed": True, "score": 100, "forged": True},
+            },
+        )
+        assert resp.status_code == 201
+        code = resp.json()["verification_code"]
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as pub:
+            vresp = await pub.get(f"/api/v1/verify/{code}")
+        criteria = vresp.json()["criteria"]["criteria"]
+        assert criteria["completed"] is True
+        assert criteria["score"] == 85
+        assert criteria["lessons_completed"] == 1
+        assert "forged" not in criteria
+
+    async def test_competency_certificate_requires_passed_assessment(
+        self, auth_client: AsyncClient
+    ):
+        # Passed exam -> issued.
+        resp = await auth_client.post(
+            "/api/v1/gamification/certificates",
+            json={"type": "competency", "reference_title": "Threat Detection Competency"},
+        )
+        assert resp.status_code == 201
+        # Baseline/unknown assessments cannot be certified.
+        resp = await auth_client.post(
+            "/api/v1/gamification/certificates",
+            json={"type": "competency", "reference_title": "No Such Assessment"},
+        )
+        assert resp.status_code == 409
+
     async def test_verify_certificate_public(
         self,
         auth_client: AsyncClient,
@@ -332,8 +569,7 @@ class TestCertificatesAPI:
             "/api/v1/gamification/certificates",
             json={
                 "type": "course",
-                "reference_title": "Intro Course",
-                "criteria": {"completed": True},
+                "reference_title": "Phishing Fundamentals",
             },
         )
         resp = await auth_client.get("/api/v1/gamification/badges")

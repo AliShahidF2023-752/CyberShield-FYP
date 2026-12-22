@@ -14,13 +14,17 @@ test.describe("Business onboarding & credential generation", () => {
     const adminEmail = `admin@${domain}`;
     const adminPw = "BizPass123!";
 
-    // 1. Product website loads with Sign in & Register business CTAs
+    // 1. Product website loads with Sign in & Register business CTAs.
+    // The landing page labels the organisation CTA "Business sign up"
+    // (footer) / "Book a walkthrough" (header); "Register your business" is
+    // the RegisterPage heading, not a link. Match the actual link text.
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: /Beyond Awareness\. Towards Cyber Resilience\./i }),
     ).toBeVisible();
-    await page.getByRole("link", { name: /Register your business/i }).first().click();
+    await page.getByRole("link", { name: /Business sign up/i }).first().click();
     await expect(page).toHaveURL(/\/register\?tab=organisation/);
+    await expect(page.getByRole("heading", { name: /Register your business/i })).toBeVisible();
 
     // 2. Register business with configuration
     await page.getByLabel("Company name").fill(`E2E Business ${suffix}`);

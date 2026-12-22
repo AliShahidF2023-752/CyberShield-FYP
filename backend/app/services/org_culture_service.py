@@ -27,7 +27,7 @@ from app.models.company_settings import CompanySettings
 from app.models.department import Department
 from app.models.identity import Membership, MembershipRole, MembershipStatus
 from app.models.learning import Enrollment
-from app.models.twin import TwinSnapshot
+from app.models.twin import TwinSnapshot, org_origin
 from app.risk.constants import READINESS_DISCLAIMER, readiness_label
 
 # Default k-anonymity threshold (spec tie-break 5).
@@ -44,6 +44,9 @@ class OrgCultureService:
     def __init__(self, session: AsyncSession, company_id: uuid.UUID) -> None:
         self._session = session
         self._company_id = company_id
+        # Org dashboards only aggregate snapshots computed from org-origin
+        # evidence for this company; personal-context data stays private.
+        self._origin = org_origin(company_id)
 
     # ─── helpers ────────────────────────────────────────────────────────
 
@@ -140,7 +143,8 @@ class OrgCultureService:
             return self._suppress(None, 0, await self._k_threshold())
         result = await self._session.execute(
             select(func.avg(TwinSnapshot.overall_index)).where(
-                TwinSnapshot.owner_user_id.in_(member_ids)
+                TwinSnapshot.owner_user_id.in_(member_ids),
+                TwinSnapshot.origin == self._origin,
             )
         )
         avg = result.scalar()
@@ -187,7 +191,8 @@ class OrgCultureService:
             return []
         result = await self._session.execute(
             select(TwinSnapshot.per_dimension_json).where(
-                TwinSnapshot.owner_user_id.in_(member_ids)
+                TwinSnapshot.owner_user_id.in_(member_ids),
+                TwinSnapshot.origin == self._origin,
             )
         )
         # Accumulate per-dimension scores.
@@ -236,7 +241,8 @@ class OrgCultureService:
         # Current.
         cur_result = await self._session.execute(
             select(func.avg(TwinSnapshot.overall_index)).where(
-                TwinSnapshot.owner_user_id.in_(member_ids)
+                TwinSnapshot.owner_user_id.in_(member_ids),
+                TwinSnapshot.origin == self._origin,
             )
         )
         cur = cur_result.scalar()

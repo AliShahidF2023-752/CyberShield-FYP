@@ -161,23 +161,42 @@ async def sync_identity_and_settings() -> None:
 
 
 async def ensure_twin_snapshots() -> None:
-    """Create initial TwinSnapshot rows for any user who has evidence but no snapshot."""
+    """Create initial TwinSnapshot rows per (user, origin) that has evidence.
+
+    Personal and org-context profiles are separate: each origin gets its own
+    scoped computation + snapshot, and an existing snapshot of one origin does
+    not suppress creating the other.
+    """
+    from app.models.twin import normalize_origin, org_origin
+
     async with async_session_factory() as session:
-        user_ids = (
-            (await session.execute(select(TwinEvidence.owner_user_id).distinct())).scalars().all()
-        )
+        pairs = (await session.execute(select(TwinEvidence.owner_user_id, TwinEvidence.origin).distinct())).all()
         created = 0
-        for uid in user_ids:
+        for uid, origin in pairs:
+            if origin == "org":
+                # Pre-migration rows: attribute via the owner's company.
+                company_id = (
+                    await session.execute(
+                        select(UserAccount.company_id).where(UserAccount.id == uid)
+                    )
+                ).scalar_one_or_none()
+                if company_id is None:
+                    continue
+                origin = org_origin(company_id)
+            else:
+                origin = normalize_origin(origin)
             existing = (
                 await session.execute(
-                    select(TwinSnapshot).where(TwinSnapshot.owner_user_id == uid).limit(1)
+                    select(TwinSnapshot)
+                    .where(TwinSnapshot.owner_user_id == uid, TwinSnapshot.origin == origin)
+                    .limit(1)
                 )
             ).scalar_one_or_none()
             if existing is not None:
                 continue
-            profile = await twin_service.compute_twin(session, uid)
+            profile = await twin_service.compute_twin(session, uid, origin=origin)
             await twin_service.record_snapshot(
-                session, uid, profile, reason="initial_seed_backfill"
+                session, uid, profile, reason="initial_seed_backfill", origin=origin
             )
             created += 1
         await session.commit()

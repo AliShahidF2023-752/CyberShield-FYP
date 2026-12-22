@@ -43,8 +43,11 @@ class PointsIn(BaseModel):
 class CertificateIn(BaseModel):
     type: CertificateType
     reference_title: str = Field(min_length=1, max_length=200)
-    criteria: dict
-    # The caller must assert the criteria are met; the service records them.
+    # Optional explicit target (course/path/assessment id). When omitted the
+    # title or slug is matched. Eligibility is always verified server-side.
+    reference_id: str | None = None
+    # Deprecated + ignored: client-supplied criteria never grant a certificate.
+    criteria: dict | None = None
     allow_public_name: bool = False
 
 
@@ -194,15 +197,28 @@ async def issue_certificate(
     user: UserAccount = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    import uuid as _uuid
+
     svc = await _service(session)
-    cert = await svc.issue_certificate(
-        user.id,
-        body.type,
-        None,
-        body.reference_title,
-        body.criteria,
-        allow_public_name=body.allow_public_name,
-    )
+    reference_id: _uuid.UUID | None = None
+    if body.reference_id:
+        try:
+            reference_id = _uuid.UUID(body.reference_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="reference_id must be a UUID",
+            ) from exc
+    try:
+        cert = await svc.issue_certificate(
+            user.id,
+            body.type,
+            body.reference_title,
+            reference_id,
+            allow_public_name=body.allow_public_name,
+        )
+    except GamificationError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     await session.commit()
     # Award the "first_certificate" badge on the first certificate.
     await svc.award_badge(user.id, "first_certificate")

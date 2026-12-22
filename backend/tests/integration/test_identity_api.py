@@ -58,18 +58,22 @@ async def client(app):
 async def clean_identity(session_factory):
     """Clear identity/org tables before each test (FK-safe order)."""
     from app.models.company import Company
-    from app.models.identity import Membership, ShareGrant, User
+    from app.models.identity import Membership, User
     from app.models.user_account import UserAccount
+    from sqlalchemy import text as _text
 
     async with session_factory() as s:
-        await s.execute(ShareGrant.__table__.delete())
+        # Clear every child row referencing user_accounts first, so the
+        # UserAccount delete below cannot trip an FK constraint.
+        from tests.conftest import USER_ACCOUNT_CHILD_TABLES
+
+        await s.execute(_text(f"TRUNCATE {', '.join(USER_ACCOUNT_CHILD_TABLES)} CASCADE"))
         await s.execute(Membership.__table__.delete())
         await s.execute(User.__table__.delete())
         # register_individual creates a shadow user_accounts row (same UUID,
         # company_id = NULL sentinel); clear it too or uq_user_company_email
         # collides on the next test that re-registers the same email.
         await s.execute(UserAccount.__table__.delete())
-        await s.execute(text("TRUNCATE share_grants CASCADE"))
         await s.execute(Company.__table__.delete())
         await s.commit()
     yield

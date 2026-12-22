@@ -7,20 +7,23 @@ computes a score and per-dimension breakdown, and updates item statistics.
 
 from __future__ import annotations
 
+import random
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.assessment import (
     AssessmentAttempt,
     AssessmentDefinition,
     AssessmentResult,
+    AssessmentType,
     AttemptAnswer,
     QuestionBank,
     QuestionForm,
     QuestionStatus,
+    QuestionType,
     ReassessmentSchedule,
 )
 from app.models.twin import TWIN_DIMENSIONS, EvidenceSource
@@ -29,6 +32,24 @@ from app.services.evidence import EvidenceService
 
 class AssessmentError(Exception):
     """Raised when an assessment operation cannot be completed."""
+
+
+# Fallback pass mark for non-baseline assessments that omit a usable threshold.
+DEFAULT_PASS_MARK = 70
+
+
+def is_passed(definition: AssessmentDefinition, score: int) -> bool:
+    """Pass/fail semantics, explicit per assessment type.
+
+    The baseline is a starting snapshot, not a pass/fail gate (always recorded
+    as passed, with pass_mark 0). Every other assessment must clear a real
+    positive pass mark; a missing/zero threshold falls back to DEFAULT_PASS_MARK
+    instead of auto-passing.
+    """
+    if definition.type == AssessmentType.BASELINE:
+        return True
+    threshold = definition.pass_mark if definition.pass_mark > 0 else DEFAULT_PASS_MARK
+    return score >= threshold
 
 
 async def get_assessment(session: AsyncSession, slug: str) -> AssessmentDefinition:
@@ -50,29 +71,47 @@ async def _pick_for_dimensions(
     per_dimension: int,
     form: QuestionForm,
 ) -> list[QuestionBank]:
-    """Select up to ``per_dimension`` questions for each dimension in order."""
+    """Select up to ``per_dimension`` reviewed questions for each dimension.
+
+    Study forms never mix parallel forms A and B: when a specific form is
+    requested the fallback is only unscoped (NONE) questions of the same
+    dimension. For the unscoped baseline/topic path (NONE) one parallel form is
+    chosen per dimension at random, and question order is randomised.
+    """
     base = select(QuestionBank).where(
         QuestionBank.active.is_(True),
         QuestionBank.status == QuestionStatus.REVIEWED,
+        # Regular dimension slots are knowledge questions; practical scenario
+        # items are appended only via the definition's scenario_items rule.
+        QuestionBank.type != QuestionType.SCENARIO_CHOICE,
     )
     picked: list[QuestionBank] = []
     chosen_ids: set[uuid.UUID] = set()
-    candidates = (form, QuestionForm.NONE, QuestionForm.A, QuestionForm.B)
 
     for dimension in dimensions:
+        if form == QuestionForm.NONE:
+            preferred = random.choice([QuestionForm.A, QuestionForm.B])
+            candidates = [
+                QuestionForm.NONE,
+                preferred,
+                QuestionForm.B if preferred == QuestionForm.A else QuestionForm.A,
+            ]
+        else:
+            candidates = [form, QuestionForm.NONE]
+
         chosen_for_dim: list[QuestionBank] = []
         seen_forms: set[QuestionForm] = set()
-        for preferred in candidates:
+        for preferred_form in candidates:
             if len(chosen_for_dim) >= per_dimension:
                 break
-            if preferred in seen_forms:
+            if preferred_form in seen_forms:
                 continue
-            seen_forms.add(preferred)
+            seen_forms.add(preferred_form)
             q_result = await session.execute(
                 base.where(
                     QuestionBank.twin_dimension == dimension,
-                    QuestionBank.form == preferred,
-                ).order_by(QuestionBank.id)
+                    QuestionBank.form == preferred_form,
+                ).order_by(func.random())
             )
             for row in q_result.scalars():
                 if row.id in chosen_ids:
@@ -85,34 +124,64 @@ async def _pick_for_dimensions(
     return picked
 
 
+async def _pick_scenario_items(
+    session: AsyncSession, count: int, form: QuestionForm
+) -> list[QuestionBank]:
+    """Pick up to ``count`` reviewed scenario_choice items (random order)."""
+    base = select(QuestionBank).where(
+        QuestionBank.active.is_(True),
+        QuestionBank.status == QuestionStatus.REVIEWED,
+        QuestionBank.type == QuestionType.SCENARIO_CHOICE,
+    )
+    if form != QuestionForm.NONE:
+        base = base.where(QuestionBank.form.in_([form, QuestionForm.NONE]))
+    result = await session.execute(base.order_by(func.random()).limit(count))
+    return list(result.scalars())
+
+
 async def select_questions(
     session: AsyncSession, definition: AssessmentDefinition, form: QuestionForm
 ) -> list[QuestionBank]:
     """Pick questions per the definition's selection rules, for the given form.
 
-    Rules: {"per_dimension": N} selects N questions per twin dimension (preferring
-    the requested form, falling back to NONE). Used by the baseline assessment.
+    Rules:
+    - {"per_dimension": N} selects N questions per twin dimension.
+    - {"dimensions": [...], "per_dimension": N} selects from a fixed list of
+      dimensions (topic exams).
+    - {"scenario_items": M} appends M practical scenario-choice items (baseline).
+    - anything else falls back to up to 26 random reviewed questions.
     """
     rules = definition.question_selection_rules_json or {}
     per_dimension = int(rules.get("per_dimension", 0))
+    scenario_items = int(rules.get("scenario_items", 0))
     # Topic exams (spec 5.2): a fixed list of dimensions, `per_dimension` each.
     dimensions_rule = rules.get("dimensions") or []
 
-    if dimensions_rule:
-        return await _pick_for_dimensions(session, list(dimensions_rule), per_dimension, form)
-
-    if per_dimension > 0 and definition.twin_dimensions_json:
-        return await _pick_for_dimensions(
+    picked: list[QuestionBank] = []
+    if dimensions_rule and per_dimension > 0:
+        picked = await _pick_for_dimensions(
+            session, list(dimensions_rule), per_dimension, form
+        )
+    elif per_dimension > 0 and definition.twin_dimensions_json:
+        picked = await _pick_for_dimensions(
             session, list(definition.twin_dimensions_json), per_dimension, form
         )
 
-    # Fallback: up to 26 random-ish questions (deterministic by id order).
-    base = select(QuestionBank).where(
-        QuestionBank.active.is_(True),
-        QuestionBank.status == QuestionStatus.REVIEWED,
-    )
-    result = await session.execute(base.order_by(QuestionBank.id).limit(26))
-    return list(result.scalars())
+    if scenario_items > 0:
+        picked.extend(await _pick_scenario_items(session, scenario_items, form))
+
+    if not picked:
+        # Fallback: up to 26 random questions.
+        base = select(QuestionBank).where(
+            QuestionBank.active.is_(True),
+            QuestionBank.status == QuestionStatus.REVIEWED,
+        )
+        result = await session.execute(base.order_by(func.random()).limit(26))
+        picked = list(result.scalars())
+
+    if form == QuestionForm.NONE:
+        random.shuffle(picked)
+    return picked
 
 
 async def start_attempt(
@@ -198,7 +267,7 @@ async def submit_attempt(
     attempt.submitted_at = now
 
     score = int(round(100 * correct_count / total_count)) if total_count else 0
-    passed = score >= definition.pass_mark if definition.pass_mark > 0 else True
+    passed = is_passed(definition, score)
 
     # Mark previous results for this user+assessment as not-best, then set this one.
     prev = await session.execute(

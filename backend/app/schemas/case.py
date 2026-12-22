@@ -5,7 +5,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.models.twin import normalize_origin
 
 
 class CaseCreateRequest(BaseModel):
@@ -17,6 +19,12 @@ class CaseCreateRequest(BaseModel):
     content: str = Field(..., description="The pasted/uploaded content (text only)")
     context: str = Field(default="personal", description="personal | org:<company_id>")
     summary: str | None = Field(default=None, max_length=300)
+
+    @field_validator("context")
+    @classmethod
+    def _validate_context(cls, value: str) -> str:
+        """Only ``personal`` or a canonical ``org:<uuid>`` are valid contexts."""
+        return normalize_origin(value)
 
 
 class CaseResponse(BaseModel):

@@ -28,10 +28,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.twin import (
+    PERSONAL_ORIGIN,
     TWIN_DIMENSIONS,
     EvidenceKind,
     TwinEvidence,
     TwinSnapshot,
+    normalize_origin,
 )
 
 CALC_VERSION = "twin-v1"
@@ -74,12 +76,34 @@ def _kind_score(items: list[tuple[float, int]]) -> float | None:
     return (weighted_sum + PRIOR_VALUE * PRIOR_WEIGHT) / (weight_sum + PRIOR_WEIGHT)
 
 
+def dimension_score_from_kinds(kind_scores: dict[str, float]) -> int:
+    """Combine observed per-kind scores into one dimension score (0-100).
+
+    The default kind weights are renormalised over the observed kinds only, so
+    a dimension backed only by knowledge is not dragged down by missing
+    behaviour/practice observations (those stay visible as ``kinds_missing``).
+    """
+    if not kind_scores:
+        return 50
+    num = sum(
+        score * DEFAULT_KIND_WEIGHTS[EvidenceKind(kind)] for kind, score in kind_scores.items()
+    )
+    den = sum(DEFAULT_KIND_WEIGHTS[EvidenceKind(kind)] for kind in kind_scores)
+    return int(round(num / den)) if den else 50
+
+
 async def compute_twin(
     session: AsyncSession,
     owner_user_id: uuid.UUID,
     now: datetime | None = None,
+    *,
+    origin: str = PERSONAL_ORIGIN,
 ) -> dict:
-    """Compute the current Twin profile for a user. Returns a snapshot dict.
+    """Compute the current Twin profile for a user + origin. Returns a snapshot dict.
+
+    ``origin`` is ``personal`` or ``org:<company_id>``. Only evidence recorded
+    in that origin is included, so org-context evidence never leaks into the
+    personal Twin (and vice versa).
 
     The dict carries per-dimension score/confidence/trend/evidence_count/kinds
     observed+missing/top_evidence, the overall index, and how many of the 13
@@ -87,10 +111,12 @@ async def compute_twin(
     index (it describes the submitted item, not the user).
     """
     now = now or datetime.now(UTC)
+    origin = normalize_origin(origin)
 
     result = await session.execute(
         select(TwinEvidence).where(
             TwinEvidence.owner_user_id == owner_user_id,
+            TwinEvidence.origin == origin,
             TwinEvidence.kind.in_(OBSERVED_KINDS),  # exclude verified_technical
         )
     )
@@ -145,12 +171,7 @@ async def compute_twin(
                 all_items.extend(items)
 
         # Dimension score = weighted mean of observed kinds, renormalised.
-        if kind_scores:
-            num = sum(kind_scores[k] * kind_weights[k] for k in kind_scores)
-            den = sum(kind_weights[k] for k in kind_weights)
-            dim_score = round(num / den) if den else 50
-        else:
-            dim_score = 50
+        dim_score = dimension_score_from_kinds(kind_scores)
 
         overall_scores.append(float(dim_score))
         per_dimension[dimension] = {
@@ -169,6 +190,7 @@ async def compute_twin(
 
     return {
         "calc_version": CALC_VERSION,
+        "origin": origin,
         "overall_index": overall_index,
         "per_dimension": per_dimension,
         "assessed_dimensions": assessed_count,
@@ -206,15 +228,19 @@ async def compute_trend(
     dimension: str,
     current_score: float | None,
     now: datetime,
+    *,
+    origin: str = PERSONAL_ORIGIN,
 ) -> float | None:
     """score now minus score ~30 days ago (null if no earlier snapshot)."""
     if current_score is None:
         return None
+    origin = normalize_origin(origin)
     cutoff = now - timedelta(days=30)
     result = await session.execute(
         select(TwinSnapshot)
         .where(
             TwinSnapshot.owner_user_id == owner_user_id,
+            TwinSnapshot.origin == origin,
             TwinSnapshot.taken_at <= cutoff,
         )
         .order_by(TwinSnapshot.taken_at.desc())
@@ -234,16 +260,25 @@ async def record_snapshot(
     owner_user_id: uuid.UUID,
     profile: dict,
     reason: str | None = None,
+    *,
+    origin: str | None = None,
 ) -> TwinSnapshot:
-    """Persist an append-only snapshot of a computed profile."""
-    # Fill trends using prior snapshots.
+    """Persist an append-only snapshot of a computed profile for its origin."""
+    # The origin comes from the caller, else from the computed profile, else
+    # personal. Trends are computed against prior snapshots of the same origin.
+    resolved_origin = normalize_origin(
+        origin if origin is not None else profile.get("origin", PERSONAL_ORIGIN)
+    )
     now = profile["computed_at"]
     for dim, data in profile["per_dimension"].items():
-        data["trend"] = await compute_trend(session, owner_user_id, dim, data.get("score"), now)
+        data["trend"] = await compute_trend(
+            session, owner_user_id, dim, data.get("score"), now, origin=resolved_origin
+        )
 
     snapshot = TwinSnapshot(
         id=uuid.uuid4(),
         owner_user_id=owner_user_id,
+        origin=resolved_origin,
         taken_at=now,
         calc_version=profile["calc_version"],
         overall_index=profile["overall_index"],

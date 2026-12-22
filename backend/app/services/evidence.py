@@ -16,9 +16,12 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.twin import (
+    PERSONAL_ORIGIN,
     EvidenceKind,
     EvidenceSource,
     TwinEvidence,
+    normalize_origin,
+    org_origin,
 )
 
 # Source-type -> evidence kind (Part 4.2 mapping rules).
@@ -70,7 +73,13 @@ class EvidenceService:
         calc_meta: dict | None = None,
         kind: EvidenceKind | None = None,
     ) -> TwinEvidence:
-        """Append one evidence row. `value` is clamped to 0-100."""
+        """Append one evidence row. `value` is clamped to 0-100.
+
+        ``origin`` must be ``personal`` or ``org:<company_id>``; it is stored in
+        canonical form. Any other value (including the legacy bare ``org``) is
+        rejected so org evidence can never leak into a personal Twin view.
+        """
+        origin = normalize_origin(origin)
         value = max(0, min(100, int(value)))
         if weight is None:
             weight = SOURCE_DEFAULTS.get(source_type, (1.0, 50))[0]
@@ -133,12 +142,21 @@ SAFE_EVENT_VALUES: dict[str, int] = {
 
 
 def legacy_event_to_evidence_kwargs(
-    event_type: str, risk_dimension: str | None, occurred_at: datetime
+    event_type: str,
+    risk_dimension: str | None,
+    occurred_at: datetime,
+    *,
+    company_id: uuid.UUID | None = None,
+    origin: str | None = None,
 ) -> list[dict]:
     """Convert one legacy security event into zero or more evidence-row kwargs.
 
     Returns a list because credential_hygiene splits across two dimensions
     (50% phishing_recognition + 50% password_security).
+
+    Legacy campaign/simulation events are organisation-context: callers pass
+    ``company_id`` (or an explicit canonical ``origin``) so the evidence is
+    scoped to ``org:<company_id>`` instead of the old unscoped ``"org"``.
     """
     # Determine value + whether this is a risky or safe event.
     if event_type in RISKY_EVENT_VALUES:
@@ -152,6 +170,20 @@ def legacy_event_to_evidence_kwargs(
     if not dims:
         return []
 
+    # Resolve the origin: an explicit origin wins, then company_id, then the
+    # personal default. A bare legacy "org" is only meaningful with a company.
+    if origin is not None:
+        if origin.strip() == "org":
+            if company_id is None:
+                raise ValueError("Legacy 'org' origin requires company_id")
+            resolved_origin = org_origin(company_id)
+        else:
+            resolved_origin = normalize_origin(origin)
+    elif company_id is not None:
+        resolved_origin = org_origin(company_id)
+    else:
+        resolved_origin = PERSONAL_ORIGIN
+
     kwargs_list = []
     for dim in dims:
         kwargs_list.append(
@@ -159,7 +191,7 @@ def legacy_event_to_evidence_kwargs(
                 "dimension": dim,
                 "source_type": EvidenceSource.LEGACY_RISK_EVENT,
                 "value": value,
-                "origin": "org",  # legacy events are org-context simulation events
+                "origin": resolved_origin,
                 "explanation": f"Legacy simulation event: {event_type}",
                 "occurred_at": occurred_at,
                 "calc_meta": {"legacy_event_type": event_type, "legacy_dimension": risk_dimension},

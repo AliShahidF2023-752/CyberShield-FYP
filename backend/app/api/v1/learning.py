@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -206,7 +206,11 @@ async def list_categories(
     result = await session.execute(select(LearningCategory).order_by(LearningCategory.sort_order))
     categories = list(result.scalars())
     course_counts: dict[uuid.UUID, int] = {}
-    cr = await session.execute(select(Course))
+    cr = await session.execute(
+        select(Course).where(
+            Course.active.is_(True), Course.status == ContentStatus.PUBLISHED
+        )
+    )
     for course in cr.scalars():
         if course.category_id is not None:
             course_counts[course.category_id] = course_counts.get(course.category_id, 0) + 1
@@ -251,14 +255,24 @@ async def get_course(
     _user: UserAccount = Depends(get_current_user),
 ) -> CourseDetail:
     cat_map = await _get_category_map(session)
-    result = await session.execute(select(Course).where(Course.slug == slug))
+    result = await session.execute(
+        select(Course).where(
+            Course.slug == slug,
+            Course.active.is_(True),
+            Course.status == ContentStatus.PUBLISHED,
+        )
+    )
     course = result.scalar_one_or_none()
     if course is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
 
     lr = await session.execute(
         select(Lesson)
-        .where(Lesson.course_id == course.id, Lesson.active.is_(True))
+        .where(
+            Lesson.course_id == course.id,
+            Lesson.active.is_(True),
+            Lesson.status == ContentStatus.PUBLISHED,
+        )
         .order_by(Lesson.sort_order)
     )
     lessons = [
@@ -283,7 +297,13 @@ async def get_lesson(
     session: AsyncSession = Depends(get_session),
     _user: UserAccount = Depends(get_current_user),
 ) -> LessonDetail:
-    result = await session.execute(select(Lesson).where(Lesson.slug == slug))
+    result = await session.execute(
+        select(Lesson).where(
+            Lesson.slug == slug,
+            Lesson.active.is_(True),
+            Lesson.status == ContentStatus.PUBLISHED,
+        )
+    )
     lesson = result.scalar_one_or_none()
     if lesson is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
@@ -343,7 +363,12 @@ async def list_paths(
     session: AsyncSession = Depends(get_session),
     _user: UserAccount = Depends(get_current_user),
 ) -> list[PathSummary]:
-    result = await session.execute(select(LearningPath).where(LearningPath.active.is_(True)))
+    result = await session.execute(
+        select(LearningPath).where(
+            LearningPath.active.is_(True),
+            LearningPath.status == ContentStatus.PUBLISHED,
+        )
+    )
     paths = list(result.scalars())
     item_counts: dict[uuid.UUID, int] = {}
     ir = await session.execute(select(LearningPathItem))
@@ -369,7 +394,13 @@ async def get_path(
     session: AsyncSession = Depends(get_session),
     _user: UserAccount = Depends(get_current_user),
 ) -> PathDetail:
-    result = await session.execute(select(LearningPath).where(LearningPath.slug == slug))
+    result = await session.execute(
+        select(LearningPath).where(
+            LearningPath.slug == slug,
+            LearningPath.active.is_(True),
+            LearningPath.status == ContentStatus.PUBLISHED,
+        )
+    )
     path = result.scalar_one_or_none()
     if path is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Path not found")
@@ -383,12 +414,24 @@ async def get_path(
     for item in ir.scalars():
         entry: dict = {"sort_order": item.sort_order}
         if item.course_id is not None:
-            cr = await session.execute(select(Course).where(Course.id == item.course_id))
+            cr = await session.execute(
+                select(Course).where(
+                    Course.id == item.course_id,
+                    Course.active.is_(True),
+                    Course.status == ContentStatus.PUBLISHED,
+                )
+            )
             course = cr.scalar_one_or_none()
             if course is not None:
                 entry["course"] = {"title": course.title, "slug": course.slug}
         if item.lesson_id is not None:
-            lr = await session.execute(select(Lesson).where(Lesson.id == item.lesson_id))
+            lr = await session.execute(
+                select(Lesson).where(
+                    Lesson.id == item.lesson_id,
+                    Lesson.active.is_(True),
+                    Lesson.status == ContentStatus.PUBLISHED,
+                )
+            )
             lesson = lr.scalar_one_or_none()
             if lesson is not None:
                 entry["lesson"] = {"title": lesson.title, "slug": lesson.slug}
@@ -417,7 +460,13 @@ async def update_lesson_progress(
     user: UserAccount = Depends(get_current_user),
 ) -> MyProgressOut:
     owner_id = user.id  # UserAccount.id is already a UUID
-    result = await session.execute(select(Lesson).where(Lesson.slug == slug))
+    result = await session.execute(
+        select(Lesson).where(
+            Lesson.slug == slug,
+            Lesson.active.is_(True),
+            Lesson.status == ContentStatus.PUBLISHED,
+        )
+    )
     lesson = result.scalar_one_or_none()
     if lesson is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
@@ -429,6 +478,45 @@ async def update_lesson_progress(
         )
     )
     progress = pr.scalar_one_or_none()
+
+    # Completion rules are enforced server-side: every block must have been
+    # viewed (the reported block position covers the lesson's last block) and
+    # any knowledge check must already have been passed by this user.
+    if body.completed:
+        last_block = (
+            await session.execute(
+                select(func.max(LessonBlock.sort_order)).where(
+                    LessonBlock.lesson_id == lesson.id
+                )
+            )
+        ).scalar()
+        if last_block is not None and body.last_block_sort_order < last_block:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="View all lesson blocks before completing this lesson",
+            )
+        check_row = (
+            await session.execute(
+                select(KnowledgeCheck).where(
+                    KnowledgeCheck.lesson_id == lesson.id,
+                    KnowledgeCheck.active.is_(True),
+                )
+            )
+        ).scalar_one_or_none()
+        if check_row is not None:
+            question_count = (
+                await session.execute(
+                    select(func.count(KnowledgeCheckQuestion.id)).where(
+                        KnowledgeCheckQuestion.check_id == check_row.id
+                    )
+                )
+            ).scalar_one()
+            if question_count > 0 and (progress is None or not progress.knowledge_check_passed):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Pass the knowledge check before completing this lesson",
+                )
+
     now = datetime.now(UTC)
     just_completed = False
     if progress is None:
@@ -483,7 +571,13 @@ async def submit_knowledge_check(
     user: UserAccount = Depends(get_current_user),
 ) -> KnowledgeCheckResultOut:
     """Server-side scoring of a lesson's knowledge check (Part 5.1 / 5.2)."""
-    result = await session.execute(select(Lesson).where(Lesson.slug == slug))
+    result = await session.execute(
+        select(Lesson).where(
+            Lesson.slug == slug,
+            Lesson.active.is_(True),
+            Lesson.status == ContentStatus.PUBLISHED,
+        )
+    )
     lesson = result.scalar_one_or_none()
     if lesson is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
@@ -536,23 +630,54 @@ async def submit_knowledge_check(
     score = int(round(100 * correct_count / total_count)) if total_count else 0
     passed = score >= check_row.pass_mark
 
-    # Record knowledge_check evidence (weight 0.5) via EvidenceService.
+    # Record the best score + pass state for this learner on their lesson
+    # progress row. Passing is what unlocks "mark complete" on the progress
+    # endpoint; evidence is written once, on the first passing submission, so
+    # retakes cannot be used to farm Twin evidence.
     now = datetime.now(UTC)
-    evidence_service = EvidenceService(session)
-    for dim in lesson.twin_dimensions_json or []:
-        if dim not in TWIN_DIMENSIONS:
-            continue
-        await evidence_service.record(
-            user.id,
-            dim,
-            EvidenceSource.KNOWLEDGE_CHECK,
-            score,
-            weight=0.5,
-            source_id=check_row.id,
-            explanation=f"Knowledge check ({lesson.title}): {correct_count}/{total_count}",
-            occurred_at=now,
-            calc_meta={"lesson_slug": lesson.slug, "passed": passed},
+    pr = await session.execute(
+        select(LessonProgress).where(
+            LessonProgress.owner_user_id == user.id,
+            LessonProgress.lesson_id == lesson.id,
         )
+    )
+    progress = pr.scalar_one_or_none()
+    if progress is None:
+        progress = LessonProgress(
+            id=uuid.uuid4(),
+            owner_user_id=user.id,
+            lesson_id=lesson.id,
+            started_version=lesson.version,
+            last_block_sort_order=0,
+            completed=False,
+            knowledge_check_passed=False,
+        )
+        session.add(progress)
+
+    if progress.knowledge_check_score is None or score > progress.knowledge_check_score:
+        progress.knowledge_check_score = score
+    first_pass = False
+    if passed and not progress.knowledge_check_passed:
+        progress.knowledge_check_passed = True
+        progress.knowledge_check_passed_at = now
+        first_pass = True
+
+    if first_pass:
+        evidence_service = EvidenceService(session)
+        for dim in lesson.twin_dimensions_json or []:
+            if dim not in TWIN_DIMENSIONS:
+                continue
+            await evidence_service.record(
+                user.id,
+                dim,
+                EvidenceSource.KNOWLEDGE_CHECK,
+                score,
+                weight=0.5,
+                source_id=check_row.id,
+                explanation=f"Knowledge check ({lesson.title}): {correct_count}/{total_count}",
+                occurred_at=now,
+                calc_meta={"lesson_slug": lesson.slug, "passed": True},
+            )
 
     await session.commit()
     return KnowledgeCheckResultOut(
@@ -579,7 +704,13 @@ async def enroll(
         )
 
     if body.course_slug is not None:
-        cr = await session.execute(select(Course).where(Course.slug == body.course_slug))
+        cr = await session.execute(
+            select(Course).where(
+                Course.slug == body.course_slug,
+                Course.active.is_(True),
+                Course.status == ContentStatus.PUBLISHED,
+            )
+        )
         course = cr.scalar_one_or_none()
         if course is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
@@ -601,7 +732,13 @@ async def enroll(
             )
 
     if body.path_slug is not None:
-        pr = await session.execute(select(LearningPath).where(LearningPath.slug == body.path_slug))
+        pr = await session.execute(
+            select(LearningPath).where(
+                LearningPath.slug == body.path_slug,
+                LearningPath.active.is_(True),
+                LearningPath.status == ContentStatus.PUBLISHED,
+            )
+        )
         path = pr.scalar_one_or_none()
         if path is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Path not found")

@@ -40,6 +40,23 @@ MODELS_TO_CLEAR = [
     SecurityEvent,
     URLScan,
     Campaign,
+    # Child tables referencing user_accounts must be cleared before
+    # UserAccount itself (FK order) — assessment/learning/incident tests
+    # leave progress/evidence rows behind.
+    __import__("app.models.learning", fromlist=["LessonProgress"]).LessonProgress,
+    __import__("app.models.learning", fromlist=["CourseProgress"]).CourseProgress,
+    __import__("app.models.learning", fromlist=["Enrollment"]).Enrollment,
+    __import__("app.models.twin", fromlist=["TwinEvidence"]).TwinEvidence,
+    __import__("app.models.twin", fromlist=["TwinSnapshot"]).TwinSnapshot,
+    # Assessment rows also reference user_accounts (assessment tests leave
+    # attempts/results behind).
+    __import__("app.models.assessment", fromlist=["AttemptAnswer"]).AttemptAnswer,
+    __import__("app.models.assessment", fromlist=["AssessmentResult"]).AssessmentResult,
+    __import__("app.models.assessment", fromlist=["ReassessmentSchedule"]).ReassessmentSchedule,
+    __import__("app.models.assessment", fromlist=["AssessmentAttempt"]).AssessmentAttempt,
+    # share_grants references both user_accounts and companies — clear it
+    # before either parent (incident tests leave share_grants behind).
+    __import__("app.models.identity", fromlist=["ShareGrant"]).ShareGrant,
     UserAccount,
     Employee,
     Department,

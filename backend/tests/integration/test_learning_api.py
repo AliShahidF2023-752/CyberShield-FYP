@@ -94,8 +94,8 @@ async def auth_client(client: AsyncClient, session_factory):
             LearningCategory.__table__,
         ):
             await s.execute(tbl.delete())
-        await s.execute(UserAccount.__table__.delete())
         await s.execute(text("TRUNCATE share_grants CASCADE"))
+        await s.execute(UserAccount.__table__.delete())
         await s.execute(Company.__table__.delete())
         await s.commit()
 
@@ -153,6 +153,11 @@ async def auth_client(client: AsyncClient, session_factory):
         s.add(
             LessonBlock(
                 id=_uid(), lesson_id=lesson.id, kind="TEXT", body_json={"text": "hi"}, sort_order=0
+            )
+        )
+        s.add(
+            LessonBlock(
+                id=_uid(), lesson_id=lesson.id, kind="TEXT", body_json={"text": "there"}, sort_order=1
             )
         )
         check = KnowledgeCheck(
@@ -253,24 +258,81 @@ async def test_paths(auth_client: AsyncClient) -> None:
     assert r.json()["item_count"] >= 1
 
 
+async def _pass_knowledge_check(client: AsyncClient) -> None:
+    lesson_resp = await client.get("/api/v1/learning/lessons/lesson-1")
+    assert lesson_resp.status_code == 200
+    qid = lesson_resp.json()["knowledge_check"]["questions"][0]["id"]
+    resp = await client.post(
+        "/api/v1/learning/lessons/lesson-1/knowledge-check",
+        json={"answers": {qid: "a"}},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["passed"] is True
+
+
 @pytest.mark.asyncio
 async def test_enroll_and_progress(auth_client: AsyncClient) -> None:
     r = await auth_client.post("/api/v1/learning/enroll", json={"course_slug": "course-intro"})
     assert r.status_code == 200
     assert r.json()["enrolled_courses"] == 1
 
+    await _pass_knowledge_check(auth_client)
     r = await auth_client.post(
         "/api/v1/learning/lessons/lesson-1/progress",
-        json={"last_block_sort_order": 0, "completed": True},
+        json={"last_block_sort_order": 1, "completed": True},
     )
     assert r.status_code == 200
     assert r.json()["lessons_completed"] == 1
 
 
 @pytest.mark.asyncio
+async def test_lesson_completion_requires_passed_knowledge_check(auth_client: AsyncClient) -> None:
+    """Completion is rejected until the knowledge check is passed."""
+    r = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/progress",
+        json={"last_block_sort_order": 1, "completed": True},
+    )
+    assert r.status_code == 409
+    assert "knowledge check" in r.json()["detail"].lower()
+
+    # A failed check does not unlock completion and writes no knowledge_check evidence.
+    lesson_resp = await auth_client.get("/api/v1/learning/lessons/lesson-1")
+    qid = lesson_resp.json()["knowledge_check"]["questions"][0]["id"]
+    wrong = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/knowledge-check",
+        json={"answers": {qid: "b"}},
+    )
+    assert wrong.status_code == 200
+    assert wrong.json()["passed"] is False
+    r = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/progress",
+        json={"last_block_sort_order": 1, "completed": True},
+    )
+    assert r.status_code == 409
+    r = await auth_client.get("/api/v1/learning/me/progress")
+    assert r.json()["lessons_completed"] == 0
+    ev = await auth_client.get("/api/v1/twin/evidence")
+    assert [e for e in ev.json() if e["source_type"] == "knowledge_check"] == []
+
+
+@pytest.mark.asyncio
+async def test_lesson_completion_requires_viewing_all_blocks(auth_client: AsyncClient) -> None:
+    await _pass_knowledge_check(auth_client)
+    # The lesson has blocks at sort_order 0 and 1; reporting only block 0 is rejected.
+    r = await auth_client.post(
+        "/api/v1/learning/lessons/lesson-1/progress",
+        json={"last_block_sort_order": 0, "completed": True},
+    )
+    assert r.status_code == 409
+    r = await auth_client.get("/api/v1/learning/me/progress")
+    assert r.json()["lessons_completed"] == 0
+
+
+@pytest.mark.asyncio
 async def test_lesson_completion_writes_twin_evidence(auth_client: AsyncClient) -> None:
     """Part 4.2/4.4: completing a lesson writes lesson_complete (knowledge)
     evidence for each tagged Twin dimension via the single EvidenceService path."""
+    await _pass_knowledge_check(auth_client)
     r = await auth_client.post(
         "/api/v1/learning/lessons/lesson-1/progress",
         json={"last_block_sort_order": 1, "completed": True},

@@ -61,3 +61,5 @@ frontend/dist/
 extension/dist/
 # Generated reports (not source)
 backend/data/reports/
+backend/.hypothesis/
+frontend/test-results/

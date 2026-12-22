@@ -23,6 +23,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -261,6 +262,15 @@ class LessonProgress(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     last_block_sort_order: Mapped[int] = mapped_column(SmallInteger, default=0)
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Server-side completion gate: the lesson's knowledge check must have been
+    # passed (when the lesson defines one) before completion is accepted.
+    knowledge_check_passed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    knowledge_check_score: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    knowledge_check_passed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class CourseProgress(Base, UUIDPrimaryKeyMixin, TimestampMixin):

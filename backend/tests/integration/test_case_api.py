@@ -328,3 +328,117 @@ class TestResilienceJourney:
             assert res["verdict"] != "Safe"
             journey = await auth_client.get(f"/api/v1/cases/{cid}")
             assert len(journey.json()["recommendations"]) >= 1
+
+    @pytest.mark.asyncio
+    async def test_case_context_is_validated_and_scoped(self, auth_client, session_factory):
+        """Context accepts only 'personal' or an org:<id> the owner belongs to,
+        and an org-context journey writes only org-origin Twin records."""
+        # Invalid formats are rejected by request validation.
+        for bad in ("org", "org:not-a-uuid", "global"):
+            r = await auth_client.post(
+                "/api/v1/cases",
+                json={"input_type": "sms", "content": BANKING_SMS, "context": bad},
+            )
+            assert r.status_code == 422, bad
+
+        # A syntactically valid org the owner is not a member of is rejected (400).
+        other_company = str(uuid.uuid4())
+        r = await auth_client.post(
+            "/api/v1/cases",
+            json={
+                "input_type": "sms",
+                "content": BANKING_SMS,
+                "context": f"org:{other_company}",
+            },
+        )
+        assert r.status_code == 400
+
+        # Add a real user + active membership for Jo's own company.
+        from app.models.identity import (
+            Membership,
+            MembershipRole,
+            MembershipStatus,
+            User,
+            UserStatus,
+        )
+
+        async with session_factory() as s:
+            row = (
+                await s.execute(
+                    text(
+                        "SELECT id, company_id FROM user_accounts "
+                        "WHERE email = 'jo@journey.example'"
+                    )
+                )
+            ).one()
+            uid, company_id = row[0], row[1]
+            s.add(
+                User(
+                    id=uid,
+                    email=f"jo-{uid}@journey.example",
+                    email_lower=f"jo-{uid}@journey.example",
+                    display_name="Jo",
+                    password_hash=hash_password(TEST_PW),
+                    status=UserStatus.ACTIVE,
+                )
+            )
+            await s.flush()
+            s.add(
+                Membership(
+                    id=uuid.uuid4(),
+                    user_id=uid,
+                    company_id=company_id,
+                    role=MembershipRole.EMPLOYEE,
+                    status=MembershipStatus.ACTIVE,
+                )
+            )
+            await s.commit()
+
+        org_context = f"org:{company_id}"
+        create = await auth_client.post(
+            "/api/v1/cases",
+            json={"input_type": "sms", "content": BANKING_SMS, "context": org_context},
+        )
+        assert create.status_code == 201
+        assert create.json()["context"] == org_context
+        case_id = create.json()["id"]
+
+        # Improve writes org-scoped evidence + org-scoped snapshot only.
+        await auth_client.post(f"/api/v1/cases/{case_id}/analyse")
+        improve = await auth_client.post(f"/api/v1/cases/{case_id}/improve")
+        assert improve.status_code == 200
+
+        async with session_factory() as s:
+            ev_origins = {
+                row[0]
+                for row in (
+                    await s.execute(
+                        text(
+                            "SELECT DISTINCT origin FROM twin_evidence "
+                            "WHERE source_type = 'RESILIENCE_CASE'"
+                        )
+                    )
+                ).all()
+            }
+            snap_origins = {
+                row[0]
+                for row in (
+                    await s.execute(
+                        text(
+                            "SELECT DISTINCT origin FROM twin_snapshots "
+                            "WHERE reason = 'resilience_case_completed'"
+                        )
+                    )
+                ).all()
+            }
+        assert ev_origins == {org_context}
+        assert snap_origins == {org_context}
+
+        # Remove the membership/user mirror so later suites' clean-ups are not
+        # blocked by the memberships foreign key.
+        async with session_factory() as s:
+            await s.execute(
+                text("DELETE FROM memberships WHERE user_id = :uid"), {"uid": uid}
+            )
+            await s.execute(text("DELETE FROM users WHERE id = :uid"), {"uid": uid})
+            await s.commit()

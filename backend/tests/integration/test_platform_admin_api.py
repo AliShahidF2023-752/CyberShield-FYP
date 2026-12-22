@@ -329,3 +329,104 @@ class TestPlatformAdminAPI:
             await s.execute(User.__table__.delete())
             await s.execute(Company.__table__.delete())
             await s.commit()
+
+    async def test_approval_publishes_content_and_drafts_stay_hidden(
+        self, super_client: AsyncClient, session_factory
+    ):
+        """Draft course/lesson/path are 404 until approved, then become public."""
+        from app.models.learning import ContentStatus, Course, LearningPath, Lesson
+
+        suffix = uuid.uuid4().hex[:8]
+        course_slug = f"draft-course-{suffix}"
+        lesson_slug = f"draft-lesson-{suffix}"
+        path_slug = f"draft-path-{suffix}"
+
+        async with session_factory() as s:
+            course = Course(
+                id=uuid.uuid4(),
+                title="Draft Course",
+                slug=course_slug,
+                summary="s",
+                status=ContentStatus.DRAFT,
+                active=True,
+            )
+            path = LearningPath(
+                id=uuid.uuid4(),
+                title="Draft Path",
+                slug=path_slug,
+                summary="s",
+                status=ContentStatus.DRAFT,
+                active=True,
+            )
+            s.add_all([course, path])
+            await s.flush()
+            lesson = Lesson(
+                id=uuid.uuid4(),
+                course_id=course.id,
+                title="Draft Lesson",
+                slug=lesson_slug,
+                status=ContentStatus.DRAFT,
+                active=True,
+            )
+            s.add(lesson)
+            await s.commit()
+            targets = [
+                ("course", str(course.id)),
+                ("lesson", str(lesson.id)),
+                ("path", str(path.id)),
+            ]
+
+        # Draft content is not readable by learners nor listed.
+        assert (await super_client.get(f"/api/v1/learning/courses/{course_slug}")).status_code == 404
+        assert (await super_client.get(f"/api/v1/learning/lessons/{lesson_slug}")).status_code == 404
+        assert (await super_client.get(f"/api/v1/learning/paths/{path_slug}")).status_code == 404
+        listed = [c["slug"] for c in (await super_client.get("/api/v1/learning/courses")).json()]
+        assert course_slug not in listed
+        paths = (await super_client.get("/api/v1/learning/paths")).json()
+        assert path_slug not in [p["slug"] for p in paths]
+
+        # Submit each for review, then approve -> publish.
+        for item_type, content_id in targets:
+            submit = await super_client.post(
+                "/api/v1/platform-admin/review-queue",
+                json={
+                    "item_type": item_type,
+                    "content_id": content_id,
+                    "title": f"Draft {item_type}",
+                },
+            )
+            assert submit.status_code == 201
+            item_id = submit.json()["id"]
+            approve = await super_client.post(
+                f"/api/v1/platform-admin/review-queue/{item_id}/review",
+                json={"status": "approved", "note": "ok"},
+            )
+            assert approve.status_code == 200
+
+        assert (await super_client.get(f"/api/v1/learning/courses/{course_slug}")).status_code == 200
+        assert (await super_client.get(f"/api/v1/learning/lessons/{lesson_slug}")).status_code == 200
+        assert (await super_client.get(f"/api/v1/learning/paths/{path_slug}")).status_code == 200
+        listed = [c["slug"] for c in (await super_client.get("/api/v1/learning/courses")).json()]
+        assert course_slug in listed
+        paths = (await super_client.get("/api/v1/learning/paths")).json()
+        assert path_slug in [p["slug"] for p in paths]
+
+        # Clean up the content this test created so later suites start clean.
+        async with session_factory() as s:
+            await s.execute(
+                text("DELETE FROM content_review_items WHERE content_id = ANY(:ids)"),
+                {"ids": [uuid.UUID(cid) for _, cid in targets]},
+            )
+            await s.execute(
+                text("DELETE FROM lessons WHERE slug = :lesson_slug"),
+                {"lesson_slug": lesson_slug},
+            )
+            await s.execute(
+                text("DELETE FROM learning_paths WHERE slug = :path_slug"),
+                {"path_slug": path_slug},
+            )
+            await s.execute(
+                text("DELETE FROM courses WHERE slug = :course_slug"),
+                {"course_slug": course_slug},
+            )
+            await s.commit()

@@ -29,7 +29,13 @@ from app.models.department import Department
 from app.models.employee import Employee
 from app.models.identity import User
 from app.models.training import AssignmentStatus, TrainingAssignment
-from app.models.twin import EvidenceSource, TwinEvidence, TwinSnapshot
+from app.models.twin import (
+    PERSONAL_ORIGIN,
+    EvidenceSource,
+    TwinEvidence,
+    TwinSnapshot,
+    org_origin,
+)
 from app.risk.constants import READINESS_DISCLAIMER, readiness_label
 
 # The three exact section headings required by the spec (N13).
@@ -83,7 +89,10 @@ class ReportingV2Service:
         snapshot = (
             await self.session.execute(
                 select(TwinSnapshot)
-                .where(TwinSnapshot.owner_user_id == user_id)
+                .where(
+                    TwinSnapshot.owner_user_id == user_id,
+                    TwinSnapshot.origin == PERSONAL_ORIGIN,
+                )
                 .order_by(TwinSnapshot.taken_at.desc())
                 .limit(1)
             )
@@ -180,6 +189,7 @@ class ReportingV2Service:
             await self.session.execute(
                 select(func.count(TwinEvidence.id)).where(
                     TwinEvidence.owner_user_id == user_id,
+                    TwinEvidence.origin == PERSONAL_ORIGIN,
                     TwinEvidence.source_type.in_(
                         [EvidenceSource.LESSON_COMPLETE, EvidenceSource.ASSESSMENT_ANSWER]
                     ),
@@ -221,6 +231,7 @@ class ReportingV2Service:
             await self.session.execute(
                 select(func.count(TwinEvidence.id)).where(
                     TwinEvidence.owner_user_id == user_id,
+                    TwinEvidence.origin == PERSONAL_ORIGIN,
                     TwinEvidence.source_type.in_([EvidenceSource.SCENARIO_DECISION]),
                 )
             )
@@ -330,7 +341,10 @@ class ReportingV2Service:
             snap = (
                 await self.session.execute(
                     select(TwinSnapshot)
-                    .where(TwinSnapshot.owner_user_id == emp.user_id)
+                    .where(
+                        TwinSnapshot.owner_user_id == emp.user_id,
+                        TwinSnapshot.origin == org_origin(company_id),
+                    )
                     .order_by(TwinSnapshot.taken_at.desc())
                     .limit(1)
                 )
@@ -367,7 +381,10 @@ class ReportingV2Service:
                 snap = (
                     await self.session.execute(
                         select(TwinSnapshot)
-                        .where(TwinSnapshot.owner_user_id == emp.user_id)
+                        .where(
+                            TwinSnapshot.owner_user_id == emp.user_id,
+                            TwinSnapshot.origin == org_origin(company_id),
+                        )
                         .order_by(TwinSnapshot.taken_at.desc())
                         .limit(1)
                     )
@@ -454,7 +471,10 @@ class ReportingV2Service:
             snap = (
                 await self.session.execute(
                     select(TwinSnapshot)
-                    .where(TwinSnapshot.owner_user_id == emp.user_id)
+                    .where(
+                        TwinSnapshot.owner_user_id == emp.user_id,
+                        TwinSnapshot.origin == org_origin(company_id),
+                    )
                     .order_by(TwinSnapshot.taken_at.desc())
                     .limit(1)
                 )

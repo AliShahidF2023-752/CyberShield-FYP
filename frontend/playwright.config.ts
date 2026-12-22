@@ -44,5 +44,15 @@ export default defineConfig({
       timeout: 30_000,
       reuseExistingServer: true,
     },
+    // Mailpit is a real dependency of the cybershield journey (delivery +
+    // simulation-header checks). Start it for the E2E run so those stages
+    // exercise real messages instead of silently skipping on ECONNREFUSED.
+    // Setup installs it via `brew install mailpit` (scripts/setup.sh).
+    {
+      command: "mailpit",
+      url: "http://localhost:8025/",
+      timeout: 30_000,
+      reuseExistingServer: true,
+    },
   ],
 });

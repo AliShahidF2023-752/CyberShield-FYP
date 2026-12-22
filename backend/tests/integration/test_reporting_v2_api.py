@@ -34,7 +34,7 @@ from app.models.training import (
     TrainingAssignment,
     TrainingModule,
 )
-from app.models.twin import TwinSnapshot
+from app.models.twin import TwinSnapshot, org_origin
 from app.models.user_account import UserAccount, UserRole
 from app.services.reporting_v2_service import (
     SECTION_LEARNING_PROGRESS,
@@ -194,21 +194,25 @@ class TestReportingV2API:
             )
             s.add(employee)
             await s.flush()
-            # Twin snapshot (readiness 72, two dimensions).
-            s.add(
-                TwinSnapshot(
-                    id=uuid.uuid4(),
-                    owner_user_id=emp_id,
-                    overall_index=72,
-                    per_dimension_json={
-                        "phishing_recognition": {"score": 80},
-                        "email_security": {"score": 40},
-                    },
-                    taken_at=datetime.now(UTC),
-                    calc_version="twin-v1",
-                    assessed_dimensions=2,
+            # Twin snapshots: org-context (for org reports) and personal (for
+            # the individual report). Both readiness 72, two dimensions.
+            dims = {
+                "phishing_recognition": {"score": 80},
+                "email_security": {"score": 40},
+            }
+            for origin in (org_origin(company.id), "personal"):
+                s.add(
+                    TwinSnapshot(
+                        id=uuid.uuid4(),
+                        owner_user_id=emp_id,
+                        origin=origin,
+                        overall_index=72,
+                        per_dimension_json=dims,
+                        taken_at=datetime.now(UTC),
+                        calc_version="twin-v1",
+                        assessed_dimensions=2,
+                    )
                 )
-            )
             # One completed + one outstanding training assignment.
             module = TrainingModule(
                 id=uuid.uuid4(),

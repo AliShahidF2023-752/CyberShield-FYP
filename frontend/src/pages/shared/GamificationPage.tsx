@@ -106,7 +106,6 @@ export default function GamificationPage() {
       const resp = await api.post("/gamification/certificates", {
         type: certType,
         reference_title: certTitle.trim(),
-        criteria: { completed: true, issued_via: "personal_request" },
         allow_public_name: allowPublic,
       });
       setIssuedCode(resp.data.verification_code);
@@ -278,6 +277,11 @@ export default function GamificationPage() {
           {/* Issue a certificate */}
           <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-5">
             <div className="mb-2 text-sm font-semibold">Request a certificate</div>
+            <p className="mb-3 text-xs text-[var(--muted-foreground)]">
+              Certificates are verified server-side. Enter the exact title (or slug) of a course
+              whose lessons you have completed, a learning path you have finished, or an assessment
+              you have passed.
+            </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <select
                 value={certType}

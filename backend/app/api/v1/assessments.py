@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -66,6 +66,12 @@ class SubmitRequest(BaseModel):
     """question_id -> chosen index (int) or indices (list for multi)."""
 
     answers: dict[str, object] = Field(default_factory=dict)
+
+
+class StartRequest(BaseModel):
+    """Optional study-mode form selection (A or B); defaults to unscoped."""
+
+    form: QuestionForm = QuestionForm.NONE
 
 
 class ResultOut(BaseModel):
@@ -129,18 +135,20 @@ async def list_assessments(
 @router.post("/{slug}/start", response_model=AttemptOut)
 async def start_assessment(
     slug: str,
+    body: StartRequest | None = Body(default=None),
     session: AsyncSession = Depends(get_session),
     user: UserAccount = Depends(get_current_user),
 ) -> AttemptOut:
     try:
         definition = await assessment_service.get_assessment(session, slug)
-        attempt = await assessment_service.start_attempt(
-            session, user.id, definition, QuestionForm.NONE
-        )
-        # Load the frozen questions (without answers).
+        form = body.form if body is not None else QuestionForm.NONE
+        attempt = await assessment_service.start_attempt(session, user.id, definition, form)
+        # Load the frozen questions (without answers), preserving the frozen
+        # randomised order chosen at attempt start.
         qids = [uuid.UUID(q) for q in attempt.question_ids_json]
         qresult = await session.execute(select(QuestionBank).where(QuestionBank.id.in_(qids)))
-        questions = list(qresult.scalars())
+        by_id = {q.id: q for q in qresult.scalars()}
+        questions = [by_id[qid] for qid in qids if qid in by_id]
         await session.commit()
     except AssessmentError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc

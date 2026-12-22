@@ -1,8 +1,10 @@
 """Seed the Assessment question bank + baseline assessment (direction update N3 — Part 5.2).
 
 Seeds >= 120 original questions (13 twin dimensions x >= 8), with parallel forms
-A/B for study mode, and a baseline assessment definition (26+ questions: 2 per
-dimension + 3 scenario items). Idempotent: skips if the bank already has questions.
+A/B for study mode, reviewed scenario-choice items, and a baseline assessment
+definition (26 questions: 2 per dimension + 3 scenario items). Idempotent: on
+re-run it keeps existing rows but adds missing scenario items and patches the
+baseline/topic definitions (selection rules, pass marks, dimensions).
 
 Run:  python -m scripts.seed_assessments
 """
@@ -12,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.db import async_session_factory
 from app.models.assessment import (
@@ -501,65 +503,184 @@ EXTRA_QUESTIONS: dict[str, list[tuple]] = {
 }
 
 
+# Reviewed mini practical scenario items used by the baseline ("scenario_items"
+# rule) and available to other definitions. Original fictional wording only.
+SCENARIO_QUESTIONS: list[tuple[str, list[str], int, str, int, str]] = [
+    (
+        "You get an SMS: 'Your parcel is held. Pay a small customs fee here: bit.ly/xy7'. "
+        "What is the safest action?",
+        [
+            "Do not use the link; check the delivery status in the courier's official app",
+            "Pay quickly so the parcel is released",
+            "Reply asking the courier to confirm the fee",
+            "Forward the link to a friend to test it",
+        ],
+        0,
+        "Unexpected fees with shortened links are a classic delivery-scam lure; verify via the official app.",
+        1,
+        "phishing_recognition",
+    ),
+    (
+        "A new online contact is friendly for two days, then asks you to send money to unlock an "
+        "inheritance they claim to have. What is this most likely to be?",
+        [
+            "A romance/advance-fee confidence scam",
+            "A genuine emergency",
+            "A normal banking check",
+            "A harmless role-play",
+        ],
+        0,
+        "Fast trust building followed by a money request is a confidence/advance-fee scam.",
+        2,
+        "social_engineering_awareness",
+    ),
+    (
+        "You receive an invoice from a known supplier with new bank details and a note saying "
+        "'our account changed — pay today'. What should you do?",
+        [
+            "Call the supplier on a number you already trust to verify the change",
+            "Approve the payment because the invoice looks right",
+            "Reply by email asking for confirmation and pay if they reply",
+            "Pay half now and half later",
+        ],
+        0,
+        "Supplier bank-detail changes are a common invoice-fraud pattern; verify out-of-band.",
+        2,
+        "financial_fraud_awareness",
+    ),
+    (
+        "A password reset email arrives for an account you use. You are not sure whether you "
+        "requested it. What is the safest response?",
+        [
+            "Go to the service directly and check your account; change the password if worried",
+            "Click the reset link and set a new password",
+            "Reply to the email with your old password",
+            "Ignore it forever",
+        ],
+        0,
+        "Never use an unexpected reset link; navigate to the service yourself.",
+        1,
+        "password_security",
+    ),
+    (
+        "A browser extension asks for permission to 'read and change all your data on all "
+        "websites'. What should you do before installing it?",
+        [
+            "Check whether the permission is needed; prefer a narrower, trusted extension",
+            "Always accept permissions to make it work",
+            "Install it from any file-sharing site",
+            "Disable your browser updates",
+        ],
+        0,
+        "Broad permissions can expose every site you visit; minimise extension access.",
+        2,
+        "browser_web_safety",
+    ),
+]
+
+
 async def seed_assessments() -> None:
     async with async_session_factory() as session:
-        existing = await session.execute(select(QuestionBank).limit(1))
-        if existing.scalars().first() is not None:
-            print("Question bank already seeded. Skipping.")
-            return
+        existing_stems = set(
+            (await session.execute(select(QuestionBank.stem))).scalars().all()
+        )
+        had_questions = bool(existing_stems)
+        total_added = 0
 
-        total = 0
         # Merge base + extra questions per dimension.
         all_questions: dict[str, list] = {d: list(QUESTIONS[d]) for d in DIMENSIONS}
         for dim, extra in EXTRA_QUESTIONS.items():
             all_questions[dim].extend(extra)
 
-        for dimension in DIMENSIONS:
-            questions = all_questions[dimension]
-            for idx, (stem, options, correct, explanation, difficulty) in enumerate(questions):
-                # Alternate forms A/B across questions for study-mode parallel forms.
-                form = QuestionForm.A if idx % 2 == 0 else QuestionForm.B
-                session.add(
-                    QuestionBank(
-                        id=uuid.uuid4(),
-                        stem=stem,
-                        type=QuestionType.SINGLE,
-                        options_json=options,
-                        correct_json={"index": correct},
-                        explanation=explanation,
-                        twin_dimension=dimension,
-                        difficulty=difficulty,
-                        form=form,
-                        status=QuestionStatus.REVIEWED,
-                        source=QuestionSource.AUTHORED,
-                        version=1,
-                        times_used=0,
-                        times_correct=0,
-                        active=True,
+        if not had_questions:
+            for dimension in DIMENSIONS:
+                questions = all_questions[dimension]
+                for idx, (stem, options, correct, explanation, difficulty) in enumerate(questions):
+                    # Alternate forms A/B across questions for study-mode parallel forms.
+                    form = QuestionForm.A if idx % 2 == 0 else QuestionForm.B
+                    session.add(
+                        QuestionBank(
+                            id=uuid.uuid4(),
+                            stem=stem,
+                            type=QuestionType.SINGLE,
+                            options_json=options,
+                            correct_json={"index": correct},
+                            explanation=explanation,
+                            twin_dimension=dimension,
+                            difficulty=difficulty,
+                            form=form,
+                            status=QuestionStatus.REVIEWED,
+                            source=QuestionSource.AUTHORED,
+                            version=1,
+                            times_used=0,
+                            times_correct=0,
+                            active=True,
+                        )
                     )
+                    total_added += 1
+
+        # Always ensure the practical scenario-choice items exist (single form).
+        for stem, options, correct, explanation, difficulty, dimension in SCENARIO_QUESTIONS:
+            if stem in existing_stems:
+                continue
+            session.add(
+                QuestionBank(
+                    id=uuid.uuid4(),
+                    stem=stem,
+                    type=QuestionType.SCENARIO_CHOICE,
+                    options_json=options,
+                    correct_json={"index": correct},
+                    explanation=explanation,
+                    twin_dimension=dimension,
+                    difficulty=difficulty,
+                    form=QuestionForm.NONE,
+                    status=QuestionStatus.REVIEWED,
+                    source=QuestionSource.AUTHORED,
+                    version=1,
+                    times_used=0,
+                    times_correct=0,
+                    active=True,
                 )
-                total += 1
+            )
+            total_added += 1
 
         # Baseline assessment definition (2 per dimension + 3 scenario items = 29).
-        session.add(
-            AssessmentDefinition(
-                id=uuid.uuid4(),
-                name="CyberShield Starting Snapshot",
-                slug="baseline-starting-snapshot",
-                type=AssessmentType.BASELINE,
-                description=(
-                    "A short questionnaire that gives a starting snapshot of your "
-                    "cyber-awareness. It is not a comprehensive evaluation of your "
-                    "capabilities; confidence is Low until more evidence exists."
-                ),
-                question_selection_rules_json={"per_dimension": 2, "scenario_items": 3},
-                time_limit_minutes=10,
-                pass_mark=0,  # baseline is not pass/fail
-                twin_dimensions_json=DIMENSIONS,
-                status=QuestionStatus.REVIEWED,
-                active=True,
+        baseline_rules = {"per_dimension": 2, "scenario_items": 3}
+        baseline = (
+            await session.execute(
+                select(AssessmentDefinition).where(
+                    AssessmentDefinition.slug == "baseline-starting-snapshot"
+                )
             )
-        )
+        ).scalar_one_or_none()
+        if baseline is None:
+            session.add(
+                AssessmentDefinition(
+                    id=uuid.uuid4(),
+                    name="CyberShield Starting Snapshot",
+                    slug="baseline-starting-snapshot",
+                    type=AssessmentType.BASELINE,
+                    description=(
+                        "A short questionnaire that gives a starting snapshot of your "
+                        "cyber-awareness. It is not a comprehensive evaluation of your "
+                        "capabilities; confidence is Low until more evidence exists."
+                    ),
+                    question_selection_rules_json=baseline_rules,
+                    time_limit_minutes=10,
+                    pass_mark=0,  # baseline is a starting snapshot, not pass/fail
+                    twin_dimensions_json=DIMENSIONS,
+                    status=QuestionStatus.REVIEWED,
+                    active=True,
+                )
+            )
+        else:
+            # Patch a previously seeded baseline so rules stay in sync.
+            baseline.question_selection_rules_json = baseline_rules
+            baseline.pass_mark = 0
+            baseline.twin_dimensions_json = DIMENSIONS
+            baseline.time_limit_minutes = 10
+            baseline.status = QuestionStatus.REVIEWED
+            baseline.active = True
 
         # Topic exams (spec 5.2): one per learning category, 4 questions each.
         # Category -> the twin dimensions that category targets (mirrors the
@@ -616,32 +737,61 @@ async def seed_assessments() -> None:
                  "cloud_account_security"],
             ),
         ]
-        for slug, name, dims in TOPIC_EXAMS:
-            session.add(
-                AssessmentDefinition(
-                    id=uuid.uuid4(),
-                    name=name,
-                    slug=slug,
-                    type=AssessmentType.TOPIC,
-                    description=(
-                        f"A short topic exam covering {name.lower()}. It measures your "
-                        "knowledge in this area; a score is not a technical security rating."
-                    ),
-                    question_selection_rules_json={"dimensions": dims, "per_dimension": 4},
-                    time_limit_minutes=8,
-                    pass_mark=70,
-                    twin_dimensions_json=dims,
-                    status=QuestionStatus.REVIEWED,
-                    active=True,
+        existing_defs = {
+            slug: d
+            for slug, d in (
+                await session.execute(
+                    select(AssessmentDefinition.slug, AssessmentDefinition)
                 )
+            ).all()
+        }
+        for slug, name, dims in TOPIC_EXAMS:
+            rules = {"dimensions": dims, "per_dimension": 4}
+            description = (
+                f"A short topic exam covering {name.lower()}. It measures your "
+                "knowledge in this area; a score is not a technical security rating."
             )
+            if slug not in existing_defs:
+                session.add(
+                    AssessmentDefinition(
+                        id=uuid.uuid4(),
+                        name=name,
+                        slug=slug,
+                        type=AssessmentType.TOPIC,
+                        description=description,
+                        question_selection_rules_json=rules,
+                        time_limit_minutes=8,
+                        pass_mark=70,
+                        twin_dimensions_json=dims,
+                        status=QuestionStatus.REVIEWED,
+                        active=True,
+                    )
+                )
+            else:
+                row = existing_defs[slug]
+                row.question_selection_rules_json = rules
+                row.pass_mark = 70
+                row.twin_dimensions_json = dims
+                row.status = QuestionStatus.REVIEWED
+                row.active = True
 
         await session.commit()
-        count = len(list((await session.execute(select(QuestionBank))).scalars()))
-        print(f"Question bank seeded: {count} questions across {len(DIMENSIONS)} dimensions.")
-        print("Baseline assessment definition created.")
-        print(f"Topic exams created: {len(TOPIC_EXAMS)}.")
-
+        count = (
+            await session.execute(select(func.count(QuestionBank.id)))
+        ).scalar_one()
+        scenario_count = (
+            await session.execute(
+                select(func.count(QuestionBank.id)).where(
+                    QuestionBank.type == QuestionType.SCENARIO_CHOICE
+                )
+            )
+        ).scalar_one()
+        verb = "seeded" if not had_questions else "patched"
+        print(
+            f"Question bank {verb}: {count} questions ({scenario_count} scenario items), "
+            f"+{total_added} new rows."
+        )
+        print("Baseline + topic assessment definitions ensured.")
 
 def main() -> None:
     asyncio.run(seed_assessments())

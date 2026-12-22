@@ -273,3 +273,139 @@ async def test_twin_dimension_detail(auth_client: AsyncClient) -> None:
 async def test_twin_unknown_dimension_404(auth_client: AsyncClient) -> None:
     r = await auth_client.get("/api/v1/twin/dimensions/not_a_dimension")
     assert r.status_code == 404
+
+
+# ── Origin scoping tests (personal vs org:<company_id>) ────────────────
+
+
+def test_origin_parser_and_legacy_adapter_are_scoped() -> None:
+    """Only personal or org:<uuid> are valid; the legacy adapter scopes by company."""
+    import pytest
+
+    from app.models.twin import normalize_origin, org_origin, parse_origin
+    from app.services.evidence import legacy_event_to_evidence_kwargs
+
+    company_id = uuid.uuid4()
+    canonical = org_origin(company_id)
+    assert normalize_origin("personal") == "personal"
+    assert normalize_origin(canonical) == canonical
+    assert parse_origin(canonical) == ("org", company_id)
+    for bad in ("org", "org:", "org:not-a-uuid", "global", ""):
+        with pytest.raises(ValueError):
+            normalize_origin(bad)
+
+    # Legacy simulation events are organisation-context when company-scoped.
+    kwargs = legacy_event_to_evidence_kwargs(
+        "clicked", "link_verification", datetime.now(UTC), company_id=company_id
+    )
+    assert kwargs and all(k["origin"] == canonical for k in kwargs)
+    # Without a company they default to personal, never the ambiguous "org".
+    personal_kwargs = legacy_event_to_evidence_kwargs(
+        "clicked", "link_verification", datetime.now(UTC)
+    )
+    assert personal_kwargs and all(k["origin"] == "personal" for k in personal_kwargs)
+    # A bare legacy "org" requires a company id.
+    with pytest.raises(ValueError):
+        legacy_event_to_evidence_kwargs(
+            "clicked", "link_verification", datetime.now(UTC), origin="org"
+        )
+    scoped_kwargs = legacy_event_to_evidence_kwargs(
+        "clicked", "link_verification", datetime.now(UTC), origin="org", company_id=company_id
+    )
+    assert scoped_kwargs and all(k["origin"] == canonical for k in scoped_kwargs)
+
+
+@pytest.mark.asyncio
+async def test_evidence_and_snapshots_are_isolated_by_origin(session_factory) -> None:
+    """Personal and org evidence/snapshots never leak into each other's Twin."""
+    import pytest
+
+    from app.models.twin import org_origin
+
+    async with session_factory() as s:
+        await s.execute(text("TRUNCATE twin_evidence, twin_snapshots CASCADE"))
+        await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
+        await s.execute(Company.__table__.delete())
+        await s.commit()
+
+        comp = Company(name="Origin Corp", slug="origin-corp", country="PK", timezone="Asia/Karachi")
+        s.add(comp)
+        await s.flush()
+        user = UserAccount(
+            company_id=comp.id,
+            role=UserRole.EMPLOYEE,
+            name="Origin User",
+            email="origin@origin.example",
+            password_hash=hash_password(TEST_PW),
+            active=True,
+        )
+        s.add(user)
+        await s.commit()
+        org = org_origin(comp.id)
+
+        svc = EvidenceService(s)
+        now = datetime.now(UTC)
+        # Invalid origins are rejected by the single write path.
+        with pytest.raises(ValueError):
+            await svc.record(user.id, "phishing_recognition", EvidenceSource.ASSESSMENT_ANSWER, 80, origin="org")
+        with pytest.raises(ValueError):
+            await twin_svc.compute_twin(s, user.id, origin="org")
+
+        # Same dimension, very different evidence values per origin.
+        await svc.record(
+            user.id, "phishing_recognition", EvidenceSource.ASSESSMENT_ANSWER, 20, origin="personal"
+        )
+        await svc.record(
+            user.id, "phishing_recognition", EvidenceSource.ASSESSMENT_ANSWER, 95, origin=org
+        )
+        await s.commit()
+
+        personal = await twin_svc.compute_twin(s, user.id, now=now, origin="personal")
+        org_profile = await twin_svc.compute_twin(s, user.id, now=now, origin=org)
+        assert personal["per_dimension"]["phishing_recognition"]["evidence_count"] == 1
+        assert org_profile["per_dimension"]["phishing_recognition"]["evidence_count"] == 1
+        assert personal["overall_index"] < 50 < org_profile["overall_index"]
+        assert personal["origin"] == "personal"
+        assert org_profile["origin"] == org
+
+        p_snap = await twin_svc.record_snapshot(
+            s, user.id, personal, reason="personal_snap", origin="personal"
+        )
+        o_snap = await twin_svc.record_snapshot(
+            s, user.id, org_profile, reason="org_snap", origin=org
+        )
+        await s.commit()
+        assert p_snap.origin == "personal"
+        assert o_snap.origin == org
+
+        # Latest snapshot per origin follows the origin filter.
+        from sqlalchemy import select
+
+        from app.models.twin import TwinSnapshot
+
+        latest_personal = (
+            await s.execute(
+                select(TwinSnapshot)
+                .where(TwinSnapshot.owner_user_id == user.id, TwinSnapshot.origin == "personal")
+                .order_by(TwinSnapshot.taken_at.desc())
+                .limit(1)
+            )
+        ).scalar_one()
+        latest_org = (
+            await s.execute(
+                select(TwinSnapshot)
+                .where(TwinSnapshot.owner_user_id == user.id, TwinSnapshot.origin == org)
+                .order_by(TwinSnapshot.taken_at.desc())
+                .limit(1)
+            )
+        ).scalar_one()
+        assert latest_personal.overall_index == personal["overall_index"]
+        assert latest_org.overall_index == org_profile["overall_index"]
+
+        # Cleanup.
+        await s.execute(text("TRUNCATE twin_evidence, twin_snapshots CASCADE"))
+        await s.execute(UserAccount.__table__.delete())
+        await s.execute(text("TRUNCATE share_grants CASCADE"))
+        await s.execute(Company.__table__.delete())
+        await s.commit()

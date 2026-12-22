@@ -89,8 +89,8 @@ async def auth_client(client: AsyncClient, session_factory):
             AssessmentDefinition.__table__,
         ):
             await s.execute(tbl.delete())
-        await s.execute(UserAccount.__table__.delete())
         await s.execute(text("TRUNCATE share_grants CASCADE"))
+        await s.execute(UserAccount.__table__.delete())
         await s.execute(Company.__table__.delete())
         await s.commit()
 
@@ -150,6 +150,27 @@ async def auth_client(client: AsyncClient, session_factory):
                         active=True,
                     )
                 )
+        # Two reviewed practical scenario-choice items (single unscoped form).
+        for idx, dim in enumerate(("phishing_recognition", "password_security")):
+            s.add(
+                QuestionBank(
+                    id=_uid(),
+                    stem=f"Scenario item {idx}",
+                    type=QuestionType.SCENARIO_CHOICE,
+                    options_json=["safe", "unsafe", "unsafe", "unsafe"],
+                    correct_json={"index": 0},
+                    explanation="Safe choice.",
+                    twin_dimension=dim,
+                    difficulty=2,
+                    form=QuestionForm.NONE,
+                    status=QuestionStatus.REVIEWED,
+                    source=QuestionSource.AUTHORED,
+                    version=1,
+                    times_used=0,
+                    times_correct=0,
+                    active=True,
+                )
+            )
         await s.commit()
 
     r = await client.post(
@@ -369,3 +390,77 @@ async def test_cannot_submit_another_users_attempt(
             json={"answers": answers},
         )
         assert r.status_code == 404
+
+
+def test_explicit_pass_mark_and_baseline_semantics() -> None:
+    """pass_mark 0 never auto-passes a pass/fail assessment; baseline is not pass/fail."""
+    from app.models.assessment import AssessmentDefinition, AssessmentType
+    from app.services.assessment import is_passed
+
+    baseline = AssessmentDefinition(
+        id=_uid(), name="B", slug="b", type=AssessmentType.BASELINE, pass_mark=0
+    )
+    topic = AssessmentDefinition(
+        id=_uid(), name="T", slug="t", type=AssessmentType.TOPIC, pass_mark=0
+    )
+    strict = AssessmentDefinition(
+        id=_uid(), name="S", slug="s", type=AssessmentType.TOPIC, pass_mark=80
+    )
+    assert is_passed(baseline, 0) is True
+    assert is_passed(topic, 69) is False  # falls back to the 70 default
+    assert is_passed(topic, 70) is True
+    assert is_passed(strict, 79) is False
+    assert is_passed(strict, 80) is True
+
+
+@pytest.mark.asyncio
+async def test_form_selection_keeps_parallel_forms_separate(session_factory) -> None:
+    """An explicit form A/B selection never mixes the other parallel form."""
+    from sqlalchemy import select
+
+    from app.models.assessment import AssessmentDefinition, QuestionForm, QuestionType
+    from app.services.assessment import select_questions
+
+    async with session_factory() as s:
+        definition = (
+            await s.execute(
+                select(AssessmentDefinition).where(AssessmentDefinition.slug == "test-baseline")
+            )
+        ).scalar_one()
+        definition.question_selection_rules_json = {"per_dimension": 5}
+        await s.flush()
+        for form in (QuestionForm.A, QuestionForm.B):
+            picked = await select_questions(s, definition, form)
+            assert picked
+            for q in picked:
+                assert q.type == QuestionType.SINGLE
+                assert q.form == form
+
+
+@pytest.mark.asyncio
+async def test_scenario_items_are_appended_once(session_factory) -> None:
+    """The baseline's scenario_items rule adds practical scenario questions."""
+    from sqlalchemy import select
+
+    from app.models.assessment import (
+        AssessmentDefinition,
+        QuestionForm,
+        QuestionType,
+    )
+    from app.services.assessment import select_questions
+
+    async with session_factory() as s:
+        definition = (
+            await s.execute(
+                select(AssessmentDefinition).where(AssessmentDefinition.slug == "test-baseline")
+            )
+        ).scalar_one()
+        definition.question_selection_rules_json = {"per_dimension": 1, "scenario_items": 2}
+        await s.flush()
+        picked = await select_questions(s, definition, QuestionForm.NONE)
+        assert len(picked) == 4
+        assert len({q.id for q in picked}) == 4  # no duplicates
+        scenario = [q for q in picked if q.type == QuestionType.SCENARIO_CHOICE]
+        assert len(scenario) == 2
+        singles = [q for q in picked if q.type == QuestionType.SINGLE]
+        assert len(singles) == 2

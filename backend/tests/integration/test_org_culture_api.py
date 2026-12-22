@@ -22,7 +22,7 @@ from app.models.company import Company
 from app.models.company_settings import CompanySettings
 from app.models.department import Department
 from app.models.identity import Membership, MembershipRole, MembershipStatus, User, UserStatus
-from app.models.twin import TwinSnapshot
+from app.models.twin import TwinSnapshot, org_origin
 from app.models.user_account import UserAccount, UserRole
 from app.risk.constants import READINESS_TIERS, readiness_label
 
@@ -207,6 +207,7 @@ class TestOrgCultureAPI:
                     TwinSnapshot(
                         id=uuid.uuid4(),
                         owner_user_id=uid,
+                        origin=org_origin(company.id),
                         overall_index=70,
                         per_dimension_json={},
                         taken_at=datetime.now(UTC),

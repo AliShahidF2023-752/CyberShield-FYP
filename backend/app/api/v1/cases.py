@@ -430,6 +430,10 @@ async def improve_case(
     # Map verdict/indicators to twin dimensions (deterministic mapping).
     targeted_dims = _map_case_to_dimensions(analysis_row.result_json if analysis_row else {})
 
+    from app.models.twin import normalize_origin
+
+    # Evidence + snapshots stay in the case's own origin (personal vs org:<id>).
+    origin = normalize_origin(case.context)
     evidence_service = EvidenceService(session)
     evidence_ids: list[uuid.UUID] = []
     for dim in targeted_dims:
@@ -439,6 +443,7 @@ async def improve_case(
             source_type=EvidenceSource.RESILIENCE_CASE,
             value=70,  # completing a journey = demonstrated improvement
             weight=1.0,
+            origin=origin,
             source_id=case.id,
             explanation="Completed a Threat-to-Resilience journey",
             kind=EvidenceKind.BEHAVIOUR,
@@ -447,18 +452,20 @@ async def improve_case(
 
     # Record the twin update linkage + take a new snapshot.
     service = CaseService(session)
-    before_profile = await twin_service.compute_twin(session, user.id)
+    before_profile = await twin_service.compute_twin(session, user.id, origin=origin)
     twin_update = await service.record_twin_update(
         case,
         evidence_ids,
         what_changed={"targeted_dimensions": targeted_dims},
     )
 
-    # Recompute + snapshot AFTER the evidence write.
-    after_profile = await twin_service.compute_twin(session, user.id)
+    # Recompute + snapshot AFTER the evidence write (same origin).
+    after_profile = await twin_service.compute_twin(session, user.id, origin=origin)
     from app.services.twin import record_snapshot
 
-    await record_snapshot(session, user.id, after_profile, reason="resilience_case_completed")
+    await record_snapshot(
+        session, user.id, after_profile, reason="resilience_case_completed", origin=origin
+    )
 
     # Advance through any remaining intermediate stages to IMPROVE, then CLOSED.
     # The journey is resumable (Part 6.1): a user may reach the Improve decision

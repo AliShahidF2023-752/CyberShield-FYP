@@ -22,9 +22,11 @@ import hashlib
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import encrypt_url
+from app.models.identity import Membership, MembershipStatus
 from app.models.resilience import (
     CASE_INPUT_TYPES,
     CaseActor,
@@ -39,6 +41,7 @@ from app.models.resilience import (
     CaseTwinUpdate,
     ResilienceCase,
 )
+from app.models.twin import normalize_origin, origin_company_id
 
 # Max content size for a submitted artifact (Part 6.1: validate size/type).
 # 256 KiB is generous for an email/SMS/URL paste; never open attachments.
@@ -114,6 +117,28 @@ class CaseService:
                 f"(max {MAX_CONTENT_BYTES})"
             )
 
+    async def validate_context(self, owner_user_id: uuid.UUID, context: str) -> str:
+        """Validate a case context and return its canonical form.
+
+        Raises ValueError on an invalid context or when the owner is not an
+        active member of the referenced organisation.
+        """
+        canonical = normalize_origin(context)
+        company_id = origin_company_id(canonical)
+        if company_id is not None:
+            result = await self._session.execute(
+                select(Membership.id).where(
+                    Membership.user_id == owner_user_id,
+                    Membership.company_id == company_id,
+                    Membership.status == MembershipStatus.ACTIVE,
+                )
+            )
+            if result.scalar_one_or_none() is None:
+                raise ValueError(
+                    "Organisation context requires an active membership of that organisation"
+                )
+        return canonical
+
     async def create_case(
         self,
         owner_user_id: uuid.UUID,
@@ -126,9 +151,12 @@ class CaseService:
         """DISCOVER: create a case, store the artifact ENCRYPTED, log the step.
 
         The raw content is NEVER stored plaintext — only AES-256-GCM ciphertext,
-        a SHA-256 hash, and a truncated redacted preview.
+        a SHA-256 hash, and a truncated redacted preview. ``context`` is
+        validated server-side: ``personal`` or ``org:<company_id>`` where the
+        owner has an active membership of that company.
         """
         self.validate_input(input_type, content)
+        context = await self.validate_context(owner_user_id, context)
 
         case = ResilienceCase(
             id=uuid.uuid4(),

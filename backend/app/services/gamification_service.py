@@ -9,8 +9,10 @@ Points (N-7: reward demonstrated learning/improvement, NOT speed/volume):
 - Badges are awarded by key (idempotent).
 
 Certificates (5.5):
-- issue_certificate() only when the stored criteria are met (the caller passes
-  the criteria; this service verifies them against the user's actual data).
+- issue_certificate() only when the stored criteria are met. Qualifying
+  criteria are derived server-side from the learner's real completions
+  (completed lessons/courses/paths, passed assessments); client-supplied
+  criteria are never trusted.
 - verification_code is a random 128-bit URL-safe string.
 - Public verification by code shows valid/revoked + title + date, and the holder's
   name ONLY if the holder allowed public display.
@@ -28,9 +30,17 @@ import secrets
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func, select
+import json
+
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.assessment import (
+    AssessmentDefinition,
+    AssessmentResult,
+    AssessmentType,
+    QuestionStatus,
+)
 from app.models.gamification import (
     Badge,
     Certificate,
@@ -42,6 +52,14 @@ from app.models.gamification import (
     PointReason,
     Streak,
     UserBadge,
+)
+from app.models.learning import (
+    ContentStatus,
+    Course,
+    LearningPath,
+    LearningPathItem,
+    Lesson,
+    LessonProgress,
 )
 
 # N-7: daily cap on points (rewards improvement, not volume).
@@ -349,25 +367,54 @@ class CertificateService:
         self,
         owner_user_id: uuid.UUID,
         cert_type: CertificateType,
-        reference_id: uuid.UUID | None,
         reference_title: str,
-        criteria: dict,
+        reference_id: uuid.UUID | None = None,
+        *,
         allow_public_name: bool = False,
     ) -> Certificate:
-        """Issue a certificate. The caller is responsible for confirming the
-        criteria are met; this service records them + generates the code/hash.
+        """Verify eligibility server-side and issue a certificate.
+
+        The caller never supplies qualifying criteria: for a course/path every
+        published lesson must be completed by this user, and for a competency
+        the user must hold a passed result on the named assessment. Raises
+        ``GamificationError`` when the requested certificate is not earned.
         """
+        title = (reference_title or "").strip()
+        if not title:
+            raise GamificationError("A certificate title is required")
+
+        if cert_type == CertificateType.COURSE:
+            course = await self._resolve_course(owner_user_id, title, reference_id)
+            resolved_title = course.title
+            resolved_id: uuid.UUID | None = course.id
+            criteria = await self._course_criteria(owner_user_id, course)
+        elif cert_type == CertificateType.PATH:
+            path = await self._resolve_path(owner_user_id, title, reference_id)
+            resolved_title = path.title
+            resolved_id = path.id
+            criteria = await self._path_criteria(owner_user_id, path)
+        elif cert_type == CertificateType.COMPETENCY:
+            definition = await self._resolve_assessment(title, reference_id)
+            resolved_title = definition.name
+            resolved_id = definition.id
+            criteria = await self._competency_criteria(owner_user_id, definition)
+        else:  # pragma: no cover - enum is exhaustive
+            raise GamificationError("Unsupported certificate type")
+
         code = self._generate_verification_code()
         criteria_json = {"criteria": criteria}
-        content = f"{owner_user_id}:{cert_type.value}:{reference_title}:{criteria}"
+        content = (
+            f"{owner_user_id}:{cert_type.value}:{resolved_title}:"
+            f"{json.dumps(criteria, sort_keys=True)}"
+        )
         content_hash = hashlib.sha256(content.encode()).hexdigest()
 
         cert = Certificate(
             id=uuid.uuid4(),
             owner_user_id=owner_user_id,
             type=cert_type,
-            reference_id=reference_id,
-            reference_title=reference_title,
+            reference_id=resolved_id,
+            reference_title=resolved_title,
             criteria_json=criteria_json,
             issued_at=datetime.now(UTC),
             verification_code=code,
@@ -377,6 +424,224 @@ class CertificateService:
         self._session.add(cert)
         await self._session.flush()
         return cert
+
+    async def _resolve_course(
+        self, owner_user_id: uuid.UUID, title: str, reference_id: uuid.UUID | None
+    ) -> Course:
+        del owner_user_id  # course catalogue is platform-scoped
+        base = select(Course).where(
+            Course.active.is_(True), Course.status == ContentStatus.PUBLISHED
+        )
+        if reference_id is not None:
+            row = (await self._session.execute(base.where(Course.id == reference_id))).scalar_one_or_none()
+        else:
+            lowered = title.lower()
+            row = (
+                await self._session.execute(
+                    base.where(
+                        or_(func.lower(Course.title) == lowered, func.lower(Course.slug) == lowered)
+                    )
+                )
+            ).scalars().first()
+        if row is None:
+            raise GamificationError(
+                "No published course matches that title, so a certificate cannot be issued"
+            )
+        return row
+
+    async def _resolve_path(
+        self, owner_user_id: uuid.UUID, title: str, reference_id: uuid.UUID | None
+    ) -> LearningPath:
+        del owner_user_id
+        base = select(LearningPath).where(
+            LearningPath.active.is_(True), LearningPath.status == ContentStatus.PUBLISHED
+        )
+        if reference_id is not None:
+            row = (await self._session.execute(base.where(LearningPath.id == reference_id))).scalar_one_or_none()
+        else:
+            lowered = title.lower()
+            row = (
+                await self._session.execute(
+                    base.where(
+                        or_(
+                            func.lower(LearningPath.title) == lowered,
+                            func.lower(LearningPath.slug) == lowered,
+                        )
+                    )
+                )
+            ).scalars().first()
+        if row is None:
+            raise GamificationError(
+                "No published learning path matches that title, so a certificate cannot be issued"
+            )
+        return row
+
+    async def _resolve_assessment(
+        self, title: str, reference_id: uuid.UUID | None
+    ) -> AssessmentDefinition:
+        base = select(AssessmentDefinition).where(
+            AssessmentDefinition.active.is_(True),
+            AssessmentDefinition.status == QuestionStatus.REVIEWED,
+            AssessmentDefinition.type != AssessmentType.BASELINE,
+            AssessmentDefinition.pass_mark > 0,
+        )
+        if reference_id is not None:
+            row = (
+                await self._session.execute(base.where(AssessmentDefinition.id == reference_id))
+            ).scalar_one_or_none()
+        else:
+            lowered = title.lower()
+            row = (
+                await self._session.execute(
+                    base.where(
+                        or_(
+                            func.lower(AssessmentDefinition.name) == lowered,
+                            func.lower(AssessmentDefinition.slug) == lowered,
+                        )
+                    )
+                )
+            ).scalars().first()
+        if row is None:
+            raise GamificationError(
+                "No pass/fail assessment matches that title, so a competency certificate "
+                "cannot be issued"
+            )
+        return row
+
+    async def _lesson_completion_map(
+        self, owner_user_id: uuid.UUID, lesson_ids: list[uuid.UUID]
+    ) -> dict[uuid.UUID, LessonProgress]:
+        if not lesson_ids:
+            return {}
+        rows = await self._session.execute(
+            select(LessonProgress).where(
+                LessonProgress.owner_user_id == owner_user_id,
+                LessonProgress.lesson_id.in_(lesson_ids),
+                LessonProgress.completed.is_(True),
+            )
+        )
+        return {row.lesson_id: row for row in rows.scalars().all()}
+
+    async def _course_criteria(self, owner_user_id: uuid.UUID, course: Course) -> dict:
+        lessons = (
+            (
+                await self._session.execute(
+                    select(Lesson).where(
+                        Lesson.course_id == course.id,
+                        Lesson.active.is_(True),
+                        Lesson.status == ContentStatus.PUBLISHED,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        lesson_ids = [lesson.id for lesson in lessons]
+        if not lesson_ids:
+            raise GamificationError("This course has no published lessons to certify")
+        progress = await self._lesson_completion_map(owner_user_id, lesson_ids)
+        if len(progress) != len(lesson_ids):
+            raise GamificationError(
+                "Complete every lesson in this course before requesting its certificate"
+            )
+        scores = [
+            row.knowledge_check_score
+            for row in progress.values()
+            if row.knowledge_check_score is not None
+        ]
+        score = int(round(sum(scores) / len(scores))) if scores else None
+        criteria: dict = {
+            "completed": True,
+            "course_slug": course.slug,
+            "lessons_completed": len(progress),
+            "lessons_total": len(lesson_ids),
+        }
+        if score is not None:
+            criteria["score"] = score
+        return criteria
+
+    async def _path_criteria(self, owner_user_id: uuid.UUID, path: LearningPath) -> dict:
+        items = (
+            (
+                await self._session.execute(
+                    select(LearningPathItem)
+                    .where(LearningPathItem.path_id == path.id)
+                    .order_by(LearningPathItem.sort_order)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not items:
+            raise GamificationError("This learning path has no content to certify")
+
+        scores: list[int] = []
+        for item in items:
+            if item.course_id is not None:
+                course = (
+                    await self._session.execute(
+                        select(Course).where(
+                            Course.id == item.course_id,
+                            Course.active.is_(True),
+                            Course.status == ContentStatus.PUBLISHED,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if course is None:
+                    raise GamificationError("Complete this learning path before requesting its certificate")
+                try:
+                    course_criteria = await self._course_criteria(owner_user_id, course)
+                except GamificationError as exc:
+                    raise GamificationError(
+                        "Complete every course in this learning path before requesting its certificate"
+                    ) from exc
+                if course_criteria.get("score") is not None:
+                    scores.append(int(course_criteria["score"]))
+            if item.lesson_id is not None:
+                progress = await self._lesson_completion_map(owner_user_id, [item.lesson_id])
+                if item.lesson_id not in progress:
+                    raise GamificationError(
+                        "Complete every lesson in this learning path before requesting its certificate"
+                    )
+                score = progress[item.lesson_id].knowledge_check_score
+                if score is not None:
+                    scores.append(score)
+
+        criteria: dict = {
+            "completed": True,
+            "path_slug": path.slug,
+            "items_completed": len(items),
+        }
+        if scores:
+            criteria["score"] = int(round(sum(scores) / len(scores)))
+        return criteria
+
+    async def _competency_criteria(
+        self, owner_user_id: uuid.UUID, definition: AssessmentDefinition
+    ) -> dict:
+        result = (
+            await self._session.execute(
+                select(AssessmentResult)
+                .where(
+                    AssessmentResult.owner_user_id == owner_user_id,
+                    AssessmentResult.assessment_id == definition.id,
+                )
+                .order_by(AssessmentResult.score.desc(), AssessmentResult.computed_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if result is None:
+            raise GamificationError("Pass this assessment before requesting a competency certificate")
+        if not result.passed or result.score < definition.pass_mark:
+            raise GamificationError(
+                f"Competency certificates require a passing score of {definition.pass_mark}"
+            )
+        return {
+            "passed": True,
+            "score": result.score,
+            "pass_mark": definition.pass_mark,
+            "assessment_slug": definition.slug,
+        }
 
     async def verify_certificate(self, code: str) -> dict:
         """Public verification by code. Shows valid/revoked + title + date, and

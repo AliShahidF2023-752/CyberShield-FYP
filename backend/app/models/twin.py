@@ -34,6 +34,50 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.common import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
+PERSONAL_ORIGIN = "personal"
+
+
+def org_origin(company_id: uuid.UUID) -> str:
+    """Canonical origin string for organisation-context evidence/snapshots."""
+    return f"org:{company_id}"
+
+
+def parse_origin(origin: str | None) -> tuple[str, uuid.UUID | None]:
+    """Parse and validate ``personal`` or ``org:<company_id>``.
+
+    Raises ValueError for legacy/ambiguous values such as a bare ``org``.
+    """
+    if not isinstance(origin, str):
+        raise ValueError("Invalid origin: expected 'personal' or 'org:<company_id>'")
+    value = origin.strip()
+    if value == PERSONAL_ORIGIN:
+        return ("personal", None)
+    if value.startswith("org:"):
+        raw = value[4:].strip()
+        try:
+            company_id = uuid.UUID(raw)
+        except (ValueError, AttributeError, TypeError) as exc:
+            raise ValueError(
+                "Invalid origin: expected 'personal' or 'org:<company_id>'"
+            ) from exc
+        return ("org", company_id)
+    raise ValueError("Invalid origin: expected 'personal' or 'org:<company_id>'")
+
+
+def normalize_origin(origin: str | None) -> str:
+    """Return the canonical origin string, rejecting invalid values."""
+    kind, company_id = parse_origin(origin)
+    if kind == "org" and company_id is not None:
+        return org_origin(company_id)
+    return PERSONAL_ORIGIN
+
+
+def origin_company_id(origin: str) -> uuid.UUID | None:
+    """The company id for an org origin, else None."""
+    kind, company_id = parse_origin(origin)
+    return company_id if kind == "org" else None
+
+
 # The 13 Twin dimensions (Part 4.1), in order.
 TWIN_DIMENSIONS: list[str] = [
     "phishing_recognition",
@@ -117,6 +161,11 @@ class TwinSnapshot(Base, UUIDPrimaryKeyMixin):
         ForeignKey("user_accounts.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
+    )
+    # "personal" or "org:<company_id>" — snapshots are computed per origin so
+    # org-context data never leaks into the personal Twin (and vice versa).
+    origin: Mapped[str] = mapped_column(
+        String(64), nullable=False, default=PERSONAL_ORIGIN, server_default=PERSONAL_ORIGIN
     )
     taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     calc_version: Mapped[str] = mapped_column(String(32), nullable=False, default="twin-v1")

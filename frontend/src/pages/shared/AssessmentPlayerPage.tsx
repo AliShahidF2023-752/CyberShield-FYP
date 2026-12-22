@@ -59,6 +59,10 @@ export default function AssessmentPlayerPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Parallel forms A/B (study mode): each form draws its own reviewed bank
+  // questions; default NONE draws from both. The choice is recorded with the
+  // attempt so A/B equivalence can be measured.
+  const [form, setForm] = useState<"A" | "B">("A");
 
   // Load the assessment summary + start an attempt.
   useEffect(() => {
@@ -66,7 +70,7 @@ export default function AssessmentPlayerPage() {
       try {
         const s = await api.get<AssessmentSummary>(`/assessments/${slug}`);
         setSummary(s.data);
-        const a = await api.post<Attempt>(`/assessments/${slug}/start`);
+        const a = await api.post<Attempt>(`/assessments/${slug}/start`, { form });
         setAttempt(a.data);
         setPhase("answering");
       } catch (e) {
@@ -75,7 +79,7 @@ export default function AssessmentPlayerPage() {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
+  }, [slug, form]);
 
   async function submit() {
     if (!attempt || busy) return;
@@ -169,6 +173,26 @@ export default function AssessmentPlayerPage() {
     <div className="mx-auto max-w-2xl p-6">
       <h1 className="text-2xl font-semibold text-navy">{summary.name}</h1>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">{summary.description}</p>
+      {/* Parallel forms A/B: switching restarts the attempt with that form's
+          question set (study mode equivalence). */}
+      <div className="mt-4 flex items-center gap-2 text-sm">
+        <span className="text-[var(--muted-foreground)]">Form:</span>
+        {(["A", "B"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => setForm(f)}
+            aria-pressed={form === f}
+            className={`rounded border px-3 py-1 font-medium ${
+              form === f
+                ? "border-navy bg-navy text-white"
+                : "border-border text-foreground"
+            }`}
+          >
+            Form {f}
+          </button>
+        ))}
+      </div>
       {summary.type === "baseline" && (
         <p className="mt-2 rounded bg-canvas p-3 text-xs text-[var(--muted-foreground)]">
           This is a starting snapshot from a short questionnaire — not a comprehensive evaluation of
