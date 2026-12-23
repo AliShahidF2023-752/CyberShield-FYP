@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 interface JourneyStage {
@@ -49,6 +49,149 @@ function Icon({ name, className = "" }: { name: string; className?: string }) {
 
 function SectionLabel({ children }: { children: string }) {
   return <p className="cs-eyebrow flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-[#5eead4]"><span className="h-px w-6 bg-current" aria-hidden="true" />{children}</p>;
+}
+
+interface Ripple {
+  x: number;
+  y: number;
+  age: number;
+}
+
+function FingerField() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const surface = canvas?.parentElement;
+    if (!canvas || !surface) return;
+
+    const context = canvas.getContext("2d");
+    if (!context) return;
+
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const pointer = { x: 0.52, y: 0.53 };
+    const target = { x: 0.52, y: 0.53 };
+    const ripples: Ripple[] = [];
+    let width = 0;
+    let height = 0;
+    let pixelRatio = 1;
+    let animationFrame = 0;
+    let lastTime = performance.now();
+    let hasPointer = false;
+
+    const resize = () => {
+      const rect = surface.getBoundingClientRect();
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(width * pixelRatio);
+      canvas.height = Math.floor(height * pixelRatio);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    };
+
+    const setPointer = (event: PointerEvent) => {
+      const rect = surface.getBoundingClientRect();
+      target.x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      target.y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      hasPointer = true;
+    };
+
+    const handlePointerMove = (event: PointerEvent) => setPointer(event);
+    const handlePointerDown = (event: PointerEvent) => {
+      setPointer(event);
+      ripples.push({ x: target.x, y: target.y, age: 0 });
+      if (ripples.length > 5) ripples.shift();
+    };
+    const handlePointerLeave = () => { hasPointer = false; };
+
+    const draw = (time: number) => {
+      const delta = Math.min(40, time - lastTime);
+      lastTime = time;
+      if (!hasPointer && !reducedMotion) {
+        target.x = 0.5 + Math.sin(time * 0.00018) * 0.16;
+        target.y = 0.52 + Math.cos(time * 0.00015) * 0.12;
+      }
+      pointer.x += (target.x - pointer.x) * (reducedMotion ? 1 : 0.075);
+      pointer.y += (target.y - pointer.y) * (reducedMotion ? 1 : 0.075);
+
+      context.clearRect(0, 0, width, height);
+      context.lineCap = "round";
+      const spacing = width < 640 ? 15 : 19;
+      const centerX = pointer.x * width;
+      const centerY = pointer.y * height;
+      const phase = reducedMotion ? 0 : time * 0.0016;
+
+      for (let y = -spacing; y < height + spacing; y += spacing) {
+        for (let x = -spacing; x < width + spacing; x += spacing) {
+          const dx = x - centerX;
+          const dy = y - centerY;
+          const distance = Math.hypot(dx, dy) + 0.001;
+          const normalizedX = dx / distance;
+          const normalizedY = dy / distance;
+          const influence = Math.exp(-distance / (width < 640 ? 190 : 280));
+          const wave = Math.sin(distance * 0.075 - phase * 2.4);
+          const radialShift = wave * influence * 22;
+          const swirl = influence * (0.34 + wave * 0.08);
+          const drawX = x + normalizedX * radialShift;
+          const drawY = y + normalizedY * radialShift;
+          const angle = Math.atan2(dy, dx) + Math.PI / 2 + swirl;
+          const ringBrightness = Math.max(0, Math.sin(distance * 0.075 - phase * 2.4) * 0.5 + 0.5);
+          const brightness = Math.min(1, 0.1 + influence * 0.58 + ringBrightness * 0.26);
+          const length = 3.2 + brightness * (width < 640 ? 3.8 : 5.6);
+          const opacity = 0.035 + brightness * 0.62;
+          const green = Math.max(0, Math.min(1, influence * 1.3 + (x / width) * 0.12));
+          const red = Math.round(148 + (1 - green) * 100);
+          const greenChannel = Math.round(164 + green * 70);
+          const blue = Math.round(196 + green * 35);
+
+          context.strokeStyle = `rgba(${red}, ${greenChannel}, ${blue}, ${opacity})`;
+          context.lineWidth = 1.15 + influence * 0.5;
+          context.beginPath();
+          context.moveTo(drawX - Math.cos(angle) * length, drawY - Math.sin(angle) * length);
+          context.lineTo(drawX + Math.cos(angle) * length, drawY + Math.sin(angle) * length);
+          context.stroke();
+        }
+      }
+
+      for (let index = ripples.length - 1; index >= 0; index -= 1) {
+        const ripple = ripples[index];
+        ripple.age += delta / 1700;
+        if (ripple.age >= 1) {
+          ripples.splice(index, 1);
+          continue;
+        }
+        const radius = ripple.age * Math.min(width, height) * 0.62;
+        context.setLineDash([3, 12]);
+        context.lineWidth = 1.2;
+        context.strokeStyle = `rgba(94, 234, 212, ${(1 - ripple.age) * 0.28})`;
+        context.beginPath();
+        context.arc(ripple.x * width, ripple.y * height, radius, 0, Math.PI * 2);
+        context.stroke();
+        context.setLineDash([]);
+      }
+
+      if (!reducedMotion) animationFrame = window.requestAnimationFrame(draw);
+    };
+
+    resize();
+    surface.addEventListener("pointermove", handlePointerMove, { passive: true });
+    surface.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    surface.addEventListener("pointerleave", handlePointerLeave, { passive: true });
+    window.addEventListener("resize", resize);
+    draw(performance.now());
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      surface.removeEventListener("pointermove", handlePointerMove);
+      surface.removeEventListener("pointerdown", handlePointerDown);
+      surface.removeEventListener("pointerleave", handlePointerLeave);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="cs-finger-field" aria-hidden="true" />;
 }
 
 function LandingPage() {
@@ -118,7 +261,7 @@ function LandingPage() {
       <div className="cs-scroll-progress" aria-hidden="true"><span style={{ width: `${scrollProgress}%` }} /></div>
 
       <main>
-        <section className="cs-hero relative overflow-hidden border-b border-white/[0.08]"><div className="cs-grid-glow pointer-events-none absolute inset-0" aria-hidden="true" /><div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-[#2dd4bf]/10 blur-[120px]" aria-hidden="true" /><div className="pointer-events-none absolute right-0 top-24 h-[32rem] w-[32rem] rounded-full bg-[#818cf8]/10 blur-[140px]" aria-hidden="true" />
+        <section className="cs-hero relative overflow-hidden border-b border-white/[0.08]"><div className="cs-grid-glow pointer-events-none absolute inset-0" aria-hidden="true" /><FingerField /><div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-[#2dd4bf]/10 blur-[120px]" aria-hidden="true" /><div className="pointer-events-none absolute right-0 top-24 h-[32rem] w-[32rem] rounded-full bg-[#818cf8]/10 blur-[140px]" aria-hidden="true" />
           <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-12 lg:px-10 lg:py-28">
             <div className="lg:col-span-6"><div className="cs-hero-in inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/25 bg-[#2dd4bf]/[0.08] px-3 py-1.5 font-mono text-[10px] font-medium tracking-wide text-[#99f6e4]" style={delayStyle(0)}><span className="cs-live-dot h-1.5 w-1.5 rounded-full bg-[#5eead4]" aria-hidden="true" />BEYOND AWARENESS · CYBER RESILIENCE PLATFORM</div><h1 className="cs-hero-in mt-7 max-w-2xl text-5xl font-bold leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-[5.4rem]" style={delayStyle(80)}>Beyond awareness. <span className="cs-gradient-text">Towards cyber resilience.</span></h1><p className="cs-hero-in mt-7 max-w-xl text-base leading-7 text-slate-400 sm:text-lg" style={delayStyle(160)}>Attacks are inevitable. Make your team unshakeable. CyberShield turns every suspicious moment into a six-stage resilience loop for individuals and organisations.</p><div className="cs-hero-in mt-8 flex flex-wrap items-center gap-3" style={delayStyle(240)}><Link to="/register?tab=organisation" className="cs-button-primary inline-flex items-center rounded-lg px-5 py-3 text-sm font-bold">Book executive demo <Icon name="arrow_forward" className="ml-2 text-[18px]" /></Link><a href="#engine" className="inline-flex items-center rounded-lg border border-white/15 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-[#2dd4bf]/50 hover:bg-white/[0.07]">Try live engine <Icon name="play_arrow" className="ml-2 text-[18px] text-[#5eead4]" /></a></div><div className="cs-hero-in mt-12 grid max-w-xl grid-cols-3 gap-4 border-t border-white/10 pt-6" style={delayStyle(320)}><div><div className="font-mono text-2xl font-bold text-[#5eead4]">13</div><div className="mt-1 text-[11px] text-slate-500">Twin dimensions</div></div><div><div className="font-mono text-2xl font-bold text-[#818cf8]">100%</div><div className="mt-1 text-[11px] text-slate-500">Local AI processing</div></div><div><div className="font-mono text-2xl font-bold text-[#f5b747]">11</div><div className="mt-1 text-[11px] text-slate-500">Guided playbooks</div></div></div></div>
             <div id="engine" className="cs-hero-in relative lg:col-span-6" style={delayStyle(180)}><div className="cs-engine-card relative overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0d1017]/90 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.45)] sm:p-6"><div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#2dd4bf] to-transparent opacity-80" aria-hidden="true" /><div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2dd4bf]/10 text-[#5eead4]"><Icon name="radar" className="text-[18px]" /></span><div><p className="text-xs font-bold text-white">Threat-to-Resilience Engine</p><p className="font-mono text-[9px] text-slate-500">LIVE SIMULATION · LOCAL MODEL</p></div></div><button type="button" aria-pressed={motionPaused} onClick={() => setMotionPaused((paused) => !paused)} className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-[10px] text-slate-400 transition-colors hover:border-[#2dd4bf]/40 hover:text-white"><Icon name={motionPaused ? "play_arrow" : "pause"} className="mr-1 align-middle text-[13px]" />{motionPaused ? "Play" : "Pause"}</button></div><div className="mt-5 grid grid-cols-3 gap-1.5 sm:grid-cols-6">{JOURNEY_STAGES.map((stage, index) => <button type="button" key={stage.key} aria-pressed={index === activeStageIndex} onClick={() => { setActiveStageIndex(index); setMotionPaused(true); }} className={`rounded-md px-1 py-2 font-mono text-[9px] transition-all ${index === activeStageIndex ? "bg-[#2dd4bf] font-bold text-[#061015] shadow-[0_0_18px_rgba(45,212,191,0.28)]" : index < activeStageIndex ? "bg-[#2dd4bf]/10 text-[#5eead4]" : "bg-white/[0.04] text-slate-500 hover:bg-white/[0.08] hover:text-slate-300"}`}><span className="block text-[8px] opacity-70">0{index + 1}</span>{stage.label}</button>)}</div><div key={currentStage.key} className="cs-stage-swap mt-5 rounded-xl border border-white/[0.08] bg-[#141824] p-5"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#2dd4bf]/10 text-[#5eead4]"><Icon name={currentStage.icon} className="text-[21px]" /></span><div className="min-w-0"><p className="font-mono text-[10px] font-bold tracking-wide text-[#5eead4]">0{activeStageIndex + 1} · {currentStage.label.toUpperCase()}</p><h2 className="mt-1.5 text-base font-bold text-white">{currentStage.headline}</h2><p className="mt-1.5 text-sm leading-6 text-slate-400">{currentStage.detail}</p></div></div><div className="mt-5 rounded-lg border border-white/[0.08] bg-[#0d1017] p-3.5"><div className="flex items-center justify-between gap-3 text-[10px]"><span className="font-mono text-slate-500">ILLUSTRATIVE TWIN SNAPSHOT</span><span className="font-mono font-bold text-[#5eead4]">{currentStage.score}/100 · DEVELOPING</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#818cf8] to-[#2dd4bf] transition-[width] duration-700" style={{ width: `${currentStage.score}%` }} /></div></div></div><div className="mt-4 flex items-center justify-between gap-4 font-mono text-[10px] text-slate-500"><span>Every verdict starts an improvement journey.</span><Link to="/register" className="shrink-0 text-[#5eead4] hover:underline">Open engine <Icon name="arrow_forward" className="align-middle text-[13px]" /></Link></div></div></div>
