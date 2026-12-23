@@ -126,15 +126,15 @@ function FingerField() {
       pointer.y += (target.y - pointer.y) * (reducedMotion ? 1 : 0.075);
 
       context.clearRect(0, 0, width, height);
-      const spacing = width < 640 ? 7 : 10;
+      const spacing = width < 640 ? 5.5 : 8;
       const centerX = pointer.x * width;
       const centerY = pointer.y * height;
       const fieldCenterX = width * 0.5;
-      const fieldCenterY = height * 0.39;
+      const fieldCenterY = width < 640 ? Math.min(270, height * 0.29) : Math.min(360, height * 0.34);
       const phase = reducedMotion ? 0 : time * 0.0014;
-      const radius = Math.min(width * 0.54, height * 0.68);
-      const top = height * 0.04;
-      const bottom = height * 0.86;
+      const radius = Math.min(width * 0.48, height * 0.42);
+      const top = Math.max(0, fieldCenterY - radius * 0.86);
+      const bottom = Math.min(height, fieldCenterY + radius * 0.92);
       const lineBuckets = Array.from({ length: 7 }, () => new Path2D());
 
       for (let y = -spacing; y < height + spacing; y += spacing) {
@@ -155,10 +155,11 @@ function FingerField() {
           if (mask < 0.01) continue;
 
           const centerEnvelope = Math.exp(-centerDistance / (width < 640 ? 190 : 285));
-          const fingerEnvelope = Math.exp(-pointerDistance / (width < 640 ? 132 : 205));
+          const fingerEnvelope = Math.exp(-pointerDistance / (width < 640 ? 106 : 150));
           const grain = noise(Math.round(x / spacing), Math.round(y / spacing));
           const centerPhase = centerDistance * 0.18 - phase * 1.5 + (grain - 0.5) * 0.45;
           const fingerPhase = pointerDistance * 0.17 - phase * 2.7;
+          const fingerCrest = Math.pow(Math.max(0, Math.sin(fingerPhase) * 0.5 + 0.5), 2.4);
           let centerWaveX = Math.cos(centerPhase) * centerEnvelope;
           let centerWaveY = Math.sin(centerPhase) * centerEnvelope;
           let fingerWaveX = Math.cos(fingerPhase) * fingerEnvelope;
@@ -179,11 +180,12 @@ function FingerField() {
               touchWaveY += (rippleDy / rippleDistance) * rippleStrength;
             }
           }
-          const waveX = centerWaveX + fingerWaveX * 0.82 + touchWaveX;
-          const waveY = centerWaveY + fingerWaveY * 0.82 + touchWaveY;
-          const waveEnergy = Math.min(1, Math.hypot(waveX, waveY) * 1.08 + touchImpact * 0.42);
+          const waveX = centerWaveX + fingerWaveX * 0.88 + touchWaveX;
+          const waveY = centerWaveY + fingerWaveY * 0.88 + touchWaveY;
+          const fingerHighlight = fingerEnvelope * (0.16 + fingerCrest * 0.94);
+          const waveEnergy = Math.min(1, Math.hypot(waveX, waveY) * 1.08 + fingerHighlight * 0.48 + touchImpact * 0.42);
           const centerWeight = centerEnvelope + 0.001;
-          const pointerWeight = fingerEnvelope * 0.82;
+          const pointerWeight = fingerEnvelope * 0.88;
           const gradientX = centerNormalX * centerWeight + pointerNormalX * pointerWeight;
           const gradientY = centerNormalY * centerWeight + pointerNormalY * pointerWeight;
           const gradientLength = Math.hypot(gradientX, gradientY) || 1;
@@ -194,11 +196,11 @@ function FingerField() {
           const lineY = tangentY * Math.cos(jitter) + tangentX * Math.sin(jitter);
           const coherence = Math.min(1, Math.hypot(centerWaveX + fingerWaveX, centerWaveY + fingerWaveY) / (centerWeight + pointerWeight));
           const energy = Math.min(1, waveEnergy * (0.78 + 0.22 * coherence));
-          const displacement = (Math.sin(centerDistance * 0.11 - phase) * centerEnvelope * 2.5 + touchImpact * 5.5) * mask;
+          const displacement = (Math.sin(centerDistance * 0.11 - phase) * centerEnvelope * 2.5 + Math.sin(fingerPhase) * fingerEnvelope * 11 + touchImpact * 5.5) * mask;
           const drawX = x + centerNormalX * displacement + pointerNormalX * touchImpact * 2.5;
           const drawY = y + centerNormalY * displacement + pointerNormalY * touchImpact * 2.5;
           const halfLength = spacing * (0.04 + 0.42 * Math.pow(energy, 0.78)) * (0.46 + 0.54 * coherence);
-          const alpha = Math.min(0.96, (0.08 + 0.92 * Math.pow(energy, 0.6)) * mask);
+          const alpha = Math.min(1, (0.1 + 1.05 * Math.pow(energy, 0.6)) * mask);
           const bucket = Math.min(6, Math.max(0, Math.floor(alpha * 7)));
 
           lineBuckets[bucket].moveTo(drawX - lineX * halfLength, drawY - lineY * halfLength);
@@ -207,7 +209,7 @@ function FingerField() {
       }
 
       context.lineCap = "round";
-      context.lineWidth = width < 640 ? 0.72 : 0.9;
+      context.lineWidth = width < 640 ? 0.7 : 0.82;
       for (let bucket = 0; bucket < lineBuckets.length; bucket += 1) {
         const alpha = 0.06 + bucket * 0.13;
         context.strokeStyle = `rgba(214, 224, 238, ${alpha})`;
