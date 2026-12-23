@@ -211,8 +211,12 @@ function FingerField() {
       context.lineCap = "round";
       context.lineWidth = width < 640 ? 0.7 : 0.82;
       for (let bucket = 0; bucket < lineBuckets.length; bucket += 1) {
-        const alpha = 0.06 + bucket * 0.13;
-        context.strokeStyle = `rgba(214, 224, 238, ${alpha})`;
+        const intensity = bucket / (lineBuckets.length - 1);
+        const red = Math.round(20 + intensity * 48);
+        const green = Math.round(126 + intensity * 116);
+        const blue = Math.round(108 + intensity * 104);
+        const alpha = 0.05 + intensity * 0.78;
+        context.strokeStyle = `rgba(${red}, ${green}, ${blue}, ${alpha})`;
         context.stroke(lineBuckets[bucket]);
       }
 
