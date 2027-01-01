@@ -4,6 +4,7 @@ Spec 3A rule 3: wrap every third-party piece behind our own small interface.
 """
 
 import logging
+import socket
 from typing import Protocol
 
 logger = logging.getLogger(__name__)
@@ -32,8 +33,11 @@ class MailpitSender:
     ) -> None:
         self.host = host
         self.port = port
-        self.username = username
-        self.password = password
+        # Treat empty env values (SMTP_USER=, SMTP_PASSWORD=) as "no auth".
+        # Mailpit has no SMTP AUTH; passing empty credentials makes aiosmtplib
+        # attempt AUTH and fail the delivery.
+        self.username = username or None
+        self.password = password or None
         self.use_tls = use_tls
         self.start_tls = start_tls
         self.sender = sender
@@ -51,14 +55,23 @@ class MailpitSender:
             message["Subject"] = subject
             message.set_content(body)
 
+            send_kwargs: dict[str, object] = {}
+            if self.username:
+                send_kwargs["username"] = self.username
+            if self.password:
+                send_kwargs["password"] = self.password
+
             await aiosmtplib.send(
                 message,
                 hostname=self.host,
                 port=self.port,
-                username=self.username,
-                password=self.password,
+                # Do not let aiosmtplib call socket.getfqdn() for EHLO: on
+                # laptops with unreachable reverse DNS that blocks for ~35 s
+                # per email. The bare hostname resolves locally and is fast.
+                local_hostname=socket.gethostname() or "localhost",
                 use_tls=self.use_tls,
                 start_tls=self.start_tls,
+                **send_kwargs,
             )
             logger.info("Email sent to %s via SMTP", to)
             return True

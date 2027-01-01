@@ -63,3 +63,6 @@ extension/dist/
 backend/data/reports/
 backend/.hypothesis/
 frontend/test-results/
+
+# Local dev runtime (pids, logs)
+.run/
